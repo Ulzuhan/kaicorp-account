@@ -1,6 +1,6 @@
 # Diseño de la app de cuenta
 
-*Septiembre de 2026. Fase 2 de `el plan de implementación` de documentación del proyecto.*
+*Septiembre de 2026.*
 
 ## Reparto: qué hace GoTrue y qué hace esta app
 
