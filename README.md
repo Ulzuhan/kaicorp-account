@@ -27,7 +27,9 @@ tool ──▶ OIDC authorize ──▶ GoTrue ──▶ /oauth/consent here ─
 - The access token GoTrue issues carries a `groups` claim with the person's
   memberships (a Postgres hook, `db/bootstrap.sql`), for tools that want it.
 - Revoking a membership also revokes the OAuth grant, so GoTrue stops approving
-  on its own and the tool's refresh tokens die.
+  on its own, and deletes the person's provider sessions for that tool's
+  client, refresh tokens included. The tool's next refresh gets a `400`, and
+  granting the membership again does not bring that token back.
 - MFA changes require the current password and, once a factor exists, a fresh
   assertion from a different factor. Removing the final factor also requires a
   same-session recovery email. Every completed MFA change rotates the current
@@ -166,7 +168,9 @@ Consent approval and membership revocation are synchronized by the database.
 Reapply `db/bootstrap.sql` with both role passwords before deploying this
 version or running `account migrar`. Migration 0004 drains earlier provider transactions before
 enabling atomic membership and grant revocation. Revocation fails without the
-provider guards, preserving the membership.
+provider guards, preserving the membership. Migration 0012 makes revocation
+also delete the person's provider sessions for the tool; it stops unless the
+runtime role still has the session grants and policies from the bootstrap.
 Run the consent race integration tests only against a disposable PostgreSQL
 instance with `psql` installed and a role allowed to create databases:
 
