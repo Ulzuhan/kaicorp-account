@@ -23,9 +23,14 @@ bounty.
   group. The consent page approves only if the person belongs to that group. The
   first tool somebody asks for is approved by a human; after that the next ones
   open on their own.
-- **Revoking a membership revokes the grant**, so the provider stops approving
-  by itself and the tool's refresh tokens die. An access token already issued is
-  bounded by its own expiry, not by the revocation.
+- **Revoking a membership revokes the grant and ends the tool's sessions.** The
+  provider stops approving by itself, and in the same transaction the person's
+  provider sessions for that tool's OAuth client are deleted; their refresh
+  tokens go with them. GoTrue does not consult grants when it refreshes, so the
+  deletion is what ends them: the next refresh gets a `400`, and granting the
+  membership again does not revive the token. A session that escaped the
+  deletion is still refused by a database guard, as a `500`. An access token
+  already issued is bounded by its own expiry, not by the revocation.
 - **The session key encrypts tokens at rest and signs session cookies and CSRF tokens.**
   Rotating it closes every session at once.
   Each access and refresh envelope is authenticated against its token kind,

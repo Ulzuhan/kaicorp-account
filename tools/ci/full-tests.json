@@ -1,7 +1,7 @@
 {
   "schema": 2,
   "status": "FULL_SUITE_ENABLED",
-  "selected_count": 181,
+  "selected_count": 185,
   "deferred_count": 0,
   "selected": [
     {
@@ -1116,6 +1116,34 @@
       "file": "internal/store/membresias_test.go",
       "sha256": "21290a6be8dcf8f939afca9c3b63c1ac0e9f97e9fcdfb47b221c78c453b8495d",
       "review_group": "formerly-deferred-historical-membership-boundary"
+    },
+    {
+      "package": "./internal/store",
+      "name": "TestMigracionCierreSesionesOAuthExigeBootstrap",
+      "file": "internal/store/oauth_session_revocation_test.go",
+      "sha256": "0a425151b0d0cab274844a3d64ae5834dcedd219c8360341ef9027cf5a081d01",
+      "review_group": "oauth-session-revocation"
+    },
+    {
+      "package": "./internal/store",
+      "name": "TestRevocarCierraSesionesOAuthComoLaGuarda",
+      "file": "internal/store/oauth_session_revocation_test.go",
+      "sha256": "0a425151b0d0cab274844a3d64ae5834dcedd219c8360341ef9027cf5a081d01",
+      "review_group": "oauth-session-revocation"
+    },
+    {
+      "package": "./internal/store",
+      "name": "TestRevocarEsperaRefreshEnVueloSinInterbloqueo",
+      "file": "internal/store/oauth_session_revocation_test.go",
+      "sha256": "0a425151b0d0cab274844a3d64ae5834dcedd219c8360341ef9027cf5a081d01",
+      "review_group": "oauth-session-revocation"
+    },
+    {
+      "package": "./internal/store",
+      "name": "TestRevocarRepetidoCierraSesionOAuthHistorica",
+      "file": "internal/store/oauth_session_revocation_test.go",
+      "sha256": "0a425151b0d0cab274844a3d64ae5834dcedd219c8360341ef9027cf5a081d01",
+      "review_group": "oauth-session-revocation"
     },
     {
       "package": "./internal/store",
