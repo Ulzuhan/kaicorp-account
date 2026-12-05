@@ -501,6 +501,18 @@ func (s *Store) revocarBajoAutoridad(ctx context.Context, userID, grupo string, 
 			return err
 		}
 	}
+	// Las sesiones OAuth del cliente se cierran antes de borrar la membresía.
+	// Al renovar, GoTrue bloquea primero la sesión y después, en su UPDATE, el
+	// estado de consentimiento; el trigger de orden toma ese estado al borrar la
+	// membresía. Con el mismo orden, un refresh en vuelo termina antes en vez de
+	// interbloquearse con la revocación. El trigger por fila borra después lo
+	// que se haya creado entre medias. Sin membresía, también cierra las
+	// sesiones históricas, de antes de que la revocación las borrara.
+	if _, err := tx.Exec(ctx, `delete from auth.sessions
+		where user_id=$1
+		and oauth_client_id in (select cliente_id from account.grupos where nombre=$2)`, userID, grupo); err != nil {
+		return err
+	}
 	tag, err := tx.Exec(ctx, `delete from account.membresias where user_id=$1 and grupo=$2`, userID, grupo)
 	if err != nil {
 		return err

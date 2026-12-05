@@ -33,9 +33,14 @@
    validación de certificado y nombre, y el cliente no sigue redirecciones. Una
    red Docker o privada no sustituye TLS. El HTTP sólo se habilita de forma
    explícita para desarrollo y hacia una IP literal de loopback.
-3. **Revocar una membresía revoca el grant** (`auth.oauth_consents.revoked_at`).
-   Sin esto, quitarle a alguien una herramienta no le quitaría nada: GoTrue
-   seguiría aprobando en silencio. Vincular un cliente es la misma clase de
+3. **Revocar una membresía revoca el grant** (`auth.oauth_consents.revoked_at`)
+   **y borra las sesiones OAuth** de esa persona con ese cliente. Sin lo
+   primero, quitarle a alguien una herramienta no le quitaría nada: GoTrue
+   seguiría aprobando en silencio. Sin lo segundo, el refresh token seguiría
+   vivo: GoTrue no mira los grants al renovar, la guarda de `auth.sessions`
+   sólo lo rechaza con un 500 y, si la membresía vuelve, revive. Con la sesión
+   se van sus refresh tokens y la renovación recibe un 400, como cuando el
+   propio GoTrue revoca un grant. Vincular un cliente es la misma clase de
    transición: antes de confirmar el vínculo se deniegan sus códigos aprobados,
    se revocan los grants y se cierran las sesiones OAuth de quienes no sean
    miembros. Las guardas de proveedor serializan también un canje o refresh que
