@@ -300,6 +300,27 @@ func TestPlantillasCompilan(t *testing.T) {
 	}
 }
 
+// TripPanel, DocDrop, QR Forge, SecretDrop y PixelForge enlazan «Your account» a
+// /cuenta/, con barra. Tiene que llevar a la cuenta y no al 404, y la
+// redirección no puede abrir ninguna otra ruta bajo /cuenta/.
+func TestCuentaConBarraRedirigeALaCanonica(t *testing.T) {
+	s := servidorMiddlewarePrueba(t)
+	for _, metodo := range []string{http.MethodGet, http.MethodHead} {
+		r := httptest.NewRequest(metodo, "https://account.example.com/cuenta/", nil)
+		w := httptest.NewRecorder()
+		s.Handler().ServeHTTP(w, r)
+		if w.Code != http.StatusMovedPermanently || w.Header().Get("Location") != "/cuenta" {
+			t.Fatalf("%s /cuenta/ produjo HTTP %d Location %q", metodo, w.Code, w.Header().Get("Location"))
+		}
+	}
+	r := httptest.NewRequest(http.MethodGet, "https://account.example.com/cuenta/otra", nil)
+	w := httptest.NewRecorder()
+	s.Handler().ServeHTTP(w, r)
+	if w.Code != http.StatusNotFound {
+		t.Fatalf("/cuenta/otra produjo HTTP %d Location %q, quería 404", w.Code, w.Header().Get("Location"))
+	}
+}
+
 func TestGrupoSSOURL(t *testing.T) {
 	g := store.Grupo{URL: "https://tabup.example.com"}
 	if got, want := g.SSOURL(), "https://tabup.example.com/?sso=1"; got != want {
