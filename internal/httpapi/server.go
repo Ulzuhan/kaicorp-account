@@ -127,6 +127,10 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /oauth/consent", s.consentPOST)
 
 	mux.HandleFunc("GET /cuenta", s.cuenta)
+	// Varias herramientas enlazan «Your account» a /cuenta/, con barra, y eso
+	// caía en el 404. Se redirige a la ruta canónica en vez de pedir a cada una
+	// que cambie su env-file, que bloquearía su corte en el CD.
+	mux.Handle("GET /cuenta/{$}", http.RedirectHandler("/cuenta", http.StatusMovedPermanently))
 	mux.HandleFunc("POST /cuenta/nombre", s.cuentaNombre)
 	mux.HandleFunc("POST /cuenta/correo", s.cuentaCorreo)
 	mux.HandleFunc("GET /cuenta/correo/confirmar", s.cuentaCorreoConfirmarGET)
