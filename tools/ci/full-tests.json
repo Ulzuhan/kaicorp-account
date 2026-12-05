@@ -1,7 +1,7 @@
 {
   "schema": 2,
   "status": "FULL_SUITE_ENABLED",
-  "selected_count": 185,
+  "selected_count": 186,
   "deferred_count": 0,
   "selected": [
     {
@@ -750,56 +750,56 @@
       "package": "./internal/httpapi",
       "name": "TestCorreoValido",
       "file": "internal/httpapi/server_test.go",
-      "sha256": "b8874d8030b62c5a55e1a5d031e5404e4470964317888dac9da044e1f1f9a31d",
+      "sha256": "8d5084f618329549d8daad7dd23265248186ee8dbef7bdf75c4d82859766dd5c",
       "review_group": "previously-validated-unit"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestLimitadorFrenaYRecarga",
       "file": "internal/httpapi/server_test.go",
-      "sha256": "b8874d8030b62c5a55e1a5d031e5404e4470964317888dac9da044e1f1f9a31d",
+      "sha256": "8d5084f618329549d8daad7dd23265248186ee8dbef7bdf75c4d82859766dd5c",
       "review_group": "previously-validated-unit"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestNextSeguro",
       "file": "internal/httpapi/server_test.go",
-      "sha256": "b8874d8030b62c5a55e1a5d031e5404e4470964317888dac9da044e1f1f9a31d",
+      "sha256": "8d5084f618329549d8daad7dd23265248186ee8dbef7bdf75c4d82859766dd5c",
       "review_group": "previously-validated-unit"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestPlantillasCompilan",
       "file": "internal/httpapi/server_test.go",
-      "sha256": "b8874d8030b62c5a55e1a5d031e5404e4470964317888dac9da044e1f1f9a31d",
+      "sha256": "8d5084f618329549d8daad7dd23265248186ee8dbef7bdf75c4d82859766dd5c",
       "review_group": "previously-validated-unit"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestRegistroDePanicoUsaLaMismaRutaSegura",
       "file": "internal/httpapi/server_test.go",
-      "sha256": "b8874d8030b62c5a55e1a5d031e5404e4470964317888dac9da044e1f1f9a31d",
+      "sha256": "8d5084f618329549d8daad7dd23265248186ee8dbef7bdf75c4d82859766dd5c",
       "review_group": "previously-validated-unit"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestRegistroHTTPCodificaYEntrecomillaLaRuta",
       "file": "internal/httpapi/server_test.go",
-      "sha256": "b8874d8030b62c5a55e1a5d031e5404e4470964317888dac9da044e1f1f9a31d",
+      "sha256": "8d5084f618329549d8daad7dd23265248186ee8dbef7bdf75c4d82859766dd5c",
       "review_group": "previously-validated-unit"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestRutaLogHTTPCanonizaCodificacionesEquivalentes",
       "file": "internal/httpapi/server_test.go",
-      "sha256": "b8874d8030b62c5a55e1a5d031e5404e4470964317888dac9da044e1f1f9a31d",
+      "sha256": "8d5084f618329549d8daad7dd23265248186ee8dbef7bdf75c4d82859766dd5c",
       "review_group": "previously-validated-unit"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestSalirGETNoRedirigeTrasNormalizarNext",
       "file": "internal/httpapi/server_test.go",
-      "sha256": "b8874d8030b62c5a55e1a5d031e5404e4470964317888dac9da044e1f1f9a31d",
+      "sha256": "8d5084f618329549d8daad7dd23265248186ee8dbef7bdf75c4d82859766dd5c",
       "review_group": "previously-validated-unit"
     },
     {
@@ -1282,22 +1282,29 @@
       "package": "./internal/httpapi",
       "name": "TestAPISesion",
       "file": "internal/httpapi/server_test.go",
-      "sha256": "b8874d8030b62c5a55e1a5d031e5404e4470964317888dac9da044e1f1f9a31d",
+      "sha256": "8d5084f618329549d8daad7dd23265248186ee8dbef7bdf75c4d82859766dd5c",
       "review_group": "upstream-main-integration-regression"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestGrupoSSOURL",
       "file": "internal/httpapi/server_test.go",
-      "sha256": "b8874d8030b62c5a55e1a5d031e5404e4470964317888dac9da044e1f1f9a31d",
+      "sha256": "8d5084f618329549d8daad7dd23265248186ee8dbef7bdf75c4d82859766dd5c",
       "review_group": "upstream-main-integration-regression"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestHomeUsaSSOURL",
       "file": "internal/httpapi/server_test.go",
-      "sha256": "b8874d8030b62c5a55e1a5d031e5404e4470964317888dac9da044e1f1f9a31d",
+      "sha256": "8d5084f618329549d8daad7dd23265248186ee8dbef7bdf75c4d82859766dd5c",
       "review_group": "upstream-main-integration-regression"
+    },
+    {
+      "package": "./internal/httpapi",
+      "name": "TestCuentaConBarraRedirigeALaCanonica",
+      "file": "internal/httpapi/server_test.go",
+      "sha256": "8d5084f618329549d8daad7dd23265248186ee8dbef7bdf75c4d82859766dd5c",
+      "review_group": "account-path-trailing-slash"
     }
   ],
   "deferred": []
