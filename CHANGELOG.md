@@ -1,5 +1,15 @@
 # Cambios
 
+## 0.9.1 — 2026-12-05
+
+- **`/cuenta/`, con barra, lleva a la cuenta.** TripPanel, DocDrop, QR Forge,
+  SecretDrop y PixelForge enlazan «Your account» a
+  `https://account.kaicorplabs.com/cuenta/`, y esa ruta daba el 404 de la app:
+  sólo existía `/cuenta` exacto. Ahora `GET /cuenta/` redirige con 301 a
+  `/cuenta`, que pide entrar si no hay sesión. Se arregla aquí y no en el
+  env-file de cada herramienta, porque cambiar un valor de ese fichero bloquea
+  su corte en el CD. Ninguna otra ruta bajo `/cuenta/` cambia.
+
 ## 0.8.0 — 2026-09-12
 
 - **Reenviar una invitación, desde la ficha de la persona.** Repetir la
