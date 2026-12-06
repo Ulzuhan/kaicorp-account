@@ -355,6 +355,35 @@ func TestHomeUsaSSOURL(t *testing.T) {
 	}
 }
 
+// El selector y el pie listan las mismas herramientas que kaicorplabs.com,
+// TripPanel incluido. Con sesión, el enlace del selector lleva ?sso=1 como el
+// de las demás; sin ella, va a la portada de la herramienta.
+func TestSelectorYPieListanTripPanel(t *testing.T) {
+	tpl, err := template.New("layout.html").ParseFS(web.EmbeddedFS, "templates/layout.html", "templates/home.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const pie = `<a class="link" href="https://trippanel.kaicorplabs.com">TripPanel</a>`
+	for _, caso := range []struct {
+		nombre string
+		user   *session.Actual
+		href   string
+	}{
+		{"sin sesión", nil, `href="https://trippanel.kaicorplabs.com" class="kc-switcher-link"`},
+		{"con sesión", &session.Actual{UserID: "u1", Email: "ada@example.com", Nombre: "Ada"}, `href="https://trippanel.kaicorplabs.com/?sso=1" class="kc-switcher-link"`},
+	} {
+		var buf bytes.Buffer
+		if err := tpl.ExecuteTemplate(&buf, "layout.html", map[string]any{"Title": "Your tools", "User": caso.user}); err != nil {
+			t.Fatalf("%s: %v", caso.nombre, err)
+		}
+		for _, quiere := range []string{caso.href, `<span>TripPanel</span><span class="kc-switcher-desc">Group travel itineraries</span>`, pie} {
+			if !strings.Contains(buf.String(), quiere) {
+				t.Errorf("%s: falta %q", caso.nombre, quiere)
+			}
+		}
+	}
+}
+
 func TestAPISesion(t *testing.T) {
 	u, _ := url.Parse("https://account.example.com")
 	s := &Server{
