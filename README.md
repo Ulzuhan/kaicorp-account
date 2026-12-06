@@ -131,6 +131,33 @@ For local development only, `ACCOUNT_GOTRUE_INSECURE_HTTP=1` permits an
 or `[::1]`. It deliberately rejects `localhost`, private/LAN addresses, Docker
 service names, IPv4-mapped IPv6, and other alternate address spellings.
 
+Account sends two kinds of email of its own:
+
+- the “Your access to <tool> is ready” notice when a tool is granted;
+- the two messages of an email change, one to the current mailbox and one to
+  the proposed address.
+
+Configure them with five variables:
+
+| Variable | Value |
+|---|---|
+| `ACCOUNT_SMTP_HOST` | SMTP server |
+| `ACCOUNT_SMTP_PORT` | port; 587 by default |
+| `ACCOUNT_SMTP_USER` | account user |
+| `ACCOUNT_SMTP_PASS` | account password |
+| `ACCOUNT_SMTP_FROM` | sender, `Name <address>` |
+
+Without `ACCOUNT_SMTP_HOST` nothing is sent. Access is still granted, and the app
+says so when it starts. With `ACCOUNT_SMTP_HOST` set, the other three are
+required.
+
+The client only speaks STARTTLS (TLS 1.2 or later). It checks the server
+certificate against the system trust store, so pointing `SSL_CERT_FILE` at a
+private CA for GoTrue does not break it, as long as `SSL_CERT_DIR` stays unset.
+
+The container also needs a route to the SMTP server. On an internal-only
+network the app starts and grants access normally, but every send fails.
+
 Attempt limits use the transport peer IP by default and ignore forwarding
 headers. Behind a tunnel or reverse proxy, set both
 `ACCOUNT_TRUSTED_PROXY_CIDRS` (comma-separated IPv4/IPv6 CIDRs for the immediate
