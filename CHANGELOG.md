@@ -1,5 +1,15 @@
 # Cambios
 
+## 0.9.2 — 2026-12-06
+
+- **TripPanel en el selector de apps y en el pie.** Va detrás de LinkUp, como
+  en kaicorplabs.com y en las seis herramientas, que ya lo listan desde el
+  05-12. Con sesión, el enlace del selector lleva `/?sso=1`, igual que el de
+  las demás; TripPanel ya lo entiende y entra directo por Account.
+- Sólo cambia `internal/web/templates/layout.html`, y un test comprueba los dos
+  enlaces con y sin sesión. Sin cambios en la base, las rutas ni la política de
+  consentimiento.
+
 ## 0.9.1 — 2026-12-05
 
 - **`/cuenta/`, con barra, lleva a la cuenta.** TripPanel, DocDrop, QR Forge,
