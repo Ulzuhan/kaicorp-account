@@ -20,6 +20,78 @@
   env-file de cada herramienta, porque cambiar un valor de ese fichero bloquea
   su corte en el CD. Ninguna otra ruta bajo `/cuenta/` cambia.
 
+## 0.9.0 — 2026-12-05
+
+Primera versión desde 0.8.0. Recoge la auditoría de seguridad de octubre, el
+aspecto común de KaiCorp Labs y una revocación que de verdad cierra sesiones.
+Trae las migraciones 0002 a 0012.
+
+- **Revocar una membresía cierra las sesiones de esa herramienta.** GoTrue no
+  mira los consentimientos al renovar un refresh token. El corte dependía de una
+  guarda en la base que respondía con un 500 sin borrar la sesión, así que el
+  token revivía si la membresía volvía. Con la migración 0012, la revocación
+  borra en la misma transacción las sesiones de la persona para el cliente OAuth
+  de la herramienta. La siguiente renovación recibe un 400
+  `refresh_token_not_found`, y volver a conceder la membresía no la resucita. Un
+  access token ya emitido vale hasta que caduca (#21).
+- **Auditoría de seguridad.** Los detalles están en `SECURITY.md`.
+  - *Contraseñas con prueba reciente.* Elegirla en el alta o en una invitación,
+    o cambiarla en una recuperación, exige una capacidad de un solo uso, de
+    cinco minutos y para ese propósito. Ninguna sirve como sesión. Un cambio
+    normal pide la contraseña actual. Cambiarla rota la credencial y cierra las
+    demás sesiones.
+  - *Presupuesto compartido para los intentos de contraseña.* Se guarda en
+    PostgreSQL, por cuenta y por cuenta y cliente, así que cambiar de IP, de
+    proceso o de réplica no lo reinicia. La espera crece hasta 60 s y la
+    respuesta es un 429 con `Retry-After`.
+  - *Sesiones selladas.* Los tokens se guardan cifrados y ligados a su tipo, a
+    la persona, al nivel AAL y a su fila. Las cookies de sesión y los tokens
+    CSRF van firmados. Cerrar la sesión de alguien desde administración fija un
+    corte por persona que también deja fuera los tokens del proveedor emitidos
+    antes.
+  - *Enlaces de correo.* Se confirman en un formulario con CSRF antes de cambiar
+    de cuenta. `static/js/email-link.js` saca la capacidad del fragmento de la
+    URL y la borra del historial. En el cambio de correo seguro, las dos
+    confirmaciones se serializan.
+  - *Redirecciones de vuelta.* Se normalizan antes de validarlas.
+  - *Autoridad repartida en la base.* `account` solo tiene DML.
+    `account_migrator` es el dueño del esquema y solo se usa para migrar.
+    `account_hook`, sin login, es el dueño de las cinco funciones
+    `SECURITY DEFINER` que usa el proveedor. La revocación de membresías y la
+    aprobación de consentimientos se serializan.
+  - *Los roles no se piden.* Cada grupo guarda su tipo, y por defecto es un rol
+    no solicitable. Ni un rol ni el grupo de administración se pueden pedir,
+    aunque sus banderas estén mal.
+- **Aspecto común de KaiCorp Labs.** Marca editorial, selector de apps y modo
+  claro y oscuro (`static/js/theme.js`). Con sesión, los enlaces del selector
+  llevan `?sso=1` para entrar directo con la sesión de Account.
+- **`/api/session` responde según el origen.** A una herramienta le dice si la
+  persona tiene acceso (`granted`, `pending`, `requestable` o `invite_only`) y
+  le da el enlace a Account. Al portal le da las listas de hosts concedidos y
+  pendientes.
+- **Imágenes y CI.**
+  - Las imágenes linux/amd64 y linux/arm64 se construyen en máquinas nativas,
+    sin QEMU.
+  - El runtime está fijado al índice de Alpine 3.24.2, y Go pasa a 1.27.4 por
+    arreglos de la biblioteca estándar.
+  - Una release se construye sin caché.
+  - Antes de publicar se verifican el índice OCI y la huella del SQL embebido
+    (#17).
+  - La CI corre la suite completa, 185 pruebas, con el detector de carreras.
+
+Al actualizar desde 0.8.0:
+
+- Detén la app y vuelve a aplicar `db/bootstrap.sql` como superusuario, con
+  las dos contraseñas de rol. Después ejecuta `account migrar` una vez, con
+  `ACCOUNT_MIGRATION_DATABASE_URL`. Quita esa variable antes de arrancar,
+  porque el arranque la rechaza.
+- La migración 0010 cierra una vez las sesiones locales, y se rechazan las
+  cookies sin firma: todo el mundo tiene que volver a entrar. Despliégala sin
+  réplicas viejas en marcha.
+- La migración 0007 marca como rol no solicitable todo grupo sin tipo. Vuelve a
+  cargar el SQL de los grupos con `tipo` explícito antes de arrancar.
+  `ACCOUNT_ADMIN_GROUP` tiene que existir como rol no solicitable.
+
 ## 0.8.0 — 2026-09-12
 
 - **Reenviar una invitación, desde la ficha de la persona.** Repetir la
