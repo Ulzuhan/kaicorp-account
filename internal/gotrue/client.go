@@ -15,6 +15,8 @@ package gotrue
 import (
 	"bytes"
 	"context"
+	"crypto/tls"
+	"crypto/x509"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -22,6 +24,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"os"
 	"strings"
 	"time"
 )
@@ -48,6 +51,41 @@ func New(base, anonKey, serviceKey string) *Client {
 			},
 		},
 	}
+}
+
+// NewWithCA crea el cliente cargando opcionalmente un PEM de CA privada en su
+// propio http.Transport, sin alterar las raíces TLS del resto del proceso.
+func NewWithCA(base, anonKey, serviceKey, caFile string) (*Client, error) {
+	c := New(base, anonKey, serviceKey)
+	caFile = strings.TrimSpace(caFile)
+	if caFile == "" {
+		return c, nil
+	}
+	pemBytes, err := os.ReadFile(caFile)
+	if err != nil {
+		return nil, fmt.Errorf("gotrue: leer CA %s: %w", caFile, err)
+	}
+	pool := x509.NewCertPool()
+	if !pool.AppendCertsFromPEM(pemBytes) {
+		return nil, errors.New("gotrue: CA PEM inválida")
+	}
+	var tr *http.Transport
+	if def, ok := http.DefaultTransport.(*http.Transport); ok {
+		tr = def.Clone()
+	} else {
+		tr = &http.Transport{}
+	}
+	if tr.TLSClientConfig != nil {
+		tr.TLSClientConfig = tr.TLSClientConfig.Clone()
+	} else {
+		tr.TLSClientConfig = &tls.Config{}
+	}
+	tr.TLSClientConfig.RootCAs = pool
+	if tr.TLSClientConfig.MinVersion == 0 {
+		tr.TLSClientConfig.MinVersion = tls.VersionTLS12
+	}
+	c.http.Transport = tr
+	return c, nil
 }
 
 // Error es un fallo devuelto por GoTrue.

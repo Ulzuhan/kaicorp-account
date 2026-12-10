@@ -44,7 +44,7 @@ func (r *remitenteCambioCorreo) EnviarCambioCorreo(_ context.Context, actual, pr
 func respuestaDeCambio(w *httptest.ResponseRecorder) respuestaCambioCorreo {
 	out := respuestaCambioCorreo{status: w.Code, location: w.Header().Get("Location"), body: w.Body.String()}
 	for _, c := range w.Result().Cookies() {
-		if c.Name == cookieFlash {
+		if c.Name == cookieFlash || c.Name == cookieFlashDev {
 			out.flash = c.Value
 			out.cookie = c.String()
 		}
