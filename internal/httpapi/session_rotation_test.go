@@ -380,7 +380,7 @@ func TestAltaFactorNoResucitaSesion(t *testing.T) {
 				t.Fatalf("la sesión eliminada reapareció: %v", err)
 			}
 			for _, c := range w.Result().Cookies() {
-				if c.Name == cookieFlash && c.Value != "" {
+				if (c.Name == cookieFlash || c.Name == cookieFlashDev) && c.Value != "" {
 					t.Fatal("se anunció éxito tras fallar la persistencia")
 				}
 			}

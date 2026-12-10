@@ -29,13 +29,17 @@
     <nav id="kc-app-switcher" popover="auto" class="kc-switcher-panel" aria-label="KaiCorp Labs apps">
       <p class="kc-switcher-title">KaiCorp Labs</p>
       <ul class="kc-switcher-list">
-        <li><a href="https://tabup.kaicorplabs.com{{if .User}}/?sso=1{{end}}" class="kc-switcher-link"><span class="kc-switcher-meta"><span>TabUp</span><span class="kc-switcher-desc">Shared expenses</span></span></a></li>
-        <li><a href="https://qr.kaicorplabs.com{{if .User}}/?sso=1{{end}}" class="kc-switcher-link"><span class="kc-switcher-meta"><span>QR-Forge</span><span class="kc-switcher-desc">Dynamic QR codes</span></span></a></li>
-        <li><a href="https://docdrop.kaicorplabs.com{{if .User}}/?sso=1{{end}}" class="kc-switcher-link"><span class="kc-switcher-meta"><span>DocDrop</span><span class="kc-switcher-desc">Encrypted file drops</span></span></a></li>
-        <li><a href="https://secret.kaicorplabs.com{{if .User}}/?sso=1{{end}}" class="kc-switcher-link"><span class="kc-switcher-meta"><span>SecretDrop</span><span class="kc-switcher-desc">One-time secrets</span></span></a></li>
-        <li><a href="https://pixel.kaicorplabs.com{{if .User}}/?sso=1{{end}}" class="kc-switcher-link"><span class="kc-switcher-meta"><span>Pixelforge</span><span class="kc-switcher-desc">Image tools</span></span></a></li>
-        <li><a href="https://link.kaicorplabs.com{{if .User}}/?sso=1{{end}}" class="kc-switcher-link"><span class="kc-switcher-meta"><span>LinkUp</span><span class="kc-switcher-desc">Privacy short links</span></span></a></li>
-        <li><a href="https://trippanel.kaicorplabs.com{{if .User}}/?sso=1{{end}}" class="kc-switcher-link"><span class="kc-switcher-meta"><span>TripPanel</span><span class="kc-switcher-desc">Group travel itineraries</span></span></a></li>
+        {{if .HerramientasNav}}{{range .HerramientasNav}}
+          <li><a href="{{if $.User}}{{.SSOURL}}{{else}}{{.URL}}{{end}}" class="kc-switcher-link"><span class="kc-switcher-meta"><span>{{.Titulo}}</span>{{if .Descripcion}}<span class="kc-switcher-desc">{{.Descripcion}}</span>{{end}}</span></a></li>
+        {{end}}{{else}}
+          <li><a href="https://tabup.kaicorplabs.com{{if .User}}/?sso=1{{end}}" class="kc-switcher-link"><span class="kc-switcher-meta"><span>TabUp</span><span class="kc-switcher-desc">Shared expenses</span></span></a></li>
+          <li><a href="https://qr.kaicorplabs.com{{if .User}}/?sso=1{{end}}" class="kc-switcher-link"><span class="kc-switcher-meta"><span>QR-Forge</span><span class="kc-switcher-desc">Dynamic QR codes</span></span></a></li>
+          <li><a href="https://docdrop.kaicorplabs.com{{if .User}}/?sso=1{{end}}" class="kc-switcher-link"><span class="kc-switcher-meta"><span>DocDrop</span><span class="kc-switcher-desc">Encrypted file drops</span></span></a></li>
+          <li><a href="https://secret.kaicorplabs.com{{if .User}}/?sso=1{{end}}" class="kc-switcher-link"><span class="kc-switcher-meta"><span>SecretDrop</span><span class="kc-switcher-desc">One-time secrets</span></span></a></li>
+          <li><a href="https://pixel.kaicorplabs.com{{if .User}}/?sso=1{{end}}" class="kc-switcher-link"><span class="kc-switcher-meta"><span>Pixelforge</span><span class="kc-switcher-desc">Image tools</span></span></a></li>
+          <li><a href="https://link.kaicorplabs.com{{if .User}}/?sso=1{{end}}" class="kc-switcher-link"><span class="kc-switcher-meta"><span>LinkUp</span><span class="kc-switcher-desc">Privacy short links</span></span></a></li>
+          <li><a href="https://trippanel.kaicorplabs.com{{if .User}}/?sso=1{{end}}" class="kc-switcher-link"><span class="kc-switcher-meta"><span>TripPanel</span><span class="kc-switcher-desc">Group travel itineraries</span></span></a></li>
+        {{end}}
       </ul>
       <hr class="kc-switcher-sep">
       <div class="kc-switcher-foot">
@@ -88,13 +92,17 @@
       <div>
         <h3>Services</h3>
         <ul>
-          <li><a class="link" href="https://tabup.kaicorplabs.com">TabUp</a></li>
-          <li><a class="link" href="https://qr.kaicorplabs.com">QR-Forge</a></li>
-          <li><a class="link" href="https://docdrop.kaicorplabs.com">DocDrop</a></li>
-          <li><a class="link" href="https://secret.kaicorplabs.com">SecretDrop</a></li>
-          <li><a class="link" href="https://pixel.kaicorplabs.com">Pixelforge</a></li>
-          <li><a class="link" href="https://link.kaicorplabs.com">LinkUp</a></li>
-          <li><a class="link" href="https://trippanel.kaicorplabs.com">TripPanel</a></li>
+          {{if .HerramientasNav}}{{range .HerramientasNav}}
+            <li><a class="link" href="{{.URL}}">{{.Titulo}}</a></li>
+          {{end}}{{else}}
+            <li><a class="link" href="https://tabup.kaicorplabs.com">TabUp</a></li>
+            <li><a class="link" href="https://qr.kaicorplabs.com">QR-Forge</a></li>
+            <li><a class="link" href="https://docdrop.kaicorplabs.com">DocDrop</a></li>
+            <li><a class="link" href="https://secret.kaicorplabs.com">SecretDrop</a></li>
+            <li><a class="link" href="https://pixel.kaicorplabs.com">Pixelforge</a></li>
+            <li><a class="link" href="https://link.kaicorplabs.com">LinkUp</a></li>
+            <li><a class="link" href="https://trippanel.kaicorplabs.com">TripPanel</a></li>
+          {{end}}
         </ul>
       </div>
       <div>

@@ -1296,13 +1296,19 @@ func (s *Server) plantilla(w http.ResponseWriter, r *http.Request) {
 func (s *Server) health(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := contextoBreve(r)
 	defer cancel()
-	estado := map[string]any{"ok": true}
+	estado := map[string]any{"ok": true, "smtp_configured": s.correo != nil}
 	code := http.StatusOK
-	if err := s.st.Ping(ctx); err != nil {
+	if s.st == nil {
+		estado["ok"], estado["db"] = false, "down"
+		code = http.StatusServiceUnavailable
+	} else if err := s.st.Ping(ctx); err != nil {
 		estado["ok"], estado["db"] = false, "down"
 		code = http.StatusServiceUnavailable
 	}
-	if err := s.gt.Health(ctx); err != nil {
+	if s.gt == nil {
+		estado["ok"], estado["gotrue"] = false, "down"
+		code = http.StatusServiceUnavailable
+	} else if err := s.gt.Health(ctx); err != nil {
 		estado["ok"], estado["gotrue"] = false, "down"
 		code = http.StatusServiceUnavailable
 	}

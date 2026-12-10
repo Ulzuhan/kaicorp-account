@@ -67,7 +67,7 @@ func (s *Server) apiSesion(w http.ResponseWriter, r *http.Request) {
 	h.Set("Cache-Control", "no-store")
 	h.Set("Vary", "Origin")
 	origen := r.Header.Get("Origin")
-	origenAutorizado := origen != "" && s.origenDeCasa(origen)
+	origenAutorizado := origen != "" && s.origenDeCasa(r.Context(), origen)
 	if origenAutorizado {
 		h.Set("Access-Control-Allow-Origin", origen)
 		h.Set("Access-Control-Allow-Credentials", "true")
@@ -179,10 +179,19 @@ func hostDeOrigin(origen string) string {
 	return strings.ToLower(u.Host)
 }
 
-func (s *Server) origenDeCasa(origen string) bool {
+func (s *Server) origenDeCasa(ctx context.Context, origen string) bool {
 	origen = strings.TrimRight(origen, "/")
 	for _, o := range s.cfg.SessionOrigins {
 		if strings.EqualFold(o, origen) {
+			return true
+		}
+	}
+	for _, g := range s.herramientasStore(ctx) {
+		u, err := url.Parse(strings.TrimSpace(g.URL))
+		if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil {
+			continue
+		}
+		if strings.EqualFold(u.Scheme+"://"+u.Host, origen) {
 			return true
 		}
 	}
