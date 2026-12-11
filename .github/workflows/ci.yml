@@ -11,7 +11,7 @@ permissions:
 jobs:
   go:
     name: Full Go suite with race detector (193 tests)
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     services:
       postgres:
         image: postgres:17-alpine
