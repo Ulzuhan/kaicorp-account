@@ -2,7 +2,7 @@
 # sin Node ni build de frontend. Es una decisión (docs/DISENO.md): una interfaz
 # de autenticación sin JavaScript es más pequeña y más fácil de auditar.
 
-FROM golang:1.27.4-alpine AS build
+FROM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS build
 ENV GOTOOLCHAIN=local
 WORKDIR /src
 COPY go.mod go.sum ./
@@ -14,7 +14,7 @@ COPY internal ./internal
 # otro directorio.
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/account ./cmd/account
 
-FROM docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS runtime
+FROM docker.io/library/alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS runtime
 ENV HOSTNAME=0.0.0.0 PORT=3467
 # Alpine con CA y shell: la shell la usa el `command` del compose para cargar el
 # fichero de entorno, y las CA validan el salto HTTPS obligatorio a GoTrue.
