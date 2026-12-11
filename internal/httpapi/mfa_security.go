@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"hash/fnv"
 	"log"
 	"net/http"
 	"net/url"
@@ -83,8 +84,9 @@ type intencionRecuperacionMFA struct {
 }
 
 func (s *Server) bloquearMFA(userID string) func() {
-	v, _ := s.bloqueosMFA.LoadOrStore(userID, &sync.Mutex{})
-	mu := v.(*sync.Mutex)
+	h := fnv.New32a()
+	_, _ = h.Write([]byte(userID))
+	mu := &s.bloqueosMFA[h.Sum32()%uint32(len(s.bloqueosMFA))]
 	mu.Lock()
 	return mu.Unlock
 }

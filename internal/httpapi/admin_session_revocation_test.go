@@ -22,7 +22,7 @@ const administradorRevocacion = "00000000-0000-4000-8000-000000000099"
 func flashDeRespuesta(t *testing.T, w *httptest.ResponseRecorder) string {
 	t.Helper()
 	for _, c := range w.Result().Cookies() {
-		if c.Name == cookieFlash && c.Value != "" {
+		if (c.Name == cookieFlash || c.Name == cookieFlashDev) && c.Value != "" {
 			mensaje, err := url.QueryUnescape(c.Value)
 			if err != nil {
 				t.Fatal(err)

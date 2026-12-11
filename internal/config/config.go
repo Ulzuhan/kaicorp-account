@@ -32,6 +32,9 @@ type Config struct {
 	// GoTrueInsecureHTTP sólo permite HTTP hacia una IP literal de loopback. Es
 	// una excepción explícita para desarrollo local, nunca para redes Docker.
 	GoTrueInsecureHTTP bool
+	// GoTrueCAFile apunta opcionalmente a un PEM de CA privada para el enlace HTTPS
+	// con GoTrue, evitando recargar SSL_CERT_FILE global en envíos SMTP externos.
+	GoTrueCAFile string
 	// AnonKey es la clave pública (JWT con role anon) que GoTrue exige en `apikey`.
 	AnonKey string
 	// ServiceKey es la clave de administración (role service_role). Sólo la usan
@@ -63,8 +66,9 @@ type Config struct {
 	AdminGroup string
 	// SMTP* es la cuenta con la que la app manda SUS correos (el aviso de acceso
 	// concedido); GoTrue manda los suyos con la suya. Sin SMTPHost no se envía
-	// nada y el acceso se concede igual.
+	// nada y el acceso se concede igual salvo ACCOUNT_SMTP_REQUIRED=1.
 	SMTPHost, SMTPPort, SMTPUser, SMTPPass, SMTPFrom string
+	SMTPRequired                                     bool
 	// UnconfirmedDays: una cuenta que se registró sola y nunca confirmó el correo
 	// se borra pasados estos días (14 por defecto; 0 desactiva la purga). Las
 	// invitadas no se tocan: la invitación la decidió una persona y se reenvía.
@@ -121,6 +125,7 @@ func FromEnv() (*Config, error) {
 	} else {
 		c.GoTrueURL = gotrueURL
 	}
+	c.GoTrueCAFile = strings.TrimSpace(os.Getenv("ACCOUNT_GOTRUE_CA_FILE"))
 
 	c.AnonKey = strings.TrimSpace(os.Getenv("ACCOUNT_ANON_KEY"))
 	if c.AnonKey == "" {
@@ -237,6 +242,16 @@ func FromEnv() (*Config, error) {
 	c.SMTPUser = strings.TrimSpace(os.Getenv("ACCOUNT_SMTP_USER"))
 	c.SMTPPass = os.Getenv("ACCOUNT_SMTP_PASS")
 	c.SMTPFrom = strings.TrimSpace(os.Getenv("ACCOUNT_SMTP_FROM"))
+	switch raw := strings.TrimSpace(os.Getenv("ACCOUNT_SMTP_REQUIRED")); raw {
+	case "", "0":
+	case "1":
+		c.SMTPRequired = true
+	default:
+		errs = append(errs, fmt.Errorf("ACCOUNT_SMTP_REQUIRED: sólo se admite 0 o 1, no %q", raw))
+	}
+	if c.SMTPRequired && c.SMTPHost == "" {
+		errs = append(errs, errors.New("ACCOUNT_SMTP_REQUIRED=1 exige configurar ACCOUNT_SMTP_HOST, ACCOUNT_SMTP_USER, ACCOUNT_SMTP_PASS y ACCOUNT_SMTP_FROM"))
+	}
 	if c.SMTPHost != "" && (c.SMTPUser == "" || c.SMTPPass == "" || c.SMTPFrom == "") {
 		errs = append(errs, errors.New("ACCOUNT_SMTP_HOST está pero faltan ACCOUNT_SMTP_USER, ACCOUNT_SMTP_PASS o ACCOUNT_SMTP_FROM (\"Nombre <correo>\")"))
 	}
