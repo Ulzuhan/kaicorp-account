@@ -47,8 +47,11 @@ type Server struct {
 	enrolando           sync.Map
 	capacidadesPassword sync.Map
 	autoridadesMFA      sync.Map
-	bloqueosMFA         sync.Map
+	bloqueosMFA         [256]sync.Mutex
 	cambiosCorreo       sync.Map
+	herramientasMu      sync.Mutex
+	herramientasCache   []store.Grupo
+	herramientasHasta   time.Time
 	// resolverEnlaceCorreo relee el estado de un solo uso del proveedor antes
 	// de canjearlo. Es función para que las pruebas unitarias puedan modelar el
 	// contrato sin levantar PostgreSQL; producción siempre instala la del Store.
@@ -223,6 +226,9 @@ func (s *Server) cabeceras(next http.Handler) http.Handler {
 		h.Set("Content-Security-Policy", csp)
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("X-Frame-Options", "DENY")
+		if s.cfg != nil && s.cfg.PublicURL != nil && s.cfg.PublicURL.Scheme == "https" {
+			h.Set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+		}
 		if esInterstitialCapacidad(r.URL.Path) || mencionaCapacidadURL(r.URL.RawQuery) {
 			h.Set("Referrer-Policy", "no-referrer")
 		} else {
@@ -395,6 +401,9 @@ func (s *Server) render(w http.ResponseWriter, r *http.Request, pagina, titulo s
 	datos["AssetVersion"] = web.AssetVersion()
 	datos["CSRF"] = s.ses.CSRF(w, r, a)
 	datos["User"] = a
+	if _, ok := datos["HerramientasNav"]; !ok {
+		datos["HerramientasNav"] = s.herramientasNav(r.Context())
+	}
 	if a != nil {
 		if _, ok := datos["IsAdmin"]; !ok {
 			datos["IsAdmin"] = s.esAdmin(r.Context(), a)
@@ -448,21 +457,95 @@ func (s *Server) membresias(ctx context.Context, userID string) []string {
 	return out
 }
 
+// ── Catálogo dinámico de navegación ────────────────────────────────────────
+
+const ttlCatalogoNav = 60 * time.Second
+
+var herramientasFallback = []store.Grupo{
+	{Nombre: "tabup", Titulo: "TabUp", Descripcion: "Shared expenses", URL: "https://tabup.kaicorplabs.com", Tipo: store.TipoGrupoHerramienta},
+	{Nombre: "qr", Titulo: "QR-Forge", Descripcion: "Dynamic QR codes", URL: "https://qr.kaicorplabs.com", Tipo: store.TipoGrupoHerramienta},
+	{Nombre: "docdrop", Titulo: "DocDrop", Descripcion: "Encrypted file drops", URL: "https://docdrop.kaicorplabs.com", Tipo: store.TipoGrupoHerramienta},
+	{Nombre: "secret", Titulo: "SecretDrop", Descripcion: "One-time secrets", URL: "https://secret.kaicorplabs.com", Tipo: store.TipoGrupoHerramienta},
+	{Nombre: "pixelforge", Titulo: "Pixelforge", Descripcion: "Image tools", URL: "https://pixel.kaicorplabs.com", Tipo: store.TipoGrupoHerramienta},
+	{Nombre: "linkup", Titulo: "LinkUp", Descripcion: "Privacy short links", URL: "https://link.kaicorplabs.com", Tipo: store.TipoGrupoHerramienta},
+	{Nombre: "trippanel", Titulo: "TripPanel", Descripcion: "Group travel itineraries", URL: "https://trippanel.kaicorplabs.com", Tipo: store.TipoGrupoHerramienta},
+}
+
+func (s *Server) herramientasStore(ctx context.Context) []store.Grupo {
+	st := s.almacenDeSesion()
+	if st == nil {
+		return nil
+	}
+	ahora := time.Now()
+	s.herramientasMu.Lock()
+	if ahora.Before(s.herramientasHasta) && s.herramientasCache != nil {
+		out := make([]store.Grupo, len(s.herramientasCache))
+		copy(out, s.herramientasCache)
+		s.herramientasMu.Unlock()
+		return out
+	}
+	rancia := s.herramientasCache
+	s.herramientasMu.Unlock()
+
+	grupos, err := st.Grupos(ctx)
+	if err != nil {
+		if rancia != nil {
+			out := make([]store.Grupo, len(rancia))
+			copy(out, rancia)
+			return out
+		}
+		return nil
+	}
+	herramientas := make([]store.Grupo, 0, len(grupos))
+	for _, g := range grupos {
+		if g.Tipo == store.TipoGrupoHerramienta && strings.TrimSpace(g.URL) != "" {
+			herramientas = append(herramientas, g)
+		}
+	}
+	s.herramientasMu.Lock()
+	s.herramientasCache = herramientas
+	s.herramientasHasta = time.Now().Add(ttlCatalogoNav)
+	out := make([]store.Grupo, len(herramientas))
+	copy(out, herramientas)
+	s.herramientasMu.Unlock()
+	return out
+}
+
+func (s *Server) herramientasNav(ctx context.Context) []store.Grupo {
+	if hs := s.herramientasStore(ctx); len(hs) > 0 {
+		return hs
+	}
+	out := make([]store.Grupo, len(herramientasFallback))
+	copy(out, herramientasFallback)
+	return out
+}
+
 // ── Flash ──────────────────────────────────────────────────────────────────
 
-const cookieFlash = "account_flash"
+const (
+	cookieFlash    = "__Host-account_flash"
+	cookieFlashDev = "account_flash"
+)
+
+func (s *Server) nombreCookieFlash() string {
+	if s.ses != nil && s.ses.Secure() {
+		return cookieFlash
+	}
+	return cookieFlashDev
+}
 
 func (s *Server) ponerFlash(w http.ResponseWriter, texto string) {
-	http.SetCookie(w, &http.Cookie{Name: cookieFlash, Value: url.QueryEscape(texto), Path: "/", MaxAge: 120,
+	http.SetCookie(w, &http.Cookie{Name: s.nombreCookieFlash(), Value: url.QueryEscape(texto), Path: "/", MaxAge: 120,
 		HttpOnly: true, Secure: s.ses.Secure(), SameSite: http.SameSiteLaxMode})
 }
 
 func (s *Server) leerFlash(w http.ResponseWriter, r *http.Request) string {
-	c, err := r.Cookie(cookieFlash)
+	nombre := s.nombreCookieFlash()
+	c, err := r.Cookie(nombre)
 	if err != nil || c.Value == "" {
 		return ""
 	}
-	http.SetCookie(w, &http.Cookie{Name: cookieFlash, Value: "", Path: "/", MaxAge: -1, HttpOnly: true, Secure: s.ses.Secure(), SameSite: http.SameSiteLaxMode})
+	http.SetCookie(w, &http.Cookie{Name: nombre, Value: "", Path: "/", MaxAge: -1, HttpOnly: true, Secure: s.ses.Secure(), SameSite: http.SameSiteLaxMode})
 	v, _ := url.QueryUnescape(c.Value)
 	return v
 }

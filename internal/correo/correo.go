@@ -8,7 +8,9 @@ package correo
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
 	"crypto/tls"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"html/template"
@@ -82,6 +84,9 @@ func (r *Remitente) EnviarAcceso(ctx context.Context, para string, a Acceso) err
 	if r == nil {
 		return ErrSinRemitente
 	}
+	if strings.ContainsAny(para, "\r\n") {
+		return fmt.Errorf("destinatario inválido")
+	}
 	if _, err := mail.ParseAddress(para); err != nil {
 		return fmt.Errorf("destinatario %q: %w", para, err)
 	}
@@ -110,6 +115,12 @@ func (r *Remitente) EnviarCambioCorreo(ctx context.Context, actual, propuesta st
 	if r == nil {
 		return ErrSinRemitente
 	}
+	if strings.ContainsAny(actual, "\r\n") {
+		return fmt.Errorf("destinatario actual inválido")
+	}
+	if strings.ContainsAny(propuesta, "\r\n") {
+		return fmt.Errorf("destinatario propuesto inválido")
+	}
 	if _, err := mail.ParseAddress(actual); err != nil {
 		return fmt.Errorf("destinatario actual: %w", err)
 	}
@@ -130,11 +141,29 @@ func (r *Remitente) EnviarCambioCorreo(ctx context.Context, actual, propuesta st
 	return errors.Join(errActual, errPropuesta)
 }
 
+func idAleatorioHex(nBytes int) string {
+	b := make([]byte, nBytes)
+	if _, err := rand.Read(b); err != nil {
+		return fmt.Sprintf("%x", time.Now().UnixNano())
+	}
+	return hex.EncodeToString(b)
+}
+
+func sanearCabecera(s string) string {
+	return strings.NewReplacer("\r", "", "\n", "").Replace(s)
+}
+
 func (r *Remitente) mensaje(para, asunto, texto, html string) []byte {
-	limite := fmt.Sprintf("kc-%d", time.Now().UnixNano())
+	limite := "kc-" + idAleatorioHex(16)
+	msgID := idAleatorioHex(16)
+	dominio := "kaicorplabs.com"
+	if _, d, ok := strings.Cut(r.de.Address, "@"); ok && d != "" {
+		dominio = d
+	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "From: %s\r\nTo: %s\r\nSubject: %s\r\nDate: %s\r\nMessage-ID: <%d.%s>\r\nMIME-Version: 1.0\r\n",
-		r.de.String(), para, asunto, time.Now().UTC().Format(time.RFC1123Z), time.Now().UnixNano(), strings.TrimPrefix(r.de.Address[strings.Index(r.de.Address, "@"):], "@"))
+	fmt.Fprintf(&b, "From: %s\r\nTo: %s\r\nSubject: %s\r\nDate: %s\r\nMessage-ID: <%s@%s>\r\nMIME-Version: 1.0\r\n",
+		sanearCabecera(r.de.String()), sanearCabecera(para), sanearCabecera(asunto),
+		time.Now().UTC().Format(time.RFC1123Z), msgID, sanearCabecera(dominio))
 	fmt.Fprintf(&b, "Content-Type: multipart/alternative; boundary=%q\r\n\r\n", limite)
 	fmt.Fprintf(&b, "--%s\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n%s\r\n", limite, texto)
 	fmt.Fprintf(&b, "--%s\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n%s\r\n", limite, html)

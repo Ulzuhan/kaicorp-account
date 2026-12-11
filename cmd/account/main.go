@@ -97,7 +97,10 @@ func main() {
 		log.Fatalf("grupo administrador: %v", err)
 	}
 
-	gt := gotrue.New(cfg.GoTrueURL, cfg.AnonKey, cfg.ServiceKey)
+	gt, err := gotrue.NewWithCA(cfg.GoTrueURL, cfg.AnonKey, cfg.ServiceKey, cfg.GoTrueCAFile)
+	if err != nil {
+		log.Fatalf("gotrue: %v", err)
+	}
 	ses, err := session.New(cfg.SessionKey, cfg.CookieSecure(), cfg.SessionTTL, cfg.RememberTTL, st, gt)
 	if err != nil {
 		log.Fatal(err)
