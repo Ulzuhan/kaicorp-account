@@ -1,13 +1,6 @@
 {{define "content"}}
-<section class="auth">
-  <div class="wrap">
-    <div class="card"><div class="body">
-      <p class="k ok">Email sent</p>
-      <h1>{{.Title}}.</h1>
-      <p class="sub">{{.Mensaje}}</p>
-      <p class="fine">The link in the email is valid for a short while. If nothing arrives in a few minutes, check the spam folder{{if .Email}}, or <a href="/reenviar?email={{.Email}}">send it again</a>{{end}}; if you typed the address wrong, start again.</p>
-      <p class="alt"><a href="/entrar">Back to sign in</a></p>
-    </div></div>
-  </div>
-</section>
+<h1>{{.Title}}</h1>
+<p class="sub">{{if .Preview}}{{.T.DemoMail}}{{else}}{{.Mensaje}}{{end}}</p>
+{{if .Email}}<p class="fine">{{.T.Spam}} <a href="/reenviar?email={{.Email}}">{{.T.Resend}}</a></p>{{end}}
+<p class="alt"><a href="/entrar">{{.T.Back}}</a></p>
 {{end}}

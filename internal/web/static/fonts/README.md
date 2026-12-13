@@ -1,11 +1,11 @@
 # Fuentes autoalojadas
 
-Las mismas tres que LinkUp, copiadas de su repositorio, para que ningún
-navegador salga a Google por ellas (`font-src 'self'` en la CSP):
+El binario sirve las fuentes de la portada y de las vistas internas de Account.
 
 | Fichero | Familia | Licencia |
 |---|---|---|
 | `spacegrotesk.woff2` | Space Grotesk (Florian Karsten) | SIL Open Font License 1.1 |
+| `sofia-sans-latin.woff2` | Sofia Sans (Sofia Sans Project Authors) | [SIL Open Font License 1.1](OFL-Sofia-Sans.txt) |
 | `inter.woff2` | Inter (Rasmus Andersson) | SIL Open Font License 1.1 |
 | `jetbrainsmono.woff2` | JetBrains Mono (JetBrains) | SIL Open Font License 1.1 |
 

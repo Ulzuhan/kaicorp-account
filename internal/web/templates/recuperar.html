@@ -1,21 +1,19 @@
 {{define "content"}}
-<section class="auth">
-  <div class="wrap">
-    <div class="card"><div class="body">
-      <p class="k">Password</p>
-      <h1>Reset your password.</h1>
-      <p class="sub">Tell us your email. If there is an account for it, you will get a link to choose a new password. If there is not, nothing is sent, and you can <a href="/registro">create the account</a> instead.</p>
-      {{if .Error}}<div class="notice err" role="alert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4m0 4h.01"/></svg><div>{{.Error}}</div></div>{{end}}
-      <form method="post" action="/recuperar">
-        <input type="hidden" name="_csrf" value="{{.CSRF}}">
-        <div class="field">
-          <label for="email">Email</label>
-          <input class="input" id="email" name="email" type="email" autocomplete="username" required autofocus placeholder="you@example.com">
-        </div>
-        <div class="form-actions"><button class="btn btn-primary btn-block" type="submit">Send the link →</button></div>
-      </form>
-      <p class="alt"><a href="/entrar">Back to sign in</a></p>
-    </div></div>
+<h1>{{.T.Recover}}</h1>
+<p class="sub">{{.T.RecoverInfo}}</p>
+{{template "notices" .}}
+<form method="post" action="/recuperar">
+  <input type="hidden" name="_csrf" value="{{.CSRF}}">
+  {{if .Preview}}<fieldset disabled>{{end}}
+  <div class="field">
+    <label for="email">{{.T.Email}}</label>
+    <input class="input" id="email" name="email" type="email" autocomplete="username" required{{if not .Preview}} autofocus{{end}} value="{{.Email}}" placeholder="you@example.com">
   </div>
-</section>
+  {{if .Preview}}</fieldset>{{end}}
+  <div class="form-actions">
+    {{if .Preview}}<a class="btn btn-primary btn-block" href="/correo">{{.T.DemoNext}} {{template "ic" "right"}}</a>
+    {{else}}<button class="btn btn-primary btn-block" type="submit">{{.T.ResetLink}} {{template "ic" "right"}}</button>{{end}}
+  </div>
+</form>
+<p class="alt"><a href="/entrar">{{.T.Back}}</a></p>
 {{end}}
