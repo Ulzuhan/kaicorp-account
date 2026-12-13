@@ -10,6 +10,20 @@ sessions; this app keeps **who may enter what**, and paints every screen.
 It is a single Go binary with the pages embedded. One script (passkeys need the browser's WebAuthn API), strict CSP,
 server-rendered forms with CSRF.
 
+## Local design preview
+
+Run `go run ./cmd/preview` and open [the sign-in screen](http://127.0.0.1:4174/entrar).
+Continue as Alex to explore [your tools](http://127.0.0.1:4174/) and
+[security settings](http://127.0.0.1:4174/cuenta). The preview uses the same
+templates as Account with a fictional profile. It accepts only GET and HEAD
+requests. It never connects to Postgres or GoTrue and sends no email. Links to
+the public catalog point to a separate local copy of KaiCorp Labs on port 4173.
+
+English is the default. Use the language menu or append `?lang=es`, `?lang=fr`,
+`?lang=de` or `?lang=en` to the sign-in URL. A first-party cookie remembers
+the language for 180 days. The UI catalogs live under `internal/web/i18n/`.
+Administrative pages, OAuth consent and email templates remain in English.
+
 ## How it fits
 
 ```

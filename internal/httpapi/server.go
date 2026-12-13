@@ -418,6 +418,7 @@ func (s *Server) render(w http.ResponseWriter, r *http.Request, pagina, titulo s
 	if _, ok := datos["Flash"]; !ok {
 		datos["Flash"] = s.leerFlash(w, r)
 	}
+	web.Localizar(w, r, pagina, datos, s.ses.Secure())
 	t := s.paginas[pagina]
 	if t == nil {
 		http.Error(w, "plantilla desconocida", http.StatusInternalServerError)

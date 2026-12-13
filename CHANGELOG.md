@@ -1,5 +1,18 @@
 # Cambios
 
+## 0.11.0 — 2026-12-13
+
+- Nueva interfaz para el acceso, el registro, la recuperación, la verificación
+  en dos pasos y el panel personal. Incluye tema claro y oscuro, navegación
+  adaptable y recursos locales.
+- Las pantallas de usuario admiten inglés, español, francés y alemán. El
+  selector recuerda el idioma y enlaza con la portada en ese idioma.
+- El comando independiente `go run ./cmd/preview` permite revisar el diseño
+  con datos ficticios. La imagen de Account solo compila `cmd/account`.
+- Cuatro pruebas adicionales de plantillas, idiomas y aislamiento de la demo.
+  La suite completa incluye 201 pruebas. Se mantiene la huella de migraciones
+  de 0.10.1.
+
 ## 0.10.1 — 2026-12-13
 
 Sin cambios de código ni de migraciones: la huella de migraciones

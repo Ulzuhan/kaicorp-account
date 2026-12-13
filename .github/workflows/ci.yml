@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   go:
-    name: Full Go suite with race detector (197 tests)
+    name: Full Go suite with race detector (201 tests)
     runs-on: ubuntu-24.04
     services:
       postgres:
@@ -46,6 +46,6 @@ jobs:
         run: |
           {
             echo '## Full Go validation'
-            echo 'All 197 reviewed tests ran with the race detector against disposable PostgreSQL fixtures.'
+            echo 'All 201 reviewed tests ran with the race detector against disposable PostgreSQL fixtures.'
             echo 'See docs/AUDIT-VALIDATION-STATUS.md for scope and remaining review steps.'
           } >> "$GITHUB_STEP_SUMMARY"

@@ -1,150 +1,86 @@
 {{define "content"}}
 {{if .User}}
-  <section class="hero short">
-    <div class="wrap">
-      <p class="crumb"><a href="https://kaicorplabs.com/">kaicorplabs.com</a> / account</p>
-      <div class="head-row">
-        <div>
-          <p class="eyebrow"><span class="n">01</span> Your tools</p>
-          <h1 class="page-title">Your tools.</h1>
-          <p class="lede">One account opens every KaiCorp Labs tool you have been given access to. The first request is read by a person; once you are in, the next tools open on their own.</p>
-        </div>
-        <div class="side">
-          <span class="pill live">{{.Concedidas}} granted</span>
-          {{if .Esperando}}<span class="pill soon">{{.Esperando}} waiting</span>{{end}}
-        </div>
-      </div>
-      {{if .Flash}}<div class="notice ok" role="status"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><div>{{.Flash}}</div></div>{{end}}
+<div class="shell workspace">
+  <div class="intro">
+    <div>
+      <div class="trail">{{if .Preview}}<span class="demo">{{.T.Demo}}</span>{{end}}<a href="{{.Web}}/">KaiCorp Labs {{template "ic" "next"}}</a></div>
+      <h1>{{.T.Greeting}}{{if .User.Nombre}}, {{.User.Nombre}}{{end}}.</h1>
+      <p>{{.T.OneSession}}</p>
     </div>
-  </section>
-
-  <section class="tight">
-    <div class="wrap">
-      <div class="how three mt0">
-      {{range .Herramientas}}
-        <article class="tool{{if .Miembro}} is-live{{else if .Pendiente}} is-soon{{end}}">
-          {{if .Miembro}}<p class="k live">{{if .EsRol}}Role{{else}}Access granted{{end}}</p>
-          {{else if .Pendiente}}<p class="k soon">Waiting for approval</p>
-          {{else if .Solicitable}}<p class="k off">Not yet</p>
-          {{else}}<p class="k off">By invitation</p>{{end}}
-          <h2>{{.Titulo}}</h2>
-          <p>{{.Descripcion}}</p>
-          <div class="row">
-            {{if .Miembro}}
-              {{if .EsRol}}<span class="pill cyan">Role</span>{{if eq .Nombre "account-admin"}}<a class="btn btn-ghost btn-sm" href="/admin">Open</a>{{end}}
-              {{else if .URL}}<span class="host">{{.Host}}</span><a class="btn btn-primary btn-sm" href="{{.SSOURL}}">Open <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
-              {{else}}<span class="pill off">Unavailable</span>{{end}}
-            {{else if .Pendiente}}
-              <span class="host">{{.Host}}</span><span class="pill soon">Pending</span>
-            {{else if .Solicitable}}
-              <span class="host">{{.Host}}</span>
-              <form method="post" action="/solicitar/{{.Nombre}}"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><button class="btn btn-ghost btn-sm" type="submit">Ask for access</button></form>
+    <a class="btn btn-ghost" href="{{.Web}}/projects/">{{template "ic" "grid"}} {{.T.Tools}} {{template "ic" "arrow"}}</a>
+  </div>
+  {{template "notices" .}}
+  <div class="desk">
+    <div>
+      <div class="box">
+        <div class="box-title"><h2>{{.T.Apps}}</h2>{{if .Concedidas}}<span class="count">{{.Concedidas}}</span>{{end}}</div>
+        <div class="apps">
+          {{range .Herramientas}}{{if .Miembro}}
+            {{if and .URL (not .EsRol)}}
+              <a class="tile" href="{{.SSOURL}}">
+                {{if $.T}}{{template "badge" ($.T.App .Titulo)}}{{end}}
+                <span><strong>{{.Titulo}}</strong>{{if $.T}}<small>{{$.T.Descripcion $.Lang .Titulo .Descripcion}}</small>{{end}}</span>
+                {{template "ic" "next"}}
+              </a>
             {{else}}
-              <span class="host">{{.Host}}</span><span class="pill off">Invitation</span>
+              <div class="tile">
+                {{template "badge" "shield"}}
+                <span><strong>{{.Titulo}}</strong><small>{{if .EsRol}}{{$.T.Role}}{{else}}{{$.T.Off}}{{end}}</small></span>
+                {{if and .EsRol (eq .Nombre "account-admin")}}<a href="/admin">{{$.T.Open}}</a>{{end}}
+              </div>
+            {{end}}
+          {{end}}{{end}}
+        </div>
+        {{if not .Concedidas}}<p class="muted">{{.T.Empty}}</p>{{end}}
+      </div>
+      {{if and .Herramientas (gt (len .Herramientas) .Concedidas)}}
+      <div class="box more">
+        <h2>{{.T.Available}}</h2>
+        <p>{{.T.Approval}}</p>
+        {{range .Herramientas}}{{if not .Miembro}}
+          <div class="tile">
+            {{template "badge" ($.T.App .Titulo)}}
+            <span><strong>{{.Titulo}}</strong><small>{{$.T.Descripcion $.Lang .Titulo .Descripcion}}</small></span>
+            {{if .Pendiente}}<span class="pill soon">{{$.T.Waiting}}</span>
+            {{else if not .Solicitable}}<span class="pill off">{{$.T.Invite}}</span>
+            {{else if $.Preview}}<a class="btn btn-ghost btn-sm" href="/?add={{.Nombre}}">{{template "ic" "plus"}} {{$.T.Add}}</a>
+            {{else}}
+              <form method="post" action="/solicitar/{{.Nombre}}">
+                <input type="hidden" name="_csrf" value="{{$.CSRF}}">
+                <button class="btn btn-ghost btn-sm" type="submit">{{template "ic" "plus"}} {{$.T.Request}}</button>
+              </form>
             {{end}}
           </div>
-        </article>
-      {{else}}
-        <div class="empty">There are no tools to show yet.</div>
+        {{end}}{{end}}
+      </div>
       {{end}}
-      </div>
-      <p class="fine">Each tool receives only your identifier, your email and your name when you sign in to it. Your password, your second factor and what you have connected are under <a class="mono" href="/cuenta">Security →</a></p>
     </div>
-  </section>
+    <aside>
+      <div class="box profile-box">
+        <a class="bio" href="/cuenta#profile">
+          <span class="avatar">{{with .T}}{{.Inicial $.User.Nombre}}{{end}}</span>
+          <span><strong>{{or .User.Nombre .T.Profile}}</strong><small>{{.User.Email}}</small></span>
+          {{template "ic" "settings"}}
+        </a>
+        <a class="shortcut" href="/cuenta#security">{{template "ic" "key"}} {{.T.Factor}} {{template "ic" "next"}}</a>
+        <a class="shortcut" href="/cuenta#connected">{{template "ic" "app"}} {{.T.Connected}} {{template "ic" "next"}}</a>
+        <a class="shortcut" href="/cuenta#sessions">{{template "ic" "monitor"}} {{.T.Devices}} {{template "ic" "next"}}</a>
+        <a class="btn btn-ghost btn-block" href="/cuenta">{{.T.Security}} {{template "ic" "right"}}</a>
+        <div class="leave">{{template "logout" .}}</div>
+      </div>
+      <a class="box tile system" href="{{if .Preview}}{{.Web}}/projects/statusdrop/{{else}}https://status.kaicorplabs.com/{{end}}">
+        {{template "badge" "statusdrop"}}<span><strong>{{.T.Status}}</strong><small>{{.T.ViewStatus}}</small></span>{{template "ic" "arrow"}}
+      </a>
+    </aside>
+  </div>
+  <p class="data-info">{{.T.GrantInfo}} <a href="{{.Web}}/privacy/">{{.T.PrivacyInfo}} →</a></p>
+</div>
 {{else}}
-  <section class="hero">
-    <div class="wrap hero-grid">
-      <div class="hero-copy">
-        <span class="badge"><i></i> One account · every tool</span>
-        <h1>One account for <em>every tool</em> we run.</h1>
-        <p class="sub">
-          Sign in once, ask for the tools you need, and keep your password, your
-          second factor and your sessions in one place. The first request is read
-          by a person; that is deliberate.
-        </p>
-        <div class="actions">
-          <a class="btn btn-primary" href="/registro">Create an account →</a>
-          <a class="btn btn-ghost" href="/entrar">Sign in</a>
-        </div>
-        <p class="meta">approved by a person · second factor optional · sign out of any tool at once</p>
-      </div>
-
-      <aside class="hero-proof" aria-label="What your tools page looks like">
-        <div class="proof-head">
-          <img src="/static/kaicorp-mark.png?v={{.AssetVersion}}" alt="">
-          <div><strong>Your tools</strong><span>What you see after signing in</span></div>
-        </div>
-        <div class="demo-row"><div><strong>SecretDrop</strong><span class="d">One-time secrets, encrypted in your browser.</span></div><span class="pill live">Access granted</span></div>
-        <div class="demo-row"><div><strong>DocDrop</strong><span class="d">Share files with links that expire.</span></div><span class="pill soon">Waiting</span></div>
-        <div class="demo-row"><div><strong>LinkUp</strong><span class="d">Short links without the tracking.</span></div><span class="pill off">Ask for access</span></div>
-        <p class="proof-note"><strong>Once, by a person.</strong> The first tool is approved by hand. After that, the next ones open on their own.</p>
-      </aside>
-    </div>
-  </section>
-
-  <section class="tight">
-    <div class="wrap">
-      <p class="eyebrow"><span class="n">01</span> How it works</p>
-      <h2>Three steps, and a person in the middle.</h2>
-      <p class="lede">
-        There is no open signup and no waiting list that exists to collect
-        addresses. Asking is a form and an answer; after the first answer, the
-        rest is yours to take.
-      </p>
-      <div class="how three">
-        <article>
-          <p class="k">Step one</p>
-          <h3>Create your account</h3>
-          <p>Start with your name and email. The link proves the address is yours; only then do you choose a password of twelve characters or more.</p>
-        </article>
-        <article>
-          <p class="k">Step two</p>
-          <h3>Ask for a tool</h3>
-          <p>The first request is read by a person, not by a rule. You get an email when it is approved, and the tool appears as yours.</p>
-        </article>
-        <article>
-          <p class="k">Step three</p>
-          <h3>Sign in once, everywhere</h3>
-          <p>Once you are in, the next tools open on their own. Each one receives only your identifier, your email and your name.</p>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <section class="tight">
-    <div class="wrap">
-      <p class="eyebrow"><span class="n">02</span> Your security</p>
-      <h2>In one place, shared by every tool.</h2>
-      <div class="how three">
-        <article>
-          <p class="k">Second factor</p>
-          <h3>Optional, and yours to remove</h3>
-          <p>Add an authenticator app and signing in asks for a six-digit code besides the password. Take it off whenever you like.</p>
-        </article>
-        <article>
-          <p class="k">Connected tools</p>
-          <h3>You see what is signed in</h3>
-          <p>Every tool you have signed in to is listed with the date. Sign out of one and its session ends immediately.</p>
-        </article>
-        <article>
-          <p class="k">Nothing sold</p>
-          <h3>An account, not a profile</h3>
-          <p>The account exists to open the tools. No advertising, no analytics, and no address of yours read in the background.</p>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <section class="tight closing">
-    <div class="wrap">
-      <p class="eyebrow"><span class="n">03</span> Ready when you are</p>
-      <h2>One door, and it is open.</h2>
-      <p class="lede">Create the account, confirm your email and ask for the first tool. Accounts here are approved one by one by a person, which is why the first one takes a little longer than a click.</p>
-      <div class="actions mt">
-        <a class="btn btn-primary" href="/registro">Create an account →</a>
-        <a class="btn btn-ghost" href="/entrar">Sign in</a>
-      </div>
-    </div>
-  </section>
+<h1>{{.T.Login}}</h1>
+<p class="sub">{{.T.Approval}}</p>
+<div class="form-actions">
+  <a class="btn btn-primary btn-block" href="/entrar">{{.T.Login}} {{template "ic" "right"}}</a>
+  <a class="btn btn-ghost btn-block" href="/registro">{{.T.Signup}}</a>
+</div>
 {{end}}
 {{end}}

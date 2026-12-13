@@ -2,13 +2,12 @@
 <section class="auth">
   <div class="wrap">
     <div class="card"><div class="body">
-      <p class="k">Sign out</p>
-      <h1>Sign out of your account?</h1>
-      <p class="sub">This ends your session on this page. The tools you are signed in to keep theirs until they expire; you can end those from <a href="/cuenta">Security</a>.</p>
+      <h1>{{.T.LogoutAsk}}</h1>
+      <p class="sub">{{.T.LogoutInfo}} <a href="/cuenta">{{.T.Security}}</a>.</p>
       <form method="post" action="/salir">
         <input type="hidden" name="_csrf" value="{{.CSRF}}">
         <input type="hidden" name="next" value="{{.Next}}">
-        <div class="form-actions"><button class="btn btn-primary" type="submit">Sign out</button><a class="btn btn-ghost" href="{{.Next}}">Stay signed in</a></div>
+        <div class="form-actions"><button class="btn btn-primary" type="submit">{{.T.Logout}}</button><a class="btn btn-ghost" href="{{.Next}}">{{.T.Stay}}</a></div>
       </form>
     </div></div>
   </div>

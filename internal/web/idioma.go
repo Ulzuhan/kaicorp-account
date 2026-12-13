@@ -1,0 +1,176 @@
+package web
+
+import (
+	"embed"
+	"encoding/json"
+	"net/http"
+	"net/url"
+	"strings"
+	"unicode"
+)
+
+//go:embed i18n/*.json
+var ficheros embed.FS
+
+type Textos map[string]string
+
+type Opcion struct{ Codigo, Nombre, Ruta string }
+
+var idiomas = []Opcion{{"en", "English", ""}, {"es", "Español", ""}, {"fr", "Français", ""}, {"de", "Deutsch", ""}}
+var catalogos = cargar()
+
+func cargar() map[string]Textos {
+	out := map[string]Textos{}
+	for _, idioma := range idiomas {
+		b, err := ficheros.ReadFile("i18n/" + idioma.Codigo + ".json")
+		if err != nil {
+			panic(err)
+		}
+		var t Textos
+		if err := json.Unmarshal(b, &t); err != nil {
+			panic(err)
+		}
+		out[idioma.Codigo] = t
+	}
+	return out
+}
+
+// Los grupos personalizados conservan el título y la descripción de la instalación.
+func (t Textos) App(nombre string) string {
+	switch strings.ToLower(nombre) {
+	case "docdrop", "secretdrop", "tabup", "trippanel", "linkup", "qr-forge", "pixelforge", "statusdrop":
+		return strings.ToLower(nombre)
+	default:
+		return "app"
+	}
+}
+
+func (t Textos) Descripcion(lang, nombre, original string) string {
+	if lang == "en" && original != "" {
+		return original
+	}
+	switch t.App(nombre) {
+	case "trippanel":
+		return t["TripPanel"]
+	case "tabup":
+		return t["TabUp"]
+	case "qr-forge":
+		return t["QRForge"]
+	case "linkup":
+		return t["LinkUp"]
+	case "secretdrop":
+		return t["SecretDrop"]
+	case "docdrop":
+		return t["DocDrop"]
+	case "pixelforge":
+		return t["Pixelforge"]
+	case "statusdrop":
+		return t["StatusDrop"]
+	}
+	return original
+}
+
+func (t Textos) Inicial(nombre string) string {
+	for _, r := range strings.TrimSpace(nombre) {
+		return string(unicode.ToUpper(r))
+	}
+	return "K"
+}
+
+var pantallas = map[string]string{
+	"home.html": "MyTools", "cuenta.html": "Security", "entrar.html": "Login", "registro.html": "Signup",
+	"recuperar.html": "Recover", "reenviar.html": "Resend", "factor.html": "Factor", "salir.html": "Logout",
+	"registro-password.html": "Setup", "restablecer.html": "Recover",
+}
+
+// Localizar añade el catálogo y las opciones de idioma a la página. Solo se
+// conserva el destino ya validado por el controlador, nunca la consulta completa.
+func Localizar(w http.ResponseWriter, r *http.Request, pagina string, datos map[string]any, segura bool) {
+	cookie := "account_lang"
+	if segura {
+		cookie = "__Host-account_lang"
+	}
+	lang := "en"
+	if c, err := r.Cookie(cookie); err == nil && catalogos[c.Value] != nil {
+		lang = c.Value
+	}
+	titulo, traducida := pantallas[pagina]
+	if (traducida || pagina == "correo.html") && r.Method == http.MethodGet {
+		if solicitado := r.URL.Query().Get("lang"); catalogos[solicitado] != nil {
+			lang = solicitado
+			http.SetCookie(w, &http.Cookie{Name: cookie, Value: lang, Secure: segura, HttpOnly: true, SameSite: http.SameSiteLaxMode, Path: "/", MaxAge: 180 * 86400})
+		}
+		opciones := make([]Opcion, 0, len(idiomas))
+		for _, op := range idiomas {
+			q := url.Values{"lang": {op.Codigo}}
+			if pagina == "entrar.html" || pagina == "registro.html" || pagina == "salir.html" {
+				if vuelta, ok := datos["Next"].(string); ok && vuelta != "" && vuelta != "/" {
+					q.Set("next", vuelta)
+				}
+			}
+			op.Ruta = "?" + q.Encode()
+			opciones = append(opciones, op)
+		}
+		datos["Idiomas"] = opciones
+	}
+	t := catalogos[lang]
+	datos["Lang"], datos["T"], datos["Pagina"] = lang, t, pagina
+	w.Header().Set("Content-Language", lang)
+	if pagina == "home.html" && datos["Title"] == "" {
+		titulo = "Account"
+	}
+	if traducida {
+		datos["Title"] = t[titulo]
+	}
+	if pagina == "correo.html" && datos["Title"] == "Check your inbox" {
+		datos["Title"] = t["Inbox"]
+		datos["Mensaje"] = t["InboxInfo"]
+	}
+	if pagina == "correo.html" && datos["Title"] == "One confirmed, one to go" {
+		datos["Title"] = t["OneMore"]
+		datos["Mensaje"] = t["OneMoreInfo"]
+	}
+	if lang != "en" {
+		for _, campo := range []string{"Error", "Flash"} {
+			if msg, ok := datos[campo].(string); ok {
+				datos[campo] = traducirMensaje(t, msg)
+			}
+		}
+	}
+	prefijo := ""
+	if lang != "en" {
+		prefijo = "/" + lang
+	}
+	datos["Web"] = "https://kaicorplabs.com" + prefijo
+}
+
+func traducirMensaje(t Textos, msg string) string {
+	switch msg {
+	case "Wrong email or password.":
+		return t["Wrong"]
+	case "Your password is changed.":
+		return t["MsgPassword"]
+	case "The name has to be between 1 and 80 characters.":
+		return t["InvalidName"]
+	}
+	// Algunos controladores añaden contexto a los errores de identidad.
+	original := msg
+	if sinPrefijo, ok := strings.CutPrefix(msg, "That did not work: "); ok {
+		original = strings.TrimSuffix(sinPrefijo, " Try again.")
+	}
+	for k, valor := range catalogos["en"] {
+		if valor == original {
+			return t[k]
+		}
+	}
+	for sufijo, clave := range map[string]string{
+		": access granted. You already had an approved account, so no one needs to read this one.": "Granted",
+		": request sent. A person reads the first one; you will get access once it is approved.":   "Waiting",
+		" is by invitation only.": "Invite",
+	} {
+		if strings.HasSuffix(msg, sufijo) {
+			return strings.TrimSuffix(msg, sufijo) + " · " + t[clave]
+		}
+	}
+	return msg
+}
