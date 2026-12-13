@@ -1,7 +1,7 @@
 {
   "schema": 2,
   "status": "FULL_SUITE_ENABLED",
-  "selected_count": 193,
+  "selected_count": 197,
   "deferred_count": 0,
   "selected": [
     {
@@ -1149,49 +1149,49 @@
       "package": "./internal/store",
       "name": "TestGruposCerradosPorDefectoYRolesNoSolicitables",
       "file": "internal/store/membresias_test.go",
-      "sha256": "21290a6be8dcf8f939afca9c3b63c1ac0e9f97e9fcdfb47b221c78c453b8495d",
+      "sha256": "67c09717c02f3db687c9fc2802e5ebbbe36ea84a7554382d5bcd09520dc6b3b5",
       "review_group": "ordinary-membership-policy"
     },
     {
       "package": "./internal/store",
       "name": "TestMigracionTipoGruposReparaRolesHeredados",
       "file": "internal/store/membresias_test.go",
-      "sha256": "21290a6be8dcf8f939afca9c3b63c1ac0e9f97e9fcdfb47b221c78c453b8495d",
+      "sha256": "67c09717c02f3db687c9fc2802e5ebbbe36ea84a7554382d5bcd09520dc6b3b5",
       "review_group": "ordinary-membership-policy"
     },
     {
       "package": "./internal/store",
       "name": "TestRevocarTodoNoOmiteConcesionAutomaticaEnVuelo",
       "file": "internal/store/membresias_test.go",
-      "sha256": "21290a6be8dcf8f939afca9c3b63c1ac0e9f97e9fcdfb47b221c78c453b8495d",
+      "sha256": "67c09717c02f3db687c9fc2802e5ebbbe36ea84a7554382d5bcd09520dc6b3b5",
       "review_group": "formerly-deferred-historical-membership-boundary"
     },
     {
       "package": "./internal/store",
       "name": "TestSolicitarAccesoMantienePoliticaYAtomicidad",
       "file": "internal/store/membresias_test.go",
-      "sha256": "21290a6be8dcf8f939afca9c3b63c1ac0e9f97e9fcdfb47b221c78c453b8495d",
+      "sha256": "67c09717c02f3db687c9fc2802e5ebbbe36ea84a7554382d5bcd09520dc6b3b5",
       "review_group": "ordinary-membership-policy"
     },
     {
       "package": "./internal/store",
       "name": "TestSolicitarAccesoRechazaRolesYGrupoAdministradorAunqueDatosCorruptos",
       "file": "internal/store/membresias_test.go",
-      "sha256": "21290a6be8dcf8f939afca9c3b63c1ac0e9f97e9fcdfb47b221c78c453b8495d",
+      "sha256": "67c09717c02f3db687c9fc2802e5ebbbe36ea84a7554382d5bcd09520dc6b3b5",
       "review_group": "ordinary-membership-policy"
     },
     {
       "package": "./internal/store",
       "name": "TestSolicitarAccesoRevierteMembresiaSiNoRegistraDecision",
       "file": "internal/store/membresias_test.go",
-      "sha256": "21290a6be8dcf8f939afca9c3b63c1ac0e9f97e9fcdfb47b221c78c453b8495d",
+      "sha256": "67c09717c02f3db687c9fc2802e5ebbbe36ea84a7554382d5bcd09520dc6b3b5",
       "review_group": "ordinary-membership-policy"
     },
     {
       "package": "./internal/store",
       "name": "TestSolicitudYRevocacionCompartenOrdenCanonico",
       "file": "internal/store/membresias_test.go",
-      "sha256": "21290a6be8dcf8f939afca9c3b63c1ac0e9f97e9fcdfb47b221c78c453b8495d",
+      "sha256": "67c09717c02f3db687c9fc2802e5ebbbe36ea84a7554382d5bcd09520dc6b3b5",
       "review_group": "formerly-deferred-historical-membership-boundary"
     },
     {
@@ -1354,6 +1354,34 @@
       "file": "internal/store/vincular_test.go",
       "sha256": "b883c9b89f9adab73c2ef7c88165e7d4b05490ee352859a2c1bc01287ef61915",
       "review_group": "formerly-deferred-oauth-grant-revocation-overlap"
+    },
+    {
+      "package": "./internal/httpapi",
+      "name": "TestSinRemitenteNoHaySMTP",
+      "file": "internal/httpapi/health_correo_test.go",
+      "sha256": "315821b6f059fdd4e0102699a68a3994dcb2469cf2b3d3dcbbadd2e40542da25",
+      "review_group": "fase-3-account-0.10.0"
+    },
+    {
+      "package": "./internal/httpapi",
+      "name": "TestConRemitenteHaySMTP",
+      "file": "internal/httpapi/health_correo_test.go",
+      "sha256": "315821b6f059fdd4e0102699a68a3994dcb2469cf2b3d3dcbbadd2e40542da25",
+      "review_group": "fase-3-account-0.10.0"
+    },
+    {
+      "package": "./internal/store",
+      "name": "TestGruposRolAppSoloCambiaClienteID",
+      "file": "internal/store/grupos_permisos_test.go",
+      "sha256": "694749a6c2dd8b25e74b2768130975ee8e6ea9ffbe9cd0c5d41fc29fff578e29",
+      "review_group": "fase-3-account-0.10.0"
+    },
+    {
+      "package": "./internal/store",
+      "name": "TestGruposURLSoloHTTPSDeKaicorplabs",
+      "file": "internal/store/grupos_permisos_test.go",
+      "sha256": "694749a6c2dd8b25e74b2768130975ee8e6ea9ffbe9cd0c5d41fc29fff578e29",
+      "review_group": "fase-3-account-0.10.0"
     }
   ],
   "deferred": []

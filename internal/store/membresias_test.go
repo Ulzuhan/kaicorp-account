@@ -213,7 +213,7 @@ func TestMigracionTipoGruposReparaRolesHeredados(t *testing.T) {
 		alter column solicitable set default true;
 		insert into account.grupos(nombre,titulo,url,solicitable) values
 		('rol-heredado','Legacy role','',true),
-		('tool-heredada','Legacy tool','https://tool.example',true)`); err != nil {
+		('tool-heredada','Legacy tool','https://tool.kaicorplabs.com',true)`); err != nil {
 		t.Fatal(err)
 	}
 	sql, err := migraciones.ReadFile("migrations/0007_tipo_grupos.sql")
