@@ -1,5 +1,17 @@
 # Cambios
 
+## 0.10.1 — 2026-12-13
+
+Sin cambios de código ni de migraciones: la huella de migraciones
+(`io.kaicorp.account.migrations`) es la de la 0.10.0, `94e90579…`. Solo prepara
+Account para el despliegue continuo de KaiCorp Labs.
+
+- **`release/deploy.json` con `{"deploy": "auto"}`.**
+  - El CD puede promover sola una release cuyas migraciones sean las que ya corren.
+  - Si la huella cambia, el CD espera un corte a mano: primero `account migrar`
+    con el rol dueño y después la imagen nueva.
+- Hasta que el CD adopte Account, las releases se siguen cortando a mano.
+
 ## 0.10.0 — 2026-12-13
 
 Trae la migración 0013. Se corta a mano: `account migrar` con el rol dueño y,
