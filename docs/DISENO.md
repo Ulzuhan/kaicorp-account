@@ -221,5 +221,5 @@
 | `/cuenta/*` | Nombre, contraseña, factores, herramientas autorizadas, sesiones |
 | `/admin/*` | Solicitudes, cuentas, membresías, clientes ↔ grupos, cerrar sesiones, bloquear |
 | `GET /plantillas/{nombre}` | Plantillas de correo para GoTrue |
-| `GET /api/session` | Proyección CORS mínima: estado, nombre visible o la etiqueta neutra `Account`, y administración; las herramientas autorizadas sólo reciben su propio estado de acceso y la portada del dominio de Account recibe listas de hosts. El DTO no admite correo, identificadores ni tokens |
+| `GET /api/session` | Proyección CORS mínima: estado, nombre visible o la etiqueta neutra `Account`, y administración; las herramientas autorizadas sólo reciben su propio estado de acceso y la portada del dominio de Account recibe listas de hosts. El DTO no admite correo, identificadores ni tokens. CORS con credenciales solo para `ACCOUNT_SESSION_ORIGINS` (por defecto, el dominio padre de `ACCOUNT_PUBLIC_URL`) y para el origen `https` de cada herramienta con `url` en `account.grupos`. Esa `url` no la puede cambiar el rol de la app y solo admite `https://<nombre>.kaicorplabs.com` (migración 0013) |
 | `GET /api/health` | 200 si la base y GoTrue responden |
