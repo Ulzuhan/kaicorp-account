@@ -1,5 +1,48 @@
 # Cambios
 
+## 0.10.0 — 2026-12-13
+
+Trae la migración 0013. Se corta a mano: `account migrar` con el rol dueño y,
+después, la imagen nueva.
+
+- **Selector de apps y pie desde `account.grupos`.**
+  - Salen las herramientas (`tipo = 'herramienta'` con `url`), por `orden`, con
+    60 s de caché.
+  - Dar de alta una herramienta ya no pide una release de Account.
+  - Sin almacén (pruebas unitarias), se usa la lista fija de antes (#27).
+- **`/api/session` abre CORS con credenciales** a `ACCOUNT_SESSION_ORIGINS` y al
+  origen `https` de cada herramienta de `account.grupos` (#27).
+- **La migración 0013 protege ese catálogo:**
+  - el rol de la app, `account`, solo puede cambiar `cliente_id`, que es lo único
+    que escribe, al vincular un cliente OAuth;
+  - `url` admite vacía o `https://<nombre>.kaicorplabs.com`, sin puerto, ruta ni
+    usuario.
+
+  Antes, con `update` en toda la tabla, quien tuviera el rol de la app podía
+  apuntar una `url` a un dominio ajeno y leer `/api/session` desde allí con la
+  sesión de la persona. `db/bootstrap.sql` da ya el permiso reducido.
+- **`smtp_configured` dice la verdad.**
+  - Sin `ACCOUNT_SMTP_*`, el servidor guardaba un `*correo.Remitente` nil dentro
+    de una interfaz, que no compara igual a nil.
+  - Por eso `/api/health` decía `smtp_configured: true`, y los avisos por correo
+    fallaban con `ErrSinRemitente` en vez de saltarse.
+  - Con SMTP configurado, como en producción, no cambia nada.
+- **Opciones nuevas, que no cambian nada si no se ponen** (#27):
+  - `ACCOUNT_GOTRUE_CA_FILE`: una CA privada solo para el cliente de GoTrue, sin
+    tocar las raíces del proceso;
+  - `ACCOUNT_SMTP_REQUIRED=1`: el arranque falla si no hay SMTP.
+- **Endurecimiento** (#27):
+  - HSTS con una `ACCOUNT_PUBLIC_URL` HTTPS;
+  - la cookie de aviso se llama `__Host-account_flash` en HTTPS;
+  - las cabeceras de correo no admiten saltos de línea, y los límites MIME y el
+    `Message-ID` son aleatorios;
+  - los cerrojos MFA son un conjunto fijo.
+- **CI.**
+  - La imagen pasa Trivy antes de subir a GHCR y lleva la etiqueta
+    `io.kaicorp.account.migrations` (#27).
+  - Renovate extiende el preset de `kaicorplabs-ci` (#28).
+  - La suite completa son 197 pruebas, con el detector de carreras y PostgreSQL.
+
 ## 0.9.2 — 2026-12-06
 
 - **TripPanel en el selector de apps y en el pie.** Va detrás de LinkUp, como

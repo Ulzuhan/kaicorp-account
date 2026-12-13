@@ -71,8 +71,14 @@ var paginas = []string{"home.html", "entrar.html", "registro.html", "registro-pa
 
 // New construye el servidor y compila las plantillas.
 func New(cfg *config.Config, st *store.Store, gt *gotrue.Client, ses *session.Manager, rem *correo.Remitente) (*Server, error) {
-	s := &Server{cfg: cfg, st: st, gt: gt, ses: ses, correo: rem, paginas: map[string]*template.Template{}, limitador: nuevoLimitador(),
+	s := &Server{cfg: cfg, st: st, gt: gt, ses: ses, paginas: map[string]*template.Template{}, limitador: nuevoLimitador(),
 		intentosPasswordLocal: map[string]*intentoPasswordLocal{}}
+	// Un *correo.Remitente nil dentro de la interfaz no es una interfaz nil: sin
+	// esta guarda, /api/health decía smtp_configured=true sin SMTP y los avisos
+	// por correo no se saltaban, sino que fallaban con ErrSinRemitente.
+	if rem != nil {
+		s.correo = rem
+	}
 	if st != nil {
 		s.resolverEnlaceCorreo = func(ctx context.Context, tipo, hash string) (*store.EnlaceCorreoPendiente, error) {
 			return st.ResolverEnlaceCorreo(ctx, tipo, hash, cfg.EmailLinkTTL)
