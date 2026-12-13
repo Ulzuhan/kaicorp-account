@@ -90,7 +90,8 @@ grant select, update on account.estado_consentimiento to account;
 grant select, update(version) on account.estado_consentimiento to account_hook_lock;
 do $$ begin
   if pg_catalog.to_regclass('account.grupos') is not null then
-    grant select, update on account.grupos to account;
+    -- Como la migración 0013: la app solo vincula el cliente OAuth de un grupo.
+    grant select, update (cliente_id) on account.grupos to account;
     grant select on account.grupos to account_hook;
   end if;
   if pg_catalog.to_regclass('account.membresias') is not null then
