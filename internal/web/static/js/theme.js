@@ -5,7 +5,7 @@
   if (meta) {
     try {
       var initial = localStorage.getItem(KEY);
-      meta.content = (initial === "light" || initial === "dark") ? initial : "light dark";
+      meta.content = (initial === "light" || initial === "dark") ? initial : "dark";
     } catch (_) {}
   }
 
@@ -14,9 +14,9 @@
     if (!m) return;
     try {
       var s = localStorage.getItem(KEY);
-      m.content = (s === "light" || s === "dark") ? s : "light dark";
+      m.content = (s === "light" || s === "dark") ? s : "dark";
     } catch (_) {
-      m.content = "light dark";
+      m.content = "dark";
     }
   }
 
@@ -25,18 +25,9 @@
     if (btn) {
       btn.addEventListener("click", function () {
         var m = document.querySelector('meta[name="color-scheme"]');
-        var sys = (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
-        var stored = null;
-        try { stored = localStorage.getItem(KEY); } catch (_) {}
-        var current = (stored === "light" || stored === "dark") ? stored : sys;
-        var target = current === "dark" ? "light" : "dark";
-        if (target === sys) {
-          try { localStorage.removeItem(KEY); } catch (_) {}
-          if (m) m.content = "light dark";
-        } else {
-          try { localStorage.setItem(KEY, target); } catch (_) {}
-          if (m) m.content = target;
-        }
+        if (!m) return;
+        m.content = m.content === "dark" ? "light" : "dark";
+        try { localStorage.setItem(KEY, m.content); } catch (_) {}
       });
     }
 

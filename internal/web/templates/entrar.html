@@ -1,28 +1,26 @@
 {{define "content"}}
-<section class="auth">
-  <div class="wrap">
-    <div class="card"><div class="body">
-      <p class="k">Sign in</p>
-      <h1>Welcome back.</h1>
-      <p class="sub">One account for every KaiCorp Labs tool.</p>
-      {{if .Error}}<div class="notice err" role="alert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4m0 4h.01"/></svg><div>{{.Error}}{{if .Email}} <a href="/reenviar?email={{.Email}}">Not confirmed yet? Send the confirmation again.</a>{{end}}</div></div>{{end}}
-      {{if .Flash}}<div class="notice ok" role="status"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><div>{{.Flash}}</div></div>{{end}}
-      <form method="post" action="/entrar">
-        <input type="hidden" name="_csrf" value="{{.CSRF}}">
-        <input type="hidden" name="next" value="{{.Next}}">
-        <div class="field">
-          <label for="email">Email</label>
-          <input class="input" id="email" name="email" type="email" autocomplete="username" required autofocus value="{{.Email}}" placeholder="you@example.com">
-        </div>
-        <div class="field">
-          <div class="row"><label for="password">Password</label><a href="/recuperar">Forgot it?</a></div>
-          <input class="input" id="password" name="password" type="password" autocomplete="current-password" required>
-        </div>
-        <label class="check"><input type="checkbox" name="remember" value="1"> Keep me signed in on this device</label>
-        <div class="form-actions"><button class="btn btn-primary btn-block" type="submit">Sign in →</button></div>
-      </form>
-      <p class="alt">No account yet? <a href="/registro{{if .Next}}?next={{.Next}}{{end}}">Create one</a>.</p>
-    </div></div>
+<h1>{{.T.Welcome}}</h1>
+<p class="sub">{{if .Preview}}{{.T.DemoNote}}{{else}}{{.T.WelcomeInfo}}{{end}}</p>
+{{template "notices" .}}
+<form method="post" action="/entrar">
+  <input type="hidden" name="_csrf" value="{{.CSRF}}">
+  <input type="hidden" name="next" value="{{.Next}}">
+  {{if .Preview}}<fieldset disabled>{{end}}
+  <div class="field">
+    <label for="email">{{.T.Email}}</label>
+    <input class="input" id="email" name="email" type="email" autocomplete="username" required{{if not .Preview}} autofocus{{end}} value="{{.Email}}" placeholder="you@example.com">
   </div>
-</section>
+  <div class="field">
+    <div class="row"><label for="password">{{.T.Password}}</label><a href="/recuperar">{{.T.Forgot}}</a></div>
+    <input class="input" id="password" name="password" {{if .Preview}}type="text" value="••••••••••••"{{else}}type="password" autocomplete="current-password" required{{end}}>
+  </div>
+  {{if .Preview}}</fieldset>{{end}}
+  <label class="check"><input type="checkbox" name="remember" value="1"> {{.T.Remember}}</label>
+  <div class="form-actions">
+    {{if .Preview}}<a class="btn btn-primary btn-block" href="/">{{.T.DemoLogin}} {{template "ic" "right"}}</a>
+    {{else}}<button class="btn btn-primary btn-block" type="submit">{{.T.Login}} {{template "ic" "right"}}</button>{{end}}
+  </div>
+</form>
+<p class="alt">{{.T.NoAccount}} <a href="/registro{{if .Next}}?next={{.Next}}{{end}}">{{.T.Signup}}</a></p>
+{{if .Preview}}<p class="try"><a href="/factor">{{template "ic" "shield"}} {{.T.DemoFactor}}</a></p>{{end}}
 {{end}}

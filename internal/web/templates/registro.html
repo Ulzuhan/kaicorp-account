@@ -1,26 +1,24 @@
 {{define "content"}}
-<section class="auth">
-  <div class="wrap">
-    <div class="card"><div class="body">
-      <p class="k">Create an account</p>
-      <h1>One account, every tool.</h1>
-      <p class="sub">Start with your name and email. The confirmation link proves the address is yours, then you choose your password and ask for the tool you need.</p>
-      {{if .Error}}<div class="notice err" role="alert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4m0 4h.01"/></svg><div>{{.Error}}</div></div>{{end}}
-      <form method="post" action="/registro">
-        <input type="hidden" name="_csrf" value="{{.CSRF}}">
-        <input type="hidden" name="next" value="{{.Next}}">
-        <div class="field">
-          <label for="name">Name</label>
-          <input class="input" id="name" name="name" type="text" autocomplete="name" required maxlength="80" value="{{.Name}}" placeholder="How the tools should call you">
-        </div>
-        <div class="field">
-          <label for="email">Email</label>
-          <input class="input" id="email" name="email" type="email" autocomplete="username" required value="{{.Email}}" placeholder="you@example.com">
-        </div>
-        <div class="form-actions"><button class="btn btn-primary btn-block" type="submit">Send confirmation →</button></div>
-      </form>
-      <p class="alt">Already have one? <a href="/entrar">Sign in</a>.</p>
-    </div></div>
+<h1>{{.T.Signup}}</h1>
+<p class="sub">{{.T.SignupInfo}}</p>
+{{template "notices" .}}
+<form method="post" action="/registro">
+  <input type="hidden" name="_csrf" value="{{.CSRF}}">
+  <input type="hidden" name="next" value="{{.Next}}">
+  {{if .Preview}}<fieldset disabled>{{end}}
+  <div class="field">
+    <label for="name">{{.T.Name}}</label>
+    <input class="input" id="name" name="name" type="text" autocomplete="name" required maxlength="80" value="{{.Name}}" placeholder="Alex Rivera">
   </div>
-</section>
+  <div class="field">
+    <label for="email">{{.T.Email}}</label>
+    <input class="input" id="email" name="email" type="email" autocomplete="username" required value="{{.Email}}" placeholder="you@example.com">
+  </div>
+  {{if .Preview}}</fieldset>{{end}}
+  <div class="form-actions">
+    {{if .Preview}}<a class="btn btn-primary btn-block" href="/correo">{{.T.DemoNext}} {{template "ic" "right"}}</a>
+    {{else}}<button class="btn btn-primary btn-block" type="submit">{{.T.Send}} {{template "ic" "right"}}</button>{{end}}
+  </div>
+</form>
+<p class="alt">{{.T.HasAccount}} <a href="/entrar{{if .Next}}?next={{.Next}}{{end}}">{{.T.Login}}</a></p>
 {{end}}
