@@ -339,6 +339,7 @@ func TestHomeUsaSSOURL(t *testing.T) {
 	}
 	var buf bytes.Buffer
 	err = tpl.ExecuteTemplate(&buf, "layout.html", map[string]any{
+		"Nav":        web.NuevaNavegacion("en", nil),
 		"Title":      "Your tools",
 		"User":       &session.Actual{UserID: "u1", Email: "ada@example.com", Nombre: "Ada"},
 		"Concedidas": 1,
@@ -373,10 +374,17 @@ func TestSelectorYPieListanTripPanel(t *testing.T) {
 		{"con sesión", &session.Actual{UserID: "u1", Email: "ada@example.com", Nombre: "Ada"}, `href="https://trippanel.kaicorplabs.com/?sso=1" class="kc-switcher-link"`},
 	} {
 		var buf bytes.Buffer
-		if err := tpl.ExecuteTemplate(&buf, "layout.html", map[string]any{"Title": "Your tools", "User": caso.user}); err != nil {
+		nav := web.NuevaNavegacion("en", nil)
+		grupos := catalogoVisible(nil)
+		for _, g := range grupos {
+			if caso.user != nil {
+				nav.Links[web.SlugPublico(g.Nombre)] = g.SSOURL()
+			}
+		}
+		if err := tpl.ExecuteTemplate(&buf, "layout.html", map[string]any{"Title": "Your tools", "User": caso.user, "Nav": nav, "HerramientasNav": grupos}); err != nil {
 			t.Fatalf("%s: %v", caso.nombre, err)
 		}
-		for _, quiere := range []string{caso.href, `<span>TripPanel</span><span class="kc-switcher-desc">Group travel itineraries</span>`, pie} {
+		for _, quiere := range []string{caso.href, `<span>TripPanel</span><span class="kc-switcher-desc">Group travel</span>`, pie} {
 			if !strings.Contains(buf.String(), quiere) {
 				t.Errorf("%s: falta %q", caso.nombre, quiere)
 			}

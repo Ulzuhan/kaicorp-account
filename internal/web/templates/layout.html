@@ -5,7 +5,7 @@
   {{if .Flash}}<div class="notice ok" role="status">{{.Flash}}</div>{{end}}
 {{end}}
 {{define "logout"}}
-  {{if .Preview}}<a href="/entrar">{{template "ic" "logout"}} {{.T.Logout}}</a>{{else}}
+  {{if .Preview}}<a href="http://127.0.0.1:4176/logout?target=account">{{template "ic" "logout"}} {{.T.Logout}}</a>{{else}}
   <form method="post" action="/salir">
     <input type="hidden" name="_csrf" value="{{.CSRF}}">
     <button type="submit">{{template "ic" "logout"}} {{.T.Logout}}</button>
@@ -19,41 +19,19 @@
   <title>{{if .Title}}{{.Title}} · {{end}}KaiCorp Account</title>
   <meta name="description" content="{{.T.Meta}}">
   <meta name="color-scheme" content="dark">
-  <script src="/static/js/theme.js?v={{.AssetVersion}}"></script>
+  <script src="/static/js/nav.js?v={{.AssetVersion}}"></script>
   <meta name="robots" content="noindex">
   <link rel="icon" href="/static/kaicorp-mark.png?v={{.AssetVersion}}" type="image/png">
   <link rel="preload" href="/static/fonts/spacegrotesk.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/static/fonts/sofia-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/static/css/account.css?v={{.AssetVersion}}">
   <link rel="stylesheet" href="/static/css/studio.css?v={{.AssetVersion}}">
+  <link rel="stylesheet" href="/static/css/nav.css?v={{.AssetVersion}}">
 </head>
 <body>
 <a class="skip" href="#main">{{.T.Skip}}</a>
-<header class="topbar">
-  <div class="shell bar">
-    <button class="kc-switcher-btn" type="button" popovertarget="kc-app-switcher" aria-controls="kc-app-switcher" aria-expanded="false" aria-label="{{.T.Switch}}">{{template "ic" "grid"}}</button>
-    <nav id="kc-app-switcher" popover="auto" class="kc-switcher-panel" aria-label="{{.T.Switch}}">
-      <p class="kc-switcher-title">KaiCorp Labs</p>
-      <ul class="kc-switcher-list">
-        {{if .HerramientasNav}}{{range .HerramientasNav}}
-        <li><a href="{{if $.User}}{{.SSOURL}}{{else}}{{.URL}}{{end}}" class="kc-switcher-link">
-          {{template "badge" ($.T.App .Titulo)}}
-          <span class="kc-switcher-meta"><span>{{.Titulo}}</span><span class="kc-switcher-desc">{{$.T.Descripcion $.Lang .Titulo .Descripcion}}</span></span>
-        </a></li>
-        {{end}}{{else}}
-          <li><a href="https://tabup.kaicorplabs.com{{if .User}}/?sso=1{{end}}" class="kc-switcher-link"><span class="kc-switcher-meta"><span>TabUp</span><span class="kc-switcher-desc">Shared expenses</span></span></a></li>
-          <li><a href="https://qr.kaicorplabs.com{{if .User}}/?sso=1{{end}}" class="kc-switcher-link"><span class="kc-switcher-meta"><span>QR-Forge</span><span class="kc-switcher-desc">Dynamic QR codes</span></span></a></li>
-          <li><a href="https://docdrop.kaicorplabs.com{{if .User}}/?sso=1{{end}}" class="kc-switcher-link"><span class="kc-switcher-meta"><span>DocDrop</span><span class="kc-switcher-desc">Encrypted file drops</span></span></a></li>
-          <li><a href="https://secret.kaicorplabs.com{{if .User}}/?sso=1{{end}}" class="kc-switcher-link"><span class="kc-switcher-meta"><span>SecretDrop</span><span class="kc-switcher-desc">One-time secrets</span></span></a></li>
-          <li><a href="https://pixel.kaicorplabs.com{{if .User}}/?sso=1{{end}}" class="kc-switcher-link"><span class="kc-switcher-meta"><span>Pixelforge</span><span class="kc-switcher-desc">Image tools</span></span></a></li>
-          <li><a href="https://link.kaicorplabs.com{{if .User}}/?sso=1{{end}}" class="kc-switcher-link"><span class="kc-switcher-meta"><span>LinkUp</span><span class="kc-switcher-desc">Privacy short links</span></span></a></li>
-          <li><a href="https://trippanel.kaicorplabs.com{{if .User}}/?sso=1{{end}}" class="kc-switcher-link"><span class="kc-switcher-meta"><span>TripPanel</span><span class="kc-switcher-desc">Group travel itineraries</span></span></a></li>
-        {{end}}
-      </ul>
-      <div class="quick"><a href="{{.Web}}/projects/">{{.T.Tools}}</a><a href="{{.Web}}/for-teams/">{{.T.Teams}}</a><a href="{{.Web}}/privacy/">{{.T.Privacy}}</a></div>
-    </nav>
-    <a class="word" href="{{if .User}}/{{else}}{{.Web}}/account/{{end}}">{{template "badge" "user"}}KaiCorp Account</a>
-    <nav class="desk-nav">
+{{define "kn-sections"}}
+    <nav class="desk-nav" aria-label="{{index .Nav.Labels "navigation"}}">
       {{if .User}}
         <a href="/" {{if eq .Pagina "home.html"}}aria-current="page"{{end}}>{{.T.MyTools}}</a>
         <a href="/cuenta" {{if eq .Pagina "cuenta.html"}}aria-current="page"{{end}}>{{.T.Security}}</a>
@@ -64,19 +42,8 @@
         <a href="{{.Web}}/about/">{{.T.About}}</a>
       {{end}}
     </nav>
-    <div class="controls">
-      {{if .Idiomas}}
-      <details class="locales">
-        <summary aria-label="{{.T.Language}} · {{.Lang}}">{{.Lang}}{{template "ic" "next"}}</summary>
-        <div class="choices">{{range .Idiomas}}
-          <a lang="{{.Codigo}}" hreflang="{{.Codigo}}" href="{{.Ruta}}" {{if eq $.Lang .Codigo}}aria-current="page"{{end}}>{{.Nombre}}{{if eq $.Lang .Codigo}}{{template "ic" "check"}}{{end}}</a>
-        {{end}}</div>
-      </details>
-      {{end}}
-      <button class="kc-theme-btn" type="button" id="theme-toggle">
-        <span class="kc-theme-to-light">{{template "ic" "sun"}}<span class="kc-sr-only">{{.T.Light}}</span></span>
-        <span class="kc-theme-to-dark">{{template "ic" "moon"}}<span class="kc-sr-only">{{.T.Dark}}</span></span>
-      </button>
+{{end}}
+{{define "kn-actions"}}
       {{if .User}}
       <details class="identity">
         <summary aria-label="{{.T.Account}}"><span class="avatar">{{with .T}}{{.Inicial $.User.Nombre}}{{end}}</span><span class="short-name">{{or .User.Nombre .User.Email}}</span>{{template "ic" "next"}}</summary>
@@ -87,11 +54,32 @@
           {{template "logout" .}}
         </div>
       </details>
-      {{else if eq .Pagina "entrar.html"}}<a class="top-action" href="/registro{{if .Next}}?next={{.Next}}{{end}}">{{.T.Signup}}</a>
-      {{else}}<a class="top-action" href="/entrar">{{.T.Login}}</a>{{end}}
-    </div>
-  </div>
-</header>
+      {{else if eq .Pagina "entrar.html"}}<a class="top-action" href="/registro{{if .Next}}?next={{.Next}}{{end}}" aria-label="{{.T.Signup}}">{{template "ic" "plus"}}<span>{{.T.Signup}}</span></a>
+      {{else}}<a class="top-action" href="/entrar" aria-label="{{.T.Login}}">{{template "ic" "user"}}<span>{{.T.Login}}</span></a>{{end}}
+{{end}}
+<!-- kc:header -->
+<header class="kn" lang="{{.Lang}}" data-kc-version="0.1.0">
+    <div class="kn-bar">
+    <details class="kn-switch"><summary class="kn-trigger" aria-label="{{index .Nav.Labels "apps"}}" aria-controls="kc-app-switcher"><svg aria-hidden="true" focusable="false" width="18" height="18" class="kn-icon"><use href="/static/studio/icons-v1.svg#grid"></use></svg></summary><nav id="kc-app-switcher" class="kn-pop" aria-label="{{index .Nav.Labels "apps"}}">
+    <div class="kn-caption"><strong>KaiCorp Labs</strong><span>{{index .Nav.Labels "applications"}}</span><button type="button" data-kn-close="" aria-label="{{index .Nav.Labels "close"}}">×</button></div><ul class="kc-switcher-list">
+        <li><a href="{{index .Nav.Links "trippanel"}}" class="kc-switcher-link"><span class="kn-badge" data-product="trippanel" aria-hidden="true">tp</span><span class="kn-label"><span>TripPanel</span><span class="kc-switcher-desc">{{index .Nav.Labels "trippanel.desc"}}</span></span></a></li>
+        <li><a href="{{index .Nav.Links "tabup"}}" class="kc-switcher-link"><span class="kn-badge" data-product="tabup" aria-hidden="true"><svg aria-hidden="true" focusable="false" width="18" height="18" class="kn-icon"><use href="/static/studio/icons-v1.svg#tabup"></use></svg></span><span class="kn-label"><span>TabUp</span><span class="kc-switcher-desc">{{index .Nav.Labels "tabup.desc"}}</span></span></a></li>
+        <li><a href="{{index .Nav.Links "docdrop"}}" class="kc-switcher-link"><span class="kn-badge" data-product="docdrop" aria-hidden="true"><svg aria-hidden="true" focusable="false" width="18" height="18" class="kn-icon"><use href="/static/studio/icons-v1.svg#docdrop"></use></svg></span><span class="kn-label"><span>DocDrop</span><span class="kc-switcher-desc">{{index .Nav.Labels "docdrop.desc"}}</span></span></a></li>
+        <li><a href="{{index .Nav.Links "secretdrop"}}" class="kc-switcher-link"><span class="kn-badge" data-product="secretdrop" aria-hidden="true"><svg aria-hidden="true" focusable="false" width="18" height="18" class="kn-icon"><use href="/static/studio/icons-v1.svg#secretdrop"></use></svg></span><span class="kn-label"><span>SecretDrop</span><span class="kc-switcher-desc">{{index .Nav.Labels "secretdrop.desc"}}</span></span></a></li>
+        <li><a href="{{index .Nav.Links "linkup"}}" class="kc-switcher-link"><span class="kn-badge" data-product="linkup" aria-hidden="true"><svg aria-hidden="true" focusable="false" width="18" height="18" class="kn-icon"><use href="/static/studio/icons-v1.svg#linkup"></use></svg></span><span class="kn-label"><span>LinkUp</span><span class="kc-switcher-desc">{{index .Nav.Labels "linkup.desc"}}</span></span></a></li>
+        <li><a href="{{index .Nav.Links "qr-forge"}}" class="kc-switcher-link"><span class="kn-badge" data-product="qr-forge" aria-hidden="true"><svg aria-hidden="true" focusable="false" width="18" height="18" class="kn-icon"><use href="/static/studio/icons-v1.svg#qr-forge"></use></svg></span><span class="kn-label"><span>QR-Forge</span><span class="kc-switcher-desc">{{index .Nav.Labels "qr-forge.desc"}}</span></span></a></li>
+        <li><a href="{{index .Nav.Links "pixelforge"}}" class="kc-switcher-link"><span class="kn-badge" data-product="pixelforge" aria-hidden="true"><svg aria-hidden="true" focusable="false" width="18" height="18" class="kn-icon"><use href="/static/studio/icons-v1.svg#pixelforge"></use></svg></span><span class="kn-label"><span>Pixelforge</span><span class="kc-switcher-desc">{{index .Nav.Labels "pixelforge.desc"}}</span></span></a></li>
+      </ul>
+    <div class="kn-foot"><a href="{{.Web}}/"><svg aria-hidden="true" focusable="false" width="18" height="18" class="kn-icon"><use href="/static/studio/icons-v1.svg#server"></use></svg>KaiCorp Labs</a><a href="{{if .User}}/{{else}}/entrar?lang={{.Lang}}{{end}}" aria-current="page"><svg aria-hidden="true" focusable="false" width="18" height="18" class="kn-icon"><use href="/static/studio/icons-v1.svg#user"></use></svg>{{index .Nav.Labels "myAccount"}}</a><a href="{{.Nav.Status}}"><svg aria-hidden="true" focusable="false" width="18" height="18" class="kn-icon"><use href="/static/studio/icons-v1.svg#statusdrop"></use></svg>{{index .Nav.Labels "statusShort"}}</a></div></nav></details><a href="{{if .User}}/{{else}}{{.Web}}/account/{{end}}" class="kn-brand" aria-label="KaiCorp Account"><span class="kn-badge" data-product="account" aria-hidden="true"><svg aria-hidden="true" focusable="false" width="18" height="18" class="kn-icon"><use href="/static/studio/icons-v1.svg#user"></use></svg></span><span><span class="kn-prefix">KaiCorp </span>Account</span></a>
+    <div class="kn-mid">{{template "kn-sections" .}}
+    <details class="kn-local"><summary aria-label="{{index .Nav.Labels "navigation"}}"><svg class="kn-icon" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"></path></svg></summary>
+    <div class="kn-pop">{{template "kn-sections" .}}</div></details></div>
+    <div class="kn-controls">
+    {{if .Idiomas}}<details class="kn-languages"><summary aria-label="{{index .Nav.Labels "language"}} · {{.Nav.Code}}">{{.Nav.Code}}<svg aria-hidden="true" focusable="false" width="18" height="18" class="kn-icon"><use href="/static/studio/icons-v1.svg#next"></use></svg></summary>
+    <div class="kn-pop"><a lang="en" hreflang="en" href="{{index .Nav.Locales "en"}}"{{if eq .Lang "en"}} aria-current="page"{{end}}>English</a><a lang="es" hreflang="es" href="{{index .Nav.Locales "es"}}"{{if eq .Lang "es"}} aria-current="page"{{end}}>Español</a><a lang="fr" hreflang="fr" href="{{index .Nav.Locales "fr"}}"{{if eq .Lang "fr"}} aria-current="page"{{end}}>Français</a><a lang="de" hreflang="de" href="{{index .Nav.Locales "de"}}"{{if eq .Lang "de"}} aria-current="page"{{end}}>Deutsch</a></div></details>
+    {{end}}<details class="kn-theme"><summary aria-label="{{index .Nav.Labels "appearance"}}"><svg aria-hidden="true" focusable="false" width="18" height="18" class="kn-icon"><use href="/static/studio/icons-v1.svg#sun"></use></svg><svg aria-hidden="true" focusable="false" width="18" height="18" class="kn-icon"><use href="/static/studio/icons-v1.svg#moon"></use></svg></summary>
+    <div class="kn-pop"><button type="button" data-kn-mode="system">{{index .Nav.Labels "system"}}</button><button type="button" data-kn-mode="light">{{index .Nav.Labels "light"}}</button><button type="button" data-kn-mode="dark">{{index .Nav.Labels "dark"}}</button></div></details>{{template "kn-actions" .}}</div></div></header>
+<!-- /kc:header -->
 <main id="main">
   {{if or (eq .Pagina "entrar.html" "registro.html" "recuperar.html" "reenviar.html" "factor.html" "correo.html" "registro-password.html" "restablecer.html") (and (eq .Pagina "home.html") (not .User))}}
   <div class="shell gateway">
@@ -122,22 +110,14 @@
   <a href="{{.Web}}/">© 2026 KaiCorp Labs</a>
   <details><summary>{{.T.Services}} {{template "ic" "next"}}</summary>
     <div class="choices">
-    {{if .HerramientasNav}}{{range .HerramientasNav}}
-      <a class="link" href="{{.URL}}">{{.Titulo}}</a>
-    {{end}}{{else}}
-      <a class="link" href="https://tabup.kaicorplabs.com">TabUp</a>
-      <a class="link" href="https://qr.kaicorplabs.com">QR-Forge</a>
-      <a class="link" href="https://docdrop.kaicorplabs.com">DocDrop</a>
-      <a class="link" href="https://secret.kaicorplabs.com">SecretDrop</a>
-      <a class="link" href="https://pixel.kaicorplabs.com">Pixelforge</a>
-      <a class="link" href="https://link.kaicorplabs.com">LinkUp</a>
-      <a class="link" href="https://trippanel.kaicorplabs.com">TripPanel</a>
+    {{range .HerramientasNav}}
+      <a class="link" href="{{.URL}}"{{if .Descripcion}} title="{{.Descripcion}}"{{end}}>{{.Titulo}}</a>
     {{end}}
     </div>
   </details>
   <a href="{{.Web}}/about/">{{.T.About}}</a>
   <a href="{{.Web}}/privacy/">{{.T.Privacy}}</a>
-  <a href="{{if .Preview}}{{.Web}}/projects/statusdrop/{{else}}https://status.kaicorplabs.com/{{end}}">{{template "ic" "statusdrop"}} {{.T.Status}}</a>
+  <a href="{{.Nav.Status}}">{{template "ic" "statusdrop"}} {{.T.Status}}</a>
 </footer>
 </body>
 </html>

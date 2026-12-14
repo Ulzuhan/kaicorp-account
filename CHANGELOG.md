@@ -1,5 +1,14 @@
 # Cambios
 
+## 0.12.0 — 2026-12-14
+
+- Cabecera común de KaiCorp Labs, selector de aplicaciones, cambio de idioma
+  y temas claro, oscuro y del sistema en inglés, español, francés y alemán.
+- La navegación y el panel de herramientas se limitan al catálogo publicado.
+  Estado conserva su propio enlace. Se mantienen los permisos y las sesiones.
+- Los menús básicos siguen funcionando sin JavaScript. La vista de ejemplo
+  se compila por separado del servicio. Sin migraciones de base de datos.
+
 ## 0.11.0 — 2026-12-13
 
 - Nueva interfaz para el acceso, el registro, la recuperación, la verificación

@@ -142,6 +142,8 @@ func Localizar(w http.ResponseWriter, r *http.Request, pagina string, datos map[
 		prefijo = "/" + lang
 	}
 	datos["Web"] = "https://kaicorplabs.com" + prefijo
+	opciones, _ := datos["Idiomas"].([]Opcion)
+	datos["Nav"] = NuevaNavegacion(lang, opciones)
 }
 
 func traducirMensaje(t Textos, msg string) string {
