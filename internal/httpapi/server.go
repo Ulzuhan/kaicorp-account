@@ -419,6 +419,21 @@ func (s *Server) render(w http.ResponseWriter, r *http.Request, pagina, titulo s
 		datos["Flash"] = s.leerFlash(w, r)
 	}
 	web.Localizar(w, r, pagina, datos, s.ses.Secure())
+	nav := datos["Nav"].(web.Navegacion)
+	if grupos, ok := datos["HerramientasNav"].([]store.Grupo); ok {
+		for _, g := range grupos {
+			destino := g.URL
+			if a != nil {
+				destino = g.SSOURL()
+			}
+			if web.SlugPublico(g.Nombre) == "statusdrop" {
+				nav.Status = g.URL
+				datos["Nav"] = nav
+			} else {
+				nav.Links[web.SlugPublico(g.Nombre)] = destino
+			}
+		}
+	}
 	t := s.paginas[pagina]
 	if t == nil {
 		http.Error(w, "plantilla desconocida", http.StatusInternalServerError)
@@ -468,16 +483,6 @@ func (s *Server) membresias(ctx context.Context, userID string) []string {
 
 const ttlCatalogoNav = 60 * time.Second
 
-var herramientasFallback = []store.Grupo{
-	{Nombre: "tabup", Titulo: "TabUp", Descripcion: "Shared expenses", URL: "https://tabup.kaicorplabs.com", Tipo: store.TipoGrupoHerramienta},
-	{Nombre: "qr", Titulo: "QR-Forge", Descripcion: "Dynamic QR codes", URL: "https://qr.kaicorplabs.com", Tipo: store.TipoGrupoHerramienta},
-	{Nombre: "docdrop", Titulo: "DocDrop", Descripcion: "Encrypted file drops", URL: "https://docdrop.kaicorplabs.com", Tipo: store.TipoGrupoHerramienta},
-	{Nombre: "secret", Titulo: "SecretDrop", Descripcion: "One-time secrets", URL: "https://secret.kaicorplabs.com", Tipo: store.TipoGrupoHerramienta},
-	{Nombre: "pixelforge", Titulo: "Pixelforge", Descripcion: "Image tools", URL: "https://pixel.kaicorplabs.com", Tipo: store.TipoGrupoHerramienta},
-	{Nombre: "linkup", Titulo: "LinkUp", Descripcion: "Privacy short links", URL: "https://link.kaicorplabs.com", Tipo: store.TipoGrupoHerramienta},
-	{Nombre: "trippanel", Titulo: "TripPanel", Descripcion: "Group travel itineraries", URL: "https://trippanel.kaicorplabs.com", Tipo: store.TipoGrupoHerramienta},
-}
-
 func (s *Server) herramientasStore(ctx context.Context) []store.Grupo {
 	st := s.almacenDeSesion()
 	if st == nil {
@@ -518,13 +523,26 @@ func (s *Server) herramientasStore(ctx context.Context) []store.Grupo {
 	return out
 }
 
-func (s *Server) herramientasNav(ctx context.Context) []store.Grupo {
-	if hs := s.herramientasStore(ctx); len(hs) > 0 {
-		return hs
+// Orden y visibilidad del catálogo publicado, también con caché obsoleta.
+// Los grupos privados mantienen sus permisos y su administración.
+func catalogoVisible(grupos []store.Grupo) []store.Grupo {
+	out := make([]store.Grupo, 0, len(web.Catalogo()))
+	for _, item := range web.Catalogo() {
+		g := store.Grupo{Nombre: item.ID, Titulo: item.Name, URL: item.URL, Tipo: store.TipoGrupoHerramienta}
+		for _, actual := range grupos {
+			if actual.Tipo == store.TipoGrupoHerramienta && actual.Nombre == item.ID && actual.URL != "" {
+				g.URL = actual.URL
+				g.Descripcion = actual.Descripcion
+				break
+			}
+		}
+		out = append(out, g)
 	}
-	out := make([]store.Grupo, len(herramientasFallback))
-	copy(out, herramientasFallback)
 	return out
+}
+
+func (s *Server) herramientasNav(ctx context.Context) []store.Grupo {
+	return catalogoVisible(s.herramientasStore(ctx))
 }
 
 // ── Flash ──────────────────────────────────────────────────────────────────

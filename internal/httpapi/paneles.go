@@ -20,6 +20,7 @@ import (
 	"github.com/Ulzuhan/kaicorp-account/internal/policy"
 	"github.com/Ulzuhan/kaicorp-account/internal/session"
 	"github.com/Ulzuhan/kaicorp-account/internal/store"
+	"github.com/Ulzuhan/kaicorp-account/internal/web"
 )
 
 // ── Portada: tus herramientas ──────────────────────────────────────────────
@@ -66,6 +67,9 @@ func (s *Server) home(w http.ResponseWriter, r *http.Request) {
 	concedidas, esperando := 0, 0
 	for _, g := range grupos {
 		esRol := g.Tipo == store.TipoGrupoRol
+		if !esRol && web.SlugPublico(g.Nombre) == "" {
+			continue
+		}
 		if esRol && !miembro[g.Nombre] {
 			continue // los roles sólo se enseñan a quien los tiene
 		}

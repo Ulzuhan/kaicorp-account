@@ -1,5 +1,5 @@
 {{define "content"}}
-<h1>{{.T.Welcome}}</h1>
+<h1>{{if .DocReturn}}{{.Nav.Labels.continueDoc}}{{else}}{{.T.Welcome}}{{end}}</h1>
 <p class="sub">{{if .Preview}}{{.T.DemoNote}}{{else}}{{.T.WelcomeInfo}}{{end}}</p>
 {{template "notices" .}}
 <form method="post" action="/entrar">
@@ -17,10 +17,11 @@
   {{if .Preview}}</fieldset>{{end}}
   <label class="check"><input type="checkbox" name="remember" value="1"> {{.T.Remember}}</label>
   <div class="form-actions">
-    {{if .Preview}}<a class="btn btn-primary btn-block" href="/">{{.T.DemoLogin}} {{template "ic" "right"}}</a>
+    {{if .Preview}}<a class="btn btn-primary btn-block" href="{{if .DemoContinue}}{{.DemoContinue}}{{else}}/{{end}}">{{.T.DemoLogin}} {{template "ic" "right"}}</a>
     {{else}}<button class="btn btn-primary btn-block" type="submit">{{.T.Login}} {{template "ic" "right"}}</button>{{end}}
   </div>
 </form>
+{{if .DocReturn}}<p class="alt"><a href="{{.DocReturn}}">{{.Nav.Labels.cancelDoc}}</a></p>{{end}}
 <p class="alt">{{.T.NoAccount}} <a href="/registro{{if .Next}}?next={{.Next}}{{end}}">{{.T.Signup}}</a></p>
 {{if .Preview}}<p class="try"><a href="/factor">{{template "ic" "shield"}} {{.T.DemoFactor}}</a></p>{{end}}
 {{end}}

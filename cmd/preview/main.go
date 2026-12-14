@@ -7,6 +7,7 @@ import (
 	"html/template"
 	"log"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -39,16 +40,35 @@ func demo() http.Handler {
 				datos["Title"] = "Check your inbox"
 			}
 			if pagina == "home.html" || pagina == "cuenta.html" {
+				http.SetCookie(w, &http.Cookie{Name: "kc_pilot_alex", Value: "1", Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode, MaxAge: 3600})
 				datos["User"] = map[string]string{"Nombre": nombre, "Email": correo}
+			}
+			if r.URL.Query().Get("lang") == "" {
+				if c, err := r.Cookie("kc_pilot_lang"); err == nil {
+					query := r.URL.Query()
+					query.Set("lang", c.Value)
+					r.URL.RawQuery = query.Encode()
+				}
 			}
 			web.Localizar(w, r, pagina, datos, false)
 			sitio := strings.Replace(datos["Web"].(string), "https://kaicorplabs.com", "http://127.0.0.1:4173", 1)
 			datos["Web"] = sitio
 			var apps []app
 			concedidas := 0
-			for _, titulo := range []string{"TripPanel", "TabUp", "DocDrop", "SecretDrop", "LinkUp", "QR-Forge", "Pixelforge"} {
-				id := strings.ToLower(titulo)
-				enlace := sitio + "/projects/" + id + "/"
+			nav := datos["Nav"].(web.Navegacion)
+			lang := datos["Lang"].(string)
+			doc := "http://127.0.0.1:4175/?lang=" + lang
+			nav.Status = sitio + "/projects/statusdrop/"
+			for _, item := range web.Catalogo() {
+				if !item.Switcher {
+					continue
+				}
+				id, titulo := item.Slug, item.Name
+				enlace := sitio + item.Path
+				if id == "docdrop" {
+					enlace = doc
+				}
+				nav.Links[id] = enlace
 				miembro := id != "pixelforge"
 				if !miembro {
 					c, _ := r.Cookie("preview_app")
@@ -77,6 +97,18 @@ func demo() http.Handler {
 					{"Creada": hoy.Add(-4 * 24 * time.Hour), "Ultima": hoy.Add(-24 * time.Hour), "Agente": "Firefox · Android"},
 				}
 			}
+			if c, err := r.Cookie("kc_pilot_flow"); err == nil && c.Value != "" && pagina == "entrar.html" && r.URL.Query().Get("from") == "docdrop" {
+				datos["DocReturn"] = doc
+				datos["DemoContinue"] = "http://127.0.0.1:4176/continue?lang=" + lang
+				for k, v := range nav.Locales {
+					u, _ := url.Parse(v)
+					q := u.Query()
+					q.Set("from", "docdrop")
+					u.RawQuery = q.Encode()
+					nav.Locales[k] = u.String()
+				}
+			}
+			datos["Nav"] = nav
 			var buf bytes.Buffer
 			if err := t.ExecuteTemplate(&buf, "layout.html", datos); err != nil {
 				log.Print(err)
