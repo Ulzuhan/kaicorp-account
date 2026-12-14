@@ -1,5 +1,10 @@
 # Cambios
 
+## 0.12.1 — 2026-12-14
+
+- Conservar el idioma y el tema al abrir las herramientas desde el selector de
+  KaiCorp. Se mantienen el acceso, el consentimiento y los permisos actuales.
+
 ## 0.12.0 — 2026-12-14
 
 - Cabecera común de KaiCorp Labs, selector de aplicaciones, cambio de idioma
