@@ -1,0 +1,20 @@
+{
+  "name": "kaicorp-account-ui",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && esbuild src/render.tsx --bundle --platform=node --packages=external --outfile=.render.cjs && node .render.cjs",
+    "check": "npm run build && git diff --exit-code -- ../internal/web/templates"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "esbuild": "0.28.2",
+    "typescript": "6.0.3",
+    "@types/node": "26.0.0"
+  }
+}

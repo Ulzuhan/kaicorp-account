@@ -9,3 +9,6 @@
 # Binarios y basura local
 /account
 /dist
+
+/ui/node_modules/
+/ui/.render.cjs

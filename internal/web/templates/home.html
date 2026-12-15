@@ -1,86 +1,20 @@
 {{define "content"}}
-{{if .User}}
-<div class="shell workspace">
-  <div class="intro">
-    <div>
-      <div class="trail">{{if .Preview}}<span class="demo">{{.T.Demo}}</span>{{end}}<a href="{{.Web}}/">KaiCorp Labs {{template "ic" "next"}}</a></div>
-      <h1>{{.T.Greeting}}{{if .User.Nombre}}, {{.User.Nombre}}{{end}}.</h1>
-      <p>{{.T.OneSession}}</p>
-    </div>
-    <a class="btn btn-ghost" href="{{.Web}}/projects/">{{template "ic" "grid"}} {{.T.Tools}} {{template "ic" "arrow"}}</a>
-  </div>
-  {{template "notices" .}}
-  <div class="desk">
-    <div>
-      <div class="box">
-        <div class="box-title"><h2>{{.T.Apps}}</h2>{{if .Concedidas}}<span class="count">{{.Concedidas}}</span>{{end}}</div>
-        <div class="apps">
-          {{range .Herramientas}}{{if .Miembro}}
-            {{if and .URL (not .EsRol)}}
-              <a class="tile" href="{{.SSOURL}}">
-                {{if $.T}}{{template "badge" ($.T.App .Titulo)}}{{end}}
-                <span><strong>{{.Titulo}}</strong>{{if $.T}}<small>{{$.T.Descripcion $.Lang .Titulo .Descripcion}}</small>{{end}}</span>
-                {{template "ic" "next"}}
-              </a>
-            {{else}}
-              <div class="tile">
-                {{template "badge" "shield"}}
-                <span><strong>{{.Titulo}}</strong><small>{{if .EsRol}}{{$.T.Role}}{{else}}{{$.T.Off}}{{end}}</small></span>
-                {{if and .EsRol (eq .Nombre "account-admin")}}<a href="/admin">{{$.T.Open}}</a>{{end}}
-              </div>
-            {{end}}
-          {{end}}{{end}}
-        </div>
-        {{if not .Concedidas}}<p class="muted">{{.T.Empty}}</p>{{end}}
-      </div>
-      {{if and .Herramientas (gt (len .Herramientas) .Concedidas)}}
-      <div class="box more">
-        <h2>{{.T.Available}}</h2>
-        <p>{{.T.Approval}}</p>
-        {{range .Herramientas}}{{if not .Miembro}}
-          <div class="tile">
-            {{template "badge" ($.T.App .Titulo)}}
-            <span><strong>{{.Titulo}}</strong><small>{{$.T.Descripcion $.Lang .Titulo .Descripcion}}</small></span>
-            {{if .Pendiente}}<span class="pill soon">{{$.T.Waiting}}</span>
-            {{else if not .Solicitable}}<span class="pill off">{{$.T.Invite}}</span>
-            {{else if $.Preview}}<a class="btn btn-ghost btn-sm" href="/?add={{.Nombre}}">{{template "ic" "plus"}} {{$.T.Add}}</a>
-            {{else}}
-              <form method="post" action="/solicitar/{{.Nombre}}">
-                <input type="hidden" name="_csrf" value="{{$.CSRF}}">
-                <button class="btn btn-ghost btn-sm" type="submit">{{template "ic" "plus"}} {{$.T.Request}}</button>
-              </form>
-            {{end}}
-          </div>
-        {{end}}{{end}}
-      </div>
-      {{end}}
-    </div>
-    <aside>
-      <div class="box profile-box">
-        <a class="bio" href="/cuenta#profile">
-          <span class="avatar">{{with .T}}{{.Inicial $.User.Nombre}}{{end}}</span>
-          <span><strong>{{or .User.Nombre .T.Profile}}</strong><small>{{.User.Email}}</small></span>
-          {{template "ic" "settings"}}
-        </a>
-        <a class="shortcut" href="/cuenta#security">{{template "ic" "key"}} {{.T.Factor}} {{template "ic" "next"}}</a>
-        <a class="shortcut" href="/cuenta#connected">{{template "ic" "app"}} {{.T.Connected}} {{template "ic" "next"}}</a>
-        <a class="shortcut" href="/cuenta#sessions">{{template "ic" "monitor"}} {{.T.Devices}} {{template "ic" "next"}}</a>
-        <a class="btn btn-ghost btn-block" href="/cuenta">{{.T.Security}} {{template "ic" "right"}}</a>
-        <div class="leave">{{template "logout" .}}</div>
-      </div>
-      <a class="box tile system" href="{{if .Preview}}{{.Web}}/projects/statusdrop/{{else}}https://status.kaicorplabs.com/{{end}}">
-        {{template "badge" "statusdrop"}}<span><strong>{{.T.Status}}</strong><small>{{.T.ViewStatus}}</small></span>{{template "ic" "arrow"}}
-      </a>
-    </aside>
-  </div>
-  <p class="data-info">{{.T.GrantInfo}} <a href="{{.Web}}/privacy/">{{.T.PrivacyInfo}} →</a></p>
-</div>
-{{else}}
-<h1>{{.T.Login}}</h1>
-<p class="sub">{{.T.Approval}}</p>
-<div class="form-actions">
-  <a class="btn btn-primary btn-block" href="/entrar">{{.T.Login}} {{template "ic" "right"}}</a>
-  <a class="btn btn-ghost btn-block" href="/registro">{{.T.Signup}}</a>
-</div>
-{{end}}
+{{/* Generada por ui/src/render.tsx. */}}
+{{if .User}}{{if .DemoTool}}<div class="paper interstitial"><div class="entry-label">{{template "badge" (.T.App .DemoTool)}}{{if .Preview}}<span class="demo">{{$.T.Demo}}</span>{{end}}</div><h1>{{.DemoTool}}</h1>
+<p class="sub">{{$.T.ReturnDemo}}</p>
+<a class="btn btn-primary btn-block" href="/">{{$.T.DemoDone}}</a></div>{{else}}<div class="shell hub"><aside class="rail"><div class="person"><div class="portrait" aria-hidden="true">{{.T.Inicial .User.Nombre}}</div><div><strong>{{or .User.Nombre .T.Profile}}</strong><small>{{.User.Email}}</small></div></div><nav class="account-links" aria-label="{{$.T.Account}}"><a class="chosen" aria-current="page" href="/">{{template "ic" "grid"}}{{$.T.MyTools}}</a>{{if eq .Section "profile"}}<a class="to-profile" aria-current="page" href="/cuenta?tab=profile">{{template "ic" "profile"}}{{$.T.Profile}}</a>{{else}}<a class="to-profile" href="/cuenta?tab=profile">{{template "ic" "profile"}}{{$.T.Profile}}</a>{{end}}{{if eq .Section "password-change"}}<a class="to-password-change" aria-current="page" href="/cuenta?tab=password-change">{{template "ic" "lock"}}{{$.T.Password}}</a>{{else}}<a class="to-password-change" href="/cuenta?tab=password-change">{{template "ic" "lock"}}{{$.T.Password}}</a>{{end}}{{if eq .Section "security"}}<a class="to-security" aria-current="page" href="/cuenta?tab=security">{{template "ic" "shield"}}{{$.T.Factor}}</a>{{else}}<a class="to-security" href="/cuenta?tab=security">{{template "ic" "shield"}}{{$.T.Factor}}</a>{{end}}{{if eq .Section "connected"}}<a class="to-connected" aria-current="page" href="/cuenta?tab=connected">{{template "ic" "app"}}{{$.T.Connected}}</a>{{else}}<a class="to-connected" href="/cuenta?tab=connected">{{template "ic" "app"}}{{$.T.Connected}}</a>{{end}}{{if eq .Section "sessions"}}<a class="to-sessions" aria-current="page" href="/cuenta?tab=sessions">{{template "ic" "monitor"}}{{$.T.Sessions}}</a>{{else}}<a class="to-sessions" href="/cuenta?tab=sessions">{{template "ic" "monitor"}}{{$.T.Sessions}}</a>{{end}}{{if .IsAdmin}}<a href="/admin">{{template "ic" "settings"}}{{$.T.Admin}}</a>{{end}}</nav>
+<div class="exit">{{template "logout" .}}</div></aside>
+<div class="workspace"><header class="page-title"><div class="kicker"><i></i>{{$.T.MyTools}}{{if .Preview}}<span class="demo">{{$.T.Demo}}</span>{{end}}</div><h1>{{$.T.Greeting}}{{if .User.Nombre}}, <em>{{.User.Nombre}}</em>{{end}}.</h1>
+</header>
+{{template "notices" .}}<section class="collection"><div class="section-line"><h2>{{$.T.Apps}}<span>{{.Concedidas}}</span></h2>
+<a href="{{.Web}}/projects/">{{$.T.Catalog}}{{template "ic" "arrow"}}</a></div><div class="products">{{range .Herramientas}}{{if .Miembro}}{{if and .URL (not .EsRol)}}<a class="product tile" data-app="{{$.T.App .Titulo}}" href="{{.SSOURL}}"><div class="card-top">{{template "badge" ($.T.App .Titulo)}}{{template "ic" "arrow"}}</div><div class="tool-title"><strong>{{.Titulo}}</strong><small>{{$.T.Descripcion $.Lang .Titulo .Descripcion}}</small></div></a>{{else}}<div class="product role">{{template "badge" "shield"}}<div class="tool-title"><strong>{{.Titulo}}</strong><small>{{if .EsRol}}{{$.T.Role}}{{else}}{{$.T.Off}}{{end}}</small></div>{{if and .EsRol (eq .Nombre "account-admin")}}<a href="/admin">{{$.T.Open}}</a>{{end}}</div>{{end}}{{end}}{{end}}</div>{{if not .Concedidas}}<div class="first-use">{{template "ic" "grid"}}{{$.T.Empty}}</div>{{end}}</section>
+{{if and .Herramientas (gt (len .Herramientas) .Concedidas)}}<section class="available"><h2>{{$.T.Available}}</h2>
+<p>{{$.T.Approval}}</p>
+<div>{{range .Herramientas}}{{if not .Miembro}}<div class="offer">{{template "badge" ($.T.App .Titulo)}}<div class="tool-title"><strong>{{.Titulo}}</strong><small>{{$.T.Descripcion $.Lang .Titulo .Descripcion}}</small></div>{{if .Pendiente}}<span class="pending">{{template "ic" "clock"}}{{$.T.Waiting}}</span>{{else if not .Solicitable}}<span class="pending">{{template "ic" "lock"}}{{$.T.Invite}}</span>{{else if $.Preview}}<a class="btn btn-ghost btn-sm" href="/?add={{.Nombre}}">{{template "ic" "plus"}}{{$.T.Add}}</a>{{else}}<form action="/solicitar/{{.Nombre}}" method="post"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><button class="btn btn-ghost btn-sm" type="submit">{{template "ic" "plus"}}{{$.T.Request}}</button></form>
+{{end}}</div>{{end}}{{end}}</div></section>
+{{end}}{{if .Standalone}}<p class="try"><a href="/solicitud">{{template "ic" "plus"}}{{$.T.TryRequest}}</a></p>
+{{end}}<p class="data-info">{{template "ic" "shield"}}<span>{{$.T.GrantInfo}} <a href="{{.Web}}/privacy/">{{$.T.PrivacyInfo}} →</a></span></p>
+</div></div>{{end}}{{else}}<h1>{{$.T.Login}}</h1>
+<p class="sub">{{$.T.Approval}}</p>
+<div class="form-actions"><a class="btn btn-primary btn-block" href="/entrar">{{$.T.Login}}{{template "ic" "right"}}</a><a class="btn btn-ghost btn-block" href="/registro">{{$.T.Signup}}</a></div>{{end}}
 {{end}}

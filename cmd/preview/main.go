@@ -4,6 +4,7 @@ package main
 
 import (
 	"bytes"
+	"flag"
 	"html/template"
 	"log"
 	"net/http"
@@ -21,13 +22,22 @@ type app struct {
 	Miembro, Pendiente, EsRol, Solicitable   bool
 }
 
-func demo() http.Handler {
+func demo() http.Handler { return preview(false) }
+
+func preview(standalone bool) http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("GET /static/", http.StripPrefix("/static/", web.StaticFS()))
-	for ruta, pagina := range map[string]string{
+	rutas := map[string]string{
 		"/{$}": "home.html", "/cuenta": "cuenta.html", "/entrar": "entrar.html", "/registro": "registro.html",
 		"/factor": "factor.html", "/recuperar": "recuperar.html", "/reenviar": "reenviar.html", "/correo": "correo.html",
-	} {
+	}
+	if standalone {
+		rutas["/oauth/consent"] = "consent.html"
+		rutas["/solicitud"] = "sin-acceso.html"
+		rutas["/destino"] = "home.html"
+		rutas["/salir"] = "salir.html"
+	}
+	for ruta, pagina := range rutas {
 		t := template.Must(template.New("layout.html").ParseFS(web.EmbeddedFS, "templates/layout.html", "templates/"+pagina))
 		mux.HandleFunc("GET "+ruta, func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'")
@@ -35,19 +45,60 @@ func demo() http.Handler {
 			w.Header().Set("Referrer-Policy", "no-referrer")
 			const correo = "alex@example.org"
 			const nombre = "Alex Rivera"
-			datos := map[string]any{"Preview": true, "AssetVersion": web.AssetVersion(), "Name": nombre, "Email": correo, "FactorID": "sample"}
+			datos := map[string]any{"Preview": true, "Standalone": standalone, "AssetVersion": web.AssetVersion(), "Name": nombre, "Email": correo, "FactorID": "sample"}
 			if pagina == "correo.html" {
 				datos["Title"] = "Check your inbox"
 			}
-			if pagina == "home.html" || pagina == "cuenta.html" {
-				http.SetCookie(w, &http.Cookie{Name: "kc_pilot_alex", Value: "1", Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode, MaxAge: 3600})
+			if pagina == "home.html" || pagina == "cuenta.html" || pagina == "consent.html" || pagina == "sin-acceso.html" || pagina == "salir.html" {
+				if !standalone {
+					http.SetCookie(w, &http.Cookie{Name: "kc_pilot_alex", Value: "1", Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode, MaxAge: 3600})
+				}
 				datos["User"] = map[string]string{"Nombre": nombre, "Email": correo}
 			}
-			if r.URL.Query().Get("lang") == "" {
+			if !standalone && r.URL.Query().Get("lang") == "" {
 				if c, err := r.Cookie("kc_pilot_lang"); err == nil {
 					query := r.URL.Query()
 					query.Set("lang", c.Value)
 					r.URL.RawQuery = query.Encode()
+				}
+			}
+			destino := r.URL.Query().Get("from")
+			var producto web.Servicio
+			for _, item := range web.Catalogo() {
+				if item.Switcher && item.Slug == destino {
+					producto = item
+					break
+				}
+			}
+			if producto.Slug == "" {
+				for _, item := range web.Catalogo() {
+					if item.Slug == "docdrop" {
+						producto = item
+						break
+					}
+				}
+			}
+			if standalone {
+				switch ruta {
+				case "/destino":
+					datos["DemoTool"] = producto.Name
+				case "/salir":
+					datos["Next"] = "/"
+				case "/oauth/consent":
+					datos["Client"] = map[string]string{"Name": producto.Name, "URI": producto.URL}
+					datos["Scopes"] = []string{"Your account identifier", "Your email address", "Your name"}
+					datos["DemoReturn"] = "/destino?from=" + producto.Slug
+				case "/solicitud":
+					datos["Grupo"] = app{Nombre: "pixelforge", Titulo: "PixelForge", Solicitable: r.URL.Query().Get("estado") != "invitacion"}
+					datos["Pendiente"] = r.URL.Query().Get("estado") == "pendiente"
+				case "/entrar":
+					if destino == "docdrop" {
+						datos["DocReturn"] = "/destino?from=docdrop"
+						datos["DemoContinue"] = "/oauth/consent?from=docdrop"
+					}
+					if r.URL.Query().Get("demo") == "error" {
+						datos["Error"] = "Wrong email or password."
+					}
 				}
 			}
 			web.Localizar(w, r, pagina, datos, false)
@@ -68,12 +119,22 @@ func demo() http.Handler {
 				if id == "docdrop" {
 					enlace = doc
 				}
+				if standalone {
+					enlace = "/oauth/consent?from=" + id
+				}
 				nav.Links[id] = enlace
 				miembro := id != "pixelforge"
+				if standalone && r.URL.Query().Get("demo") == "empty" {
+					// La cuenta vacía ilustra la primera alta con PixelForge.
+					if id != "pixelforge" {
+						continue
+					}
+					miembro = false
+				}
 				if !miembro {
 					c, _ := r.Cookie("preview_app")
-					miembro = c != nil && c.Value == id
-					if pagina == "home.html" && r.URL.Query().Get("add") == id {
+					miembro = c != nil && c.Value == id && r.URL.Query().Get("demo") == ""
+					if pagina == "home.html" && id == "pixelforge" && r.URL.Query().Get("add") == id {
 						http.SetCookie(w, &http.Cookie{Name: "preview_app", Value: id, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode})
 						http.Redirect(w, r, "/", http.StatusSeeOther)
 						return
@@ -82,28 +143,46 @@ func demo() http.Handler {
 				if miembro {
 					concedidas++
 				}
-				apps = append(apps, app{Nombre: id, Titulo: titulo, URL: enlace, SSOURL: enlace, Miembro: miembro, Solicitable: true})
+				apps = append(apps, app{Nombre: id, Titulo: titulo, URL: enlace, SSOURL: enlace, Miembro: miembro, Pendiente: standalone && !miembro && r.URL.Query().Get("demo") == "pending", Solicitable: true})
 			}
 			datos["Concedidas"], datos["HerramientasNav"], datos["Herramientas"] = concedidas, apps, apps
 			if pagina == "cuenta.html" {
+				datos["VerifiedFactor"] = true
 				datos["Factores"] = []map[string]string{{"FactorType": "webauthn", "FriendlyName": "MacBook Pro", "Status": "verified", "ID": "sample"}}
 				datos["Grants"] = []map[string]any{
 					{"Client": map[string]string{"Name": "TripPanel", "ID": "trip"}, "GrantedAt": "2026-12-09"},
 					{"Client": map[string]string{"Name": "LinkUp", "ID": "links"}, "GrantedAt": "2026-12-03"},
 				}
-				hoy := time.Date(2026, 12, 13, 14, 5, 0, 0, time.UTC)
+				hoy := time.Date(2026, 12, 15, 14, 5, 0, 0, time.UTC)
 				datos["Sesiones"] = []map[string]any{
 					{"Creada": hoy.Add(-2 * time.Hour), "Ultima": hoy, "Agente": "Safari · macOS"},
 					{"Creada": hoy.Add(-4 * 24 * time.Hour), "Ultima": hoy.Add(-24 * time.Hour), "Agente": "Firefox · Android"},
 				}
 			}
-			if c, err := r.Cookie("kc_pilot_flow"); err == nil && c.Value != "" && pagina == "entrar.html" && r.URL.Query().Get("from") == "docdrop" {
+			if c, err := r.Cookie("kc_pilot_flow"); !standalone && err == nil && c.Value != "" && pagina == "entrar.html" && r.URL.Query().Get("from") == "docdrop" {
 				datos["DocReturn"] = doc
 				datos["DemoContinue"] = "http://127.0.0.1:4176/continue?lang=" + lang
 				for k, v := range nav.Locales {
 					u, _ := url.Parse(v)
 					q := u.Query()
 					q.Set("from", "docdrop")
+					u.RawQuery = q.Encode()
+					nav.Locales[k] = u.String()
+				}
+			}
+			if standalone {
+				for k, v := range nav.Locales {
+					u, _ := url.Parse(v)
+					q := u.Query()
+					if ruta == "/destino" || ruta == "/oauth/consent" || ruta == "/entrar" && destino == "docdrop" {
+						q.Set("from", producto.Slug)
+					}
+					if estado := r.URL.Query().Get("estado"); ruta == "/solicitud" && (estado == "pendiente" || estado == "invitacion") {
+						q.Set("estado", estado)
+					}
+					if mode := r.URL.Query().Get("demo"); mode == "empty" || mode == "pending" || mode == "error" {
+						q.Set("demo", mode)
+					}
 					u.RawQuery = q.Encode()
 					nav.Locales[k] = u.String()
 				}
@@ -123,7 +202,13 @@ func demo() http.Handler {
 }
 
 func main() {
-	s := http.Server{Addr: direccion, Handler: demo(), ReadHeaderTimeout: 5 * time.Second}
-	log.Printf("http://%s/entrar", direccion)
+	solo := flag.Bool("standalone", false, "Vista independiente de las pantallas de Account")
+	flag.Parse()
+	dir := direccion
+	if *solo {
+		dir = "127.0.0.1:4344"
+	}
+	s := http.Server{Addr: dir, Handler: preview(*solo), ReadHeaderTimeout: 5 * time.Second}
+	log.Printf("http://%s/entrar", dir)
 	log.Fatal(s.ListenAndServe())
 }

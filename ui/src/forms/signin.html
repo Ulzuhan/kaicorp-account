@@ -1,0 +1,22 @@
+<form method="post" action="/entrar">
+  <input type="hidden" name="_csrf" value="{{.CSRF}}">
+  <input type="hidden" name="next" value="{{.Next}}">
+  {{if .Preview}}<fieldset disabled>{{end}}
+  <div class="field">
+    <label for="email">{{.T.Email}}</label>
+    <div class="with-icon">{{template "ic" "mail"}}<input class="input" id="email" name="email" type="email" autocomplete="username" required{{if not .Preview}} autofocus{{end}} value="{{.Email}}" placeholder="you@example.com"></div>
+  </div>
+  <div class="field">
+    <div class="row"><label for="password">{{.T.Password}}</label><a href="/recuperar">{{.T.Forgot}}</a></div>
+    <div class="with-icon">{{template "ic" "lock"}}<input class="input" id="password" name="password" {{if .Preview}}type="text" value="••••••••••••"{{else}}type="password" autocomplete="current-password" required{{end}}></div>
+  </div>
+  {{if .Preview}}</fieldset>{{end}}
+  <label class="check"><input type="checkbox" name="remember" value="1"{{if .Preview}} disabled{{end}}> {{.T.Remember}}</label>
+  <div class="form-actions">
+    {{if .Preview}}<a class="btn btn-primary btn-block" href="{{if .DemoContinue}}{{.DemoContinue}}{{else}}/{{end}}">{{.T.DemoLogin}} {{template "ic" "right"}}</a>
+    {{else}}<button class="btn btn-primary btn-block" type="submit">{{.T.Login}} {{template "ic" "right"}}</button>{{end}}
+  </div>
+</form>
+{{if .DocReturn}}<p class="alt"><a href="{{.DocReturn}}">{{.Nav.Labels.cancelDoc}}</a></p>{{end}}
+<p class="alt">{{.T.NoAccount}} <a href="/registro{{if .Next}}?next={{.Next}}{{end}}">{{.T.Signup}}</a></p>
+{{if .Preview}}<p class="try"><a href="/factor">{{template "ic" "shield"}} {{.T.DemoFactor}}</a></p>{{end}}

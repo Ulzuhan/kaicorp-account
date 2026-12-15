@@ -1,0 +1,12 @@
+<div class="head"><div><p class="k">{{$.T.Details}}</p><h2>{{$.T.NameMail}}</h2><p>{{$.T.DetailsInfo}}</p></div></div>
+<form class="content" method="post" action="/cuenta/nombre">
+  <input type="hidden" name="_csrf" value="{{.CSRF}}">
+  <div class="field"><label for="name">{{$.T.Name}}</label><input class="input" id="name" name="name" type="text" required maxlength="80" value="{{.User.Nombre}}"></div>
+  <div class="form-actions"><button class="btn btn-ghost btn-sm" type="submit">{{$.T.SaveName}}</button></div>
+</form>
+<form class="content" method="post" action="/cuenta/correo">
+  <input type="hidden" name="_csrf" value="{{.CSRF}}">
+  <div class="field"><span class="lbl">{{$.T.Email}}</span><div class="static"><strong>{{.User.Email}}</strong></div></div>
+  <div class="field"><label for="new-email">{{$.T.NewEmail}}</label><input class="input" id="new-email" name="email" type="email" required autocomplete="email" placeholder="you@example.com"></div>
+  <div class="form-actions"><button class="btn btn-ghost btn-sm" type="submit">{{$.T.ChangeEmail}}</button></div>
+</form>

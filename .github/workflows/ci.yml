@@ -34,6 +34,12 @@ jobs:
         with:
           go-version: '1.27.4'
           cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - name: Verify the generated account templates
+        run: npm --prefix ui ci --no-audit --no-fund && npm --prefix ui run check
       - run: test -z "$(gofmt -l cmd internal)"
       - run: go vet ./...
       # Cada fixture usa una base sintética del servicio efímero; -p 1 evita

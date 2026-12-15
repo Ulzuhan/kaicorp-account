@@ -22,7 +22,13 @@ the public catalog point to a separate local copy of KaiCorp Labs on port 4173.
 English is the default. Use the language menu or append `?lang=es`, `?lang=fr`,
 `?lang=de` or `?lang=en` to the sign-in URL. A first-party cookie remembers
 the language for 180 days. The UI catalogs live under `internal/web/i18n/`.
-Administrative pages, OAuth consent and email templates remain in English.
+Administrative pages and outgoing email templates remain in English.
+
+Run `go run ./cmd/preview -standalone` for an isolated
+[Account preview](http://127.0.0.1:4344/entrar). Use
+[/entrar?from=docdrop](http://127.0.0.1:4344/entrar?from=docdrop) to try the
+simulated consent and return flow or [/solicitud](http://127.0.0.1:4344/solicitud)
+to see a first access request.
 
 ## How it fits
 
@@ -197,6 +203,13 @@ authorization across all replicas, and returns a generic HTTP 429 with a capped
 primary account-level control.
 
 ## Development
+
+React generates the account views at build time. Edit `ui/src/render.tsx` and
+the native forms in `ui/src/forms/`, then run `npm --prefix ui ci` and
+`npm --prefix ui run build` with Node 26. Commit the generated templates in
+`internal/web/templates/` alongside the source. CI runs `npm --prefix ui run check`
+to catch drift. The Go server applies contextual escaping and renders each
+request. The runtime image only needs the Go binary.
 
 ```bash
 go test ./...

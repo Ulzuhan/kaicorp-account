@@ -3,12 +3,13 @@
   <div class="wrap">
     <div class="card"><div class="body">
       <h1>{{.T.LogoutAsk}}</h1>
-      <p class="sub">{{.T.LogoutInfo}} <a href="/cuenta">{{.T.Security}}</a>.</p>
+      <p class="sub">{{.T.LogoutInfo}} <a href="/cuenta?tab=connected">{{.T.Connected}}</a>.</p>
+      {{if .Preview}}<div class="form-actions"><a class="btn btn-primary" href="/entrar">{{.T.Logout}}</a><a class="btn btn-ghost" href="/">{{.T.Stay}}</a></div>{{else}}
       <form method="post" action="/salir">
         <input type="hidden" name="_csrf" value="{{.CSRF}}">
         <input type="hidden" name="next" value="{{.Next}}">
         <div class="form-actions"><button class="btn btn-primary" type="submit">{{.T.Logout}}</button><a class="btn btn-ghost" href="{{.Next}}">{{.T.Stay}}</a></div>
-      </form>
+      </form>{{end}}
     </div></div>
   </div>
 </section>
