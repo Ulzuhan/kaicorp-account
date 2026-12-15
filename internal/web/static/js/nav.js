@@ -33,14 +33,81 @@
         if (dev)
             document.cookie = k + "=" + value + "; Path=/; SameSite=Strict";
     }
-    const entry = !host || (url.pathname === "/" && !url.hash);
+    // Only non-sensitive UI enums may cross the hosted suite. Session cookies,
+    // OAuth URLs, signed links and self-hosted installations are independent.
+    const suiteHosts = ["kaicorplabs.com", ...["account", "docdrop", "secret", "link", "qr", "pixel", "tabup", "trippanel"]
+            .map(name => name + ".kaicorplabs.com")];
+    const hosted = url.protocol === "https:" && suiteHosts.includes(url.hostname);
+    const review = url.hostname === "127.0.0.1" && /^436[0-8]$/.test(url.port);
+    const labs = url.hostname === "kaicorplabs.com" || (review && url.port === "4360");
+    const languages = ["en", "es", "fr", "de"];
+    function uiPreference(field, value) {
+        if (!hosted && !review)
+            return;
+        const name = (hosted ? "kc_ui_" : "kc_review_") + field + "=";
+        const allowed = field === "theme" ? modes : languages;
+        try {
+            const entries = document.cookie.split(/;\s*/).filter(pair => pair.startsWith(name));
+            const saved = entries.length === 1 ? entries[0].slice(name.length) : "";
+            if (value && allowed.includes(value) && saved !== value) {
+                const scope = hosted ? "; Domain=kaicorplabs.com; Secure; Max-Age=15552000" : "";
+                document.cookie = name + value + "; Path=/; SameSite=Lax" + scope;
+            }
+            return allowed.includes(saved) ? saved : undefined;
+        }
+        catch {
+            return;
+        }
+    }
+    const savedLang = uiPreference("lang");
+    const explicitLang = url.searchParams.get("lang");
+    const publicRoot = url.pathname === "/" && !url.hash && !url.searchParams.has("viaje");
+    if (labs) {
+        // Localized URLs have priority. Reopen the bare homepage in the last
+        // chosen language. The English picker records "en" before navigation.
+        if (publicRoot && !url.search && savedLang && savedLang !== "en") {
+            location.replace("/" + savedLang + "/");
+            return;
+        }
+        uiPreference("lang", root.lang);
+    }
+    else if (explicitLang && languages.includes(explicitLang) &&
+        (publicRoot || host === "trippanel" && url.pathname === "/demo" ||
+            url.hostname === "account.kaicorplabs.com" || review && url.port === "4361")) {
+        uiPreference("lang", explicitLang);
+    }
+    else if (savedLang && (host || docdrop)) {
+        // The React clients and LinkUp read this before mounting their UI.
+        remember("kc-lang", savedLang);
+    }
+    function shareLanguage(lang) {
+        if (!languages.includes(lang))
+            return;
+        uiPreference("lang", lang);
+        share("kc_pilot_lang", lang);
+    }
+    document.addEventListener("click", event => {
+        if (!(event.target instanceof Element))
+            return;
+        const option = event.target.closest(".kn-languages a[lang]");
+        if (option)
+            shareLanguage(option.lang);
+        // The sign-in URL is local to each product. Capture the language actually
+        // rendered, including installations with a pre-existing local preference.
+        if (event.target.closest(".kn-login, a[href^='/api/auth/login'], a[href^='/auth/login']")) {
+            const lang = document.querySelector("header.kn")?.lang;
+            if (lang)
+                shareLanguage(lang);
+            uiPreference("theme", selected);
+        }
+    }, true);
+    const entry = !host || publicRoot || (host === "trippanel" && url.pathname === "/demo" && !url.hash);
     const incoming = entry && url.searchParams.get("kc_theme");
     const forced = host === "linkup" && url.searchParams.get("theme");
     const stored = tabup ? root.dataset.theme : get(key);
+    const preference = uiPreference("theme") || localChoice("kc_pilot_theme") || stored;
     let selected = valid(incoming) ? incoming : valid(forced) ? forced :
-        localChoice("kc_pilot_theme") || stored || (host && !docdrop ? "system" : "dark");
-    if (!modes.includes(selected))
-        selected = "dark";
+        valid(preference) ? preference : "system";
     function sync() {
         const theme = selected === "system" ? (media.matches ? "dark" : "light") : selected;
         root.dataset.theme = theme;
@@ -69,6 +136,7 @@
         else
             remember(key, mode);
         share("kc_pilot_theme", mode);
+        uiPreference("theme", mode);
         sync();
         document.dispatchEvent(new CustomEvent("kc:appearance", { detail: mode }));
     }
@@ -76,7 +144,7 @@
         url.searchParams.delete("kc_theme");
         history.replaceState(history.state, "", url.href);
     }
-    if (valid(incoming) || !host)
+    if (valid(incoming) || valid(forced))
         apply(selected);
     else
         sync();
@@ -89,7 +157,7 @@
         if (tabup)
             return;
         if (e.key === key || e.key === null) {
-            selected = valid(e.newValue) ? e.newValue : "dark";
+            selected = valid(e.newValue) ? e.newValue : "system";
             sync();
         }
     });
@@ -102,11 +170,7 @@
     document.addEventListener("DOMContentLoaded", update);
     window.addEventListener("pageshow", e => {
         if (e.persisted) {
-            if (tabup) {
-                sync();
-                return;
-            }
-            const pref = localChoice("kc_pilot_theme") || get(key);
+            const pref = uiPreference("theme") || localChoice("kc_pilot_theme") || (tabup ? selected : get(key));
             if (valid(pref))
                 selected = pref;
             sync();
@@ -166,9 +230,9 @@
         // The review harness rewrites only suite origins to loopback.
         const local = location.hostname === "127.0.0.1" && dest.hostname === "127.0.0.1" &&
             dest.protocol === "http:" && a.closest(".kn-switch");
-        const home = dest.hostname === "kaicorplabs.com" || (local && dest.port === "4173");
-        const tool = (local && ["4175", "4181", "4182", "4183", "4184", "4185", "4186", "4188"].includes(dest.port)) || ["trippanel", "docdrop", "secret", "qr", "pixel", "tabup", "link", "status"].some(sub => dest.hostname === sub + ".kaicorplabs.com");
-        const account = dest.hostname === "account.kaicorplabs.com" || (local && dest.port === "4174");
+        const home = dest.hostname === "kaicorplabs.com" || (local && ["4173", "4360"].includes(dest.port));
+        const tool = (local && ["4175", "4181", "4182", "4183", "4184", "4185", "4186", "4188", "4362", "4363", "4364", "4365", "4366", "4367", "4368"].includes(dest.port)) || ["trippanel", "docdrop", "secret", "qr", "pixel", "tabup", "link", "status"].some(sub => dest.hostname === sub + ".kaicorplabs.com");
+        const account = dest.hostname === "account.kaicorplabs.com" || (local && ["4174", "4361"].includes(dest.port));
         if (dest.origin === location.origin || (!local && dest.protocol !== "https:") || (!home && !tool && !account))
             return;
         if (dest.hash || (tool && (dest.pathname !== "/" || !a.closest(".kn") || [...dest.searchParams.keys()].some(k => !["lang", "kc_theme", "sso"].includes(k)))) || (account && !["/", "/entrar", "/cuenta", "/registro"].includes(dest.pathname)))

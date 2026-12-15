@@ -58,7 +58,7 @@
       {{else}}<a class="top-action" href="/entrar" aria-label="{{.T.Login}}">{{template "ic" "user"}}<span>{{.T.Login}}</span></a>{{end}}
 {{end}}
 <!-- kc:header -->
-<header class="kn" lang="{{.Lang}}" data-kc-version="0.2.0">
+<header class="kn" lang="{{.Lang}}" data-kc-version="0.2.1">
     <div class="kn-bar">
     <details class="kn-switch"><summary class="kn-trigger" aria-label="{{index .Nav.Labels "apps"}}" aria-controls="kc-app-switcher"><svg aria-hidden="true" focusable="false" width="18" height="18" class="kn-icon"><use href="/static/studio/icons-v1.svg#grid"></use></svg></summary><nav id="kc-app-switcher" class="kn-pop" aria-label="{{index .Nav.Labels "apps"}}">
     <div class="kn-caption"><strong>KaiCorp Labs</strong><span>{{index .Nav.Labels "applications"}}</span><button type="button" data-kn-close="" aria-label="{{index .Nav.Labels "close"}}">×</button></div><ul class="kc-switcher-list">
@@ -82,7 +82,7 @@
 <!-- /kc:header -->
 <main id="main">
   {{if or (eq .Pagina "entrar.html" "registro.html" "recuperar.html" "reenviar.html" "factor.html" "correo.html" "registro-password.html" "restablecer.html" "enlace.html" "confirmar-correo.html") (and (eq .Pagina "home.html") (not .User))}}
-<div class="shell portal"><div class="welcome"><div class="constellation" aria-hidden="true"><div class="orbit"><i></i><i></i><i></i></div><div class="sculpture"><img src="/static/studio/k-back-v1.webp?v={{.AssetVersion}}" alt="" loading="lazy" decoding="sync"/><img src="/static/studio/k-middle-v1.webp?v={{.AssetVersion}}" alt="" loading="lazy" decoding="sync"/><img src="/static/studio/k-front-v1.webp?v={{.AssetVersion}}" alt="" loading="lazy" decoding="sync"/></div><div class="satellites"><span>{{template "badge" "docdrop"}}</span><span>{{template "badge" "secretdrop"}}</span><span>{{template "badge" "tabup"}}</span><span>{{template "badge" "trippanel"}}</span><span>{{template "badge" "qr-forge"}}</span><span>{{template "badge" "linkup"}}</span></div></div><div class="tagline"><p>{{$.T.Top}}<br/><em>{{$.T.Bottom}}</em></p>
+<link rel="preload" as="image" href="/static/studio/k-ribbon-v1.svg?v={{.AssetVersion}}"/><div class="shell portal"><div class="welcome"><div class="constellation" aria-hidden="true"><div class="orbit"><i></i><i></i><i></i></div><div class="sculpture"><span class="kc-ribbon"><img src="/static/studio/k-ribbon-v1.svg?v={{.AssetVersion}}" alt="" decoding="sync"/></span></div><div class="satellites"><span>{{template "badge" "docdrop"}}</span><span>{{template "badge" "secretdrop"}}</span><span>{{template "badge" "tabup"}}</span><span>{{template "badge" "trippanel"}}</span><span>{{template "badge" "qr-forge"}}</span><span>{{template "badge" "linkup"}}</span></div></div><div class="tagline"><p>{{$.T.Top}}<br/><em>{{$.T.Bottom}}</em></p>
 <p>{{$.T.Pitch}}</p>
 </div></div><section class="paper"><div class="entry-label"><div class="kicker">{{template "ic" "keyhole"}} KaiCorp Account</div>{{if .Preview}}<span class="demo">{{$.T.Demo}}</span>{{end}}</div>{{template "content" .}}</section>
 </div>

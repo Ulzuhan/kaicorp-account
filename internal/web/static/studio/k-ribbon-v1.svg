@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+<title>K de cinta</title>
+<defs>
+ <linearGradient id="rib-stem" x1="108" y1="80" x2="152" y2="415" gradientUnits="userSpaceOnUse">
+  <stop stop-color="#b2faff"/><stop offset=".22" stop-color="#40cfff"/><stop offset=".57" stop-color="#0374ee"/><stop offset=".82" stop-color="#0543b0"/><stop offset="1" stop-color="#0b1e65"/>
+ </linearGradient>
+ <linearGradient id="rib-base" x2=".3" y2="1">
+  <stop stop-color="#0086f0"/><stop offset="1" stop-color="#0a27a7"/>
+ </linearGradient>
+ <linearGradient id="rib-twist" x1="244" y1="250" x2="188" y2="360" gradientUnits="userSpaceOnUse">
+  <stop stop-color="#09135d"/><stop offset=".47" stop-color="#142eb4"/><stop offset=".8" stop-color="#1758ef"/><stop offset="1" stop-color="#0b87ff"/>
+ </linearGradient>
+ <linearGradient id="rib-fwd" x1="301" y1="246" x2="370" y2="462" gradientUnits="userSpaceOnUse">
+  <stop stop-color="#1322a1"/><stop offset=".24" stop-color="#3449ff"/><stop offset=".59" stop-color="#8664ff"/><stop offset="1" stop-color="#cfabff"/>
+ </linearGradient>
+ <linearGradient id="rib-top" x1="406" y1="55" x2="142" y2="404" gradientUnits="userSpaceOnUse">
+  <stop stop-color="#cbfff6"/><stop offset=".14" stop-color="#57ffee"/><stop offset=".43" stop-color="#25d9ff"/><stop offset=".78" stop-color="#2292ff"/><stop offset="1" stop-color="#1748ec"/>
+ </linearGradient>
+ <linearGradient id="rib-rim" x1="0" x2="1" y1=".7" y2=".3"><stop stop-color="#0078ff"/><stop offset=".64" stop-color="#93edff"/><stop offset="1" stop-color="#fff"/></linearGradient>
+ <linearGradient id="rib-shade" x1=".5" x2=".85" y1="0" y2=".92"><stop stop-color="#ebf8ff" stop-opacity=".58"/><stop offset=".26" stop-color="#e4f7ff" stop-opacity="0"/><stop offset="1" stop-color="#00053d" stop-opacity=".48"/></linearGradient>
+</defs>
+<g stroke-linejoin="round">
+ <path d="M106 99 192 57V380L120 444 87 438Z" fill="url(#rib-base)"/>
+ <path d="m87 98 82-39q23-11 23 13l.5 264-91 98q-14 12-14-10Z" fill="url(#rib-stem)" stroke="#248dff" stroke-width="1.4"/>
+ <path d="m87 98 82-39q23-11 23 13l.5 264-91 98q-14 12-14-10Z" fill="url(#rib-shade)"/>
+ <path d="M87 98c14 19 50 10 105-22v-4q0-24-23-13Z" fill="#bdefff" opacity=".56"/>
+ <path d="m88 338 0-238 81-40q20-10 22 9" stroke="url(#rib-rim)" stroke-width="2"/>
+ <path d="m150 299 42-42v150q0 34-32 34H99q-10 0-12-11Z" fill="url(#rib-twist)"/>
+ <path d="m190 285 112-88 128 212q18 32-12 32h-81q-18 0-29-16Z" fill="url(#rib-fwd)" stroke="#3855ea" stroke-width="2"/>
+ <path d="m197 278 105-79 74 123c-49-31-91-13-125 35Z" fill="#0e1259" opacity=".26"/>
+ <path d="m262 204 91 149q43 73 78 83c-5 4-10 5-16 5h-79q-19-2-29-18l-73-97Z" fill="#273bd7" opacity=".26"/>
+ <path d="m244 338 65 87q11 15 28 15h84" stroke="#dec4ff" stroke-width="1.6"/>
+ <path d="M87 431v-71q0-22 17-44L296 72q13-17 34-17h88q24 0 9 19L164 408q-25 33-56 33H98q-11 0-11-10Z" fill="url(#rib-top)" stroke="url(#rib-rim)" stroke-width="2"/>
+ <path d="M88 430v-68q0-23 16-45L297 72q12-16 33-16h86q14 0 16 7c-44-7-76 8-115 59L124 373q-27 33-36 57Z" fill="white" opacity=".13"/>
+ <path d="M87 422c2-9 10-20 19-32l209-268C361 62 380 59 418 56" stroke="#e2ffff" opacity=".4" stroke-width="1.3"/>
+ <path d="M87 433c8-30 24-37 64-40l34-2-19 24q-21 27-54 26H98q-11 0-11-8Z" fill="#1738ea" opacity=".28"/>
+ <path d="M98 440c33 1 48-10 65-32L425 76" stroke="#e6ffff" opacity=".96" stroke-width="2"/>
+</g></svg>

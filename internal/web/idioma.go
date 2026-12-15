@@ -84,6 +84,22 @@ var pantallas = map[string]string{
 	"registro-password.html": "Setup", "restablecer.html": "Recover",
 }
 
+// Una instalación propia nunca hereda preferencias de otros hosts.
+func idiomaCompartido(r *http.Request, segura bool) string {
+	nombre := "kc_ui_lang"
+	switch {
+	case segura && r.Host == "account.kaicorplabs.com":
+	case !segura && r.Host == "127.0.0.1:4361":
+		nombre = "kc_review_lang"
+	default:
+		return ""
+	}
+	if opciones := r.CookiesNamed(nombre); len(opciones) == 1 && catalogos[opciones[0].Value] != nil {
+		return opciones[0].Value
+	}
+	return ""
+}
+
 // Localizar añade el catálogo y las opciones de idioma a la página. Solo se
 // conserva el destino ya validado por el controlador, nunca la consulta completa.
 func Localizar(w http.ResponseWriter, r *http.Request, pagina string, datos map[string]any, segura bool) {
@@ -94,6 +110,10 @@ func Localizar(w http.ResponseWriter, r *http.Request, pagina string, datos map[
 	lang := "en"
 	if c, err := r.Cookie(cookie); err == nil && catalogos[c.Value] != nil {
 		lang = c.Value
+	}
+	// Solo una preferencia visual. La cookie de Account sigue siendo host-only.
+	if preferencia := idiomaCompartido(r, segura); preferencia != "" {
+		lang = preferencia
 	}
 	titulo, traducida := pantallas[pagina]
 	if pagina == "cuenta.html" {

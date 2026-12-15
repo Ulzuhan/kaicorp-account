@@ -1,5 +1,11 @@
 # Cambios
 
+## 0.13.1 — 2026-12-15
+
+- Mantener el idioma y el tema al llegar desde las herramientas alojadas y al
+  recargar el acceso. Mostrar la K de cinta con animación opcional que respeta
+  la preferencia de movimiento reducido.
+
 ## 0.13.0 — 2026-12-15
 
 - Nuevo acceso y panel de herramientas. El perfil, la contraseña, la
