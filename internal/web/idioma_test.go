@@ -73,3 +73,24 @@ func TestLoginSinDemo(t *testing.T) {
 		}
 	}
 }
+
+func TestIdiomaAlVolverDeHerramienta(t *testing.T) {
+	for _, tc := range []struct{ host, query, cookies, want string }{
+		{"account.kaicorplabs.com", "", "kc_ui_lang=fr", "fr"},
+		{"account.kaicorplabs.com", "", "kc_ui_lang=de; __Host-account_lang=fr", "de"},
+		{"account.kaicorplabs.com", "?lang=es", "kc_ui_lang=fr", "es"},
+		{"account.kaicorplabs.com", "", "kc_ui_lang=xx; __Host-account_lang=es", "es"},
+		{"account.kaicorplabs.com", "", "kc_ui_lang=fr; kc_ui_lang=de", "en"},
+		{"account.example.org", "", "kc_ui_lang=fr", "en"},
+		{"account.kaicorplabs.com", "", "kc_review_lang=es", "en"},
+	} {
+		r := httptest.NewRequest("GET", "https://"+tc.host+"/entrar"+tc.query, nil)
+		r.Header.Set("Cookie", tc.cookies)
+		w := httptest.NewRecorder()
+		d := map[string]any{"Next": "/cuenta"}
+		Localizar(w, r, "entrar.html", d, true)
+		if d["Lang"] != tc.want {
+			t.Errorf("%+v: %v", tc, d["Lang"])
+		}
+	}
+}

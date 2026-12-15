@@ -86,10 +86,8 @@ main:has(.portal):before,main:has(.interstitial):before{content:"";position:abso
 .constellation:before,.constellation:after{position:absolute;content:"";inset:-28% -10% -18%;pointer-events:none;z-index:-1}
 .constellation:before{background:radial-gradient(ellipse closest-side,#328cff46,transparent 96%)}
 .constellation:after{background:radial-gradient(circle,var(--cyan) .85px,transparent 1px) center/16px 16px;mask-image:radial-gradient(ellipse closest-side,#000 10%,transparent 100%);opacity:.38}
+.sculpture .kc-ribbon{width:90%;height:76%;--kc-ribbon-mask:url(/static/studio/k-ribbon-v1.svg)}
 .sculpture,.orbit,.satellites{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
-.sculpture img{position:absolute;width:88%;height:74%;object-fit:contain}
-.sculpture img:first-child{filter:drop-shadow(-12px 20px 19px #07163960)}
-.sculpture img:nth-child(2){filter:drop-shadow(-4px 0 9px #1372ff70)}
 .orbit i{position:absolute;width:61%;aspect-ratio:1;border:1px solid var(--lightline);border-radius:50%}
 .orbit i:nth-child(2){width:86%;height:78%;transform:rotate(-24deg)}
 .orbit i:nth-child(3){height:81%;width:87%;transform:rotate(24deg);border-style:dashed}
@@ -101,9 +99,7 @@ main:has(.portal):before,main:has(.interstitial):before{content:"";position:abso
 .satellites>span:nth-child(5){top:44%;left:92%}
 .satellites>span:nth-child(6){top:53%;left:7%}
 @media (hover:hover) and (prefers-reduced-motion:no-preference){
-.sculpture img,.satellites .app-icon{transition:transform .55s cubic-bezier(.22,.72,.18,1)}
-.constellation:hover .sculpture img:first-child{transform:translate(-5%,-2%)}
-.constellation:hover .sculpture img:last-child{transform:translate(5%,2%)}
+.satellites .app-icon{transition:transform .55s ease}
 .constellation:hover .satellites .app-icon{transform:scale(1.09)}
 }
 .tagline{text-align:center;margin:20px auto 0;max-width:520px}
@@ -294,7 +290,7 @@ a.product:hover .card-top>.ic{color:var(--text)}
  .tagline p:first-child{font-size:clamp(24px,6.5vw,34px)}
  .tagline p:last-child{display:none}
  .paper{max-width:none;padding:30px}
- .sculpture img{height:81%}
+ .sculpture .kc-ribbon{height:83%}
  .interstitial{max-width:480px}
  .product{min-height:143px;gap:16px}
  .section-line{margin-top:24px}

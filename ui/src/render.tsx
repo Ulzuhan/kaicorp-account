@@ -69,15 +69,9 @@ function Gateway() {
             <i />
           </div>
           <div className="sculpture">
-            {["back", "middle", "front"].map((layer) => (
-              <img
-                key={layer}
-                src={"/static/studio/k-" + layer + "-v1.webp?v=" + g(".AssetVersion")}
-                alt=""
-                loading="lazy"
-                decoding="sync"
-              />
-            ))}
+            <span className="kc-ribbon">
+              <img src={"/static/studio/k-ribbon-v1.svg?v=" + g(".AssetVersion")} alt="" decoding="sync" />
+            </span>
           </div>
           <div className="satellites">
             {["docdrop", "secretdrop", "tabup", "trippanel", "qr-forge", "linkup"].map((name) => (

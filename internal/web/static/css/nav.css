@@ -129,3 +129,43 @@ html[data-theme=light] .kn .kn-theme summary .kn-icon:last-child {display:block}
  .kn .kn-bar .kn-controls :is(a,summary,button),.kn .kn-bar .kn-pop :is(a,button),.kn .kn-bar summary,.kn .kn-brand {min-width:44px;min-height:44px}
  .kn .kn-brand {justify-content:center}
 }
+
+.kc-ribbon {
+  display:block;
+  position:absolute;
+  pointer-events:none;
+  filter:drop-shadow(-5px 14px 20px #0247c635);
+  background:radial-gradient(ellipse closest-side,#248cff33,transparent 95%);
+}
+.kc-ribbon img {display:block;width:100%;height:100%;object-fit:contain}
+@media (prefers-reduced-motion:no-preference) {
+  .kc-ribbon {
+    animation:kc-float 8s ease-in-out infinite;
+    transition:rotate .52s ease-out,scale .52s ease-out;
+  }
+  /* The light is clipped to the same silhouette as the image. */
+  .kc-ribbon::after {
+    content:"";
+    position:absolute;
+    inset:0;
+    mask:var(--kc-ribbon-mask) center / contain no-repeat;
+    background:linear-gradient(39deg,transparent 42%,#57ecff33 47%,#aeffffa8 49.5%,white 49.9%,#ccffffbb 50.2%,transparent 50.6%,transparent 51.3%,#a2f9ff85 51.5%,transparent 51.8%,#e0fcff33 53%,transparent 58%) 100% 0 / 240% 240% no-repeat;
+    animation:kc-pulse 7s cubic-bezier(.35,0,.4,1) infinite;
+  }
+  @media (hover:hover) {
+    :is(.stage,.art,.constellation):hover .kc-ribbon {rotate:3deg;scale:1.035}
+    :is(.stage,.art,.constellation):hover .kc-ribbon::after {animation:kc-trace 3.8s ease-in-out infinite}
+  }
+  @keyframes kc-pulse {
+    0% {background-position:100% 0}
+    37%,100% {background-position:0 100%}
+  }
+  @keyframes kc-trace {
+    0% {background-position:100% 0}
+    55%,100% {background-position:0 100%}
+  }
+  @keyframes kc-float {
+    0%,100% {translate:0 0}
+    50% {translate:0 -1.6%}
+  }
+}
