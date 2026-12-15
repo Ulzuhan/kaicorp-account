@@ -1,7 +1,7 @@
 {
   "schema": 2,
   "status": "FULL_SUITE_ENABLED",
-  "selected_count": 201,
+  "selected_count": 202,
   "deferred_count": 0,
   "selected": [
     {
@@ -1394,21 +1394,28 @@
       "package": "./internal/web",
       "name": "TestCatalogosCompletos",
       "file": "internal/web/idioma_test.go",
-      "sha256": "242dc7963b0652384f9fdea6c6d6f28b2cb7611a9ef4d26a057256ffc1cecd88",
+      "sha256": "19fab48358d86a6159194d34e58c094dcaba69ea610c2997eb4bbff756cc27c8",
       "review_group": "account-i18n-preview"
     },
     {
       "package": "./internal/web",
       "name": "TestPreferenciaDeIdioma",
       "file": "internal/web/idioma_test.go",
-      "sha256": "242dc7963b0652384f9fdea6c6d6f28b2cb7611a9ef4d26a057256ffc1cecd88",
+      "sha256": "19fab48358d86a6159194d34e58c094dcaba69ea610c2997eb4bbff756cc27c8",
       "review_group": "account-i18n-preview"
     },
     {
       "package": "./internal/web",
       "name": "TestLoginSinDemo",
       "file": "internal/web/idioma_test.go",
-      "sha256": "242dc7963b0652384f9fdea6c6d6f28b2cb7611a9ef4d26a057256ffc1cecd88",
+      "sha256": "19fab48358d86a6159194d34e58c094dcaba69ea610c2997eb4bbff756cc27c8",
+      "review_group": "account-i18n-preview"
+    },
+    {
+      "package": "./internal/web",
+      "name": "TestIdiomaAlVolverDeHerramienta",
+      "file": "internal/web/idioma_test.go",
+      "sha256": "19fab48358d86a6159194d34e58c094dcaba69ea610c2997eb4bbff756cc27c8",
       "review_group": "account-i18n-preview"
     }
   ],
