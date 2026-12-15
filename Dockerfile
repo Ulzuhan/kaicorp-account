@@ -1,6 +1,5 @@
-# Sólo el binario de Go llega al runtime: la interfaz va embebida con go:embed,
-# sin Node ni build de frontend. Es una decisión (docs/DISENO.md): una interfaz
-# de autenticación sin JavaScript es más pequeña y más fácil de auditar.
+# Solo el binario de Go llega al contenedor. Las vistas generadas en ui/ se
+# versionan y se incluyen con go:embed. La imagen no necesita Node.
 
 FROM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS build
 ENV GOTOOLCHAIN=local

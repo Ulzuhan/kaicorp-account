@@ -1,28 +1,16 @@
 {{define "content"}}
-<section class="auth">
-  <div class="wrap">
-    <div class="card"><div class="body">
-      <p class="k">Sign in to a tool</p>
-      <h1>{{.Client.Name}} wants to sign you in.</h1>
-      <p class="sub">With your KaiCorp Labs account. You decide.</p>
-      <div class="who-box">
-        <span class="mk" aria-hidden="true">{{slice .Client.Name 0 1}}</span>
-        <div><strong>{{.Client.Name}}</strong><span>{{if .Client.URI}}{{.Client.URI}} · {{end}}as {{.User.Email}}</span></div>
-      </div>
-      <p class="lbl">It will receive</p>
-      <ul class="scopes">
-        {{range .Scopes}}<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>{{.}}</li>{{end}}
-      </ul>
-      <form method="post" action="/oauth/consent">
+{{/* Generada por ui/src/render.tsx. */}}
+<section class="paper interstitial"><div class="entry-label"><div class="pair-logos">{{template "badge" "user"}}{{template "ic" "right"}}{{template "badge" (.T.App .Client.Name)}}</div>{{if .Preview}}<span class="demo">{{$.T.Demo}}</span>{{end}}</div><h1>{{$.T.ContinueTo}} {{.Client.Name}}</h1>
+<p class="sub">{{.User.Email}}<br/>{{.Client.URI}}</p>
+<h2>{{$.T.Sharing}}</h2>
+<ul class="permissions">{{range .Scopes}}<li>{{template "ic" "check"}}{{.}}</li>{{end}}</ul>
+{{if .Preview}}<a href="{{.DemoReturn}}" class="btn btn-primary btn-block">{{$.T.ContinueTo}} {{.Client.Name}}{{template "ic" "right"}}</a><a href="/" class="btn btn-ghost btn-block">{{$.T.Cancel}}</a>{{else}}<form method="post" action="/oauth/consent">
         <input type="hidden" name="_csrf" value="{{.CSRF}}">
         <input type="hidden" name="authorization_id" value="{{.AuthorizationID}}">
         <div class="form-actions">
-          <button class="btn btn-primary btn-block" type="submit" name="action" value="approve">Continue to {{.Client.Name}} →</button>
-          <button class="btn btn-ghost btn-block" type="submit" name="action" value="deny">Cancel</button>
+          <button class="btn btn-primary btn-block" type="submit" name="action" value="approve">{{.T.ContinueTo}} {{.Client.Name}} →</button>
+          <button class="btn btn-ghost btn-block" type="submit" name="action" value="deny">{{.T.Cancel}}</button>
         </div>
-      </form>
-      <p class="fine">You will not be asked again for this tool. You can sign out of it at any time from <a href="/cuenta">Security</a>, and its session ends immediately.</p>
-    </div></div>
-  </div>
+      </form>{{end}}<p class="fine">{{$.T.ConsentHint}} <a href="/cuenta?tab=connected">{{$.T.Connected}}</a>.</p>
 </section>
 {{end}}

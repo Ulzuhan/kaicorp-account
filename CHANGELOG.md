@@ -1,5 +1,17 @@
 # Cambios
 
+## 0.13.0 — 2026-12-15
+
+- Nuevo acceso y panel de herramientas. El perfil, la contraseña, la
+  verificación en dos pasos, las conexiones y las sesiones tienen su propia vista.
+- Solicitudes de acceso, consentimiento y confirmaciones de correo en
+  inglés, español, francés y alemán. Se conservan los enlaces a las secciones
+  de cuenta y el regreso a la herramienta de origen.
+- React genera las plantillas al compilar la interfaz. Go sigue sirviendo los
+  formularios y validando permisos y sesiones. Sin migraciones de base de datos.
+- La vista local independiente de `cmd/preview` permite recorrer la interfaz con
+  datos ficticios y queda fuera del binario de producción.
+
 ## 0.12.1 — 2026-12-14
 
 - Conservar el idioma y el tema al abrir las herramientas desde el selector de

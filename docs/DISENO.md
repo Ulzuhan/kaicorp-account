@@ -15,15 +15,14 @@
 
 ## Decisiones
 
-1. **Plantillas Go y JavaScript mínimo, propio y sin inline**: `passkey.js`
-   existe porque WebAuthn sólo vive en el navegador; `email-link.js` mueve una
-   capacidad desde el fragmento de un enlace al formulario CSRF y sustituye de
-   inmediato la entrada de historial por la URL limpia. Ninguno hace red y sólo
-   se carga en las páginas que lo necesitan. No React. La casa había migrado tres
-   servicios a React + Go, pero una interfaz de autenticación es formularios y
-   redirecciones; no hay build ni dependencias de npm que auditar, y el cromado
-   se calca de LinkUp, que ya lo tenía en plantillas Go. La CSP sólo abre
-   `script-src 'self'`.
+1. **React para generar las vistas y Go para servirlas.** El código de
+   `ui/src/render.tsx` genera plantillas estáticas con React. La compilación
+   solo usa componentes y formularios del repositorio. El servidor evalúa
+   las plantillas con `html/template`, incluidas las acciones, las decisiones
+   de acceso y los campos CSRF. El navegador recibe formularios HTML nativos.
+   Se conserva la CSP con `script-src 'self'`. La navegación común usa
+   JavaScript propio. WebAuthn y la confirmación mediante un fragmento de
+   correo solo cargan sus scripts en las páginas que los necesitan.
 2. **La política se comprueba antes de hablar con GoTrue.** `GET
    /oauth/authorizations/{id}` aprueba solo si la persona ya autorizó ese
    cliente. Por eso el cliente de la autorización se lee de

@@ -1,11 +1,11 @@
 {{define "ic"}}<svg width="20" height="20" aria-hidden="true" class="ic"><use href="/static/studio/icons-v1.svg#{{.}}"></use></svg>{{end}}
-{{define "badge"}}<span class="app-icon ico-{{.}}" aria-hidden="true">{{if eq . "trippanel"}}tp{{else}}{{template "ic" .}}{{end}}</span>{{end}}
+{{define "badge"}}<span class="app-icon ico-{{.}}" aria-hidden="true">{{if eq . "trippanel"}}T{{else}}{{template "ic" .}}{{end}}</span>{{end}}
 {{define "notices"}}
   {{if .Error}}<div class="notice err" role="alert"><div>{{.Error}}{{if and (eq .Pagina "entrar.html") .Email}} <a href="/reenviar?email={{.Email}}">{{.T.Resend}}</a>{{end}}</div></div>{{end}}
   {{if .Flash}}<div class="notice ok" role="status">{{.Flash}}</div>{{end}}
 {{end}}
 {{define "logout"}}
-  {{if .Preview}}<a href="http://127.0.0.1:4176/logout?target=account">{{template "ic" "logout"}} {{.T.Logout}}</a>{{else}}
+  {{if .Preview}}<a href="{{if .Standalone}}/salir{{else}}http://127.0.0.1:4176/logout?target=account{{end}}">{{template "ic" "logout"}} {{.T.Logout}}</a>{{else}}
   <form method="post" action="/salir">
     <input type="hidden" name="_csrf" value="{{.CSRF}}">
     <button type="submit">{{template "ic" "logout"}} {{.T.Logout}}</button>
@@ -34,8 +34,8 @@
     <nav class="desk-nav" aria-label="{{index .Nav.Labels "navigation"}}">
       {{if .User}}
         <a href="/" {{if eq .Pagina "home.html"}}aria-current="page"{{end}}>{{.T.MyTools}}</a>
-        <a href="/cuenta" {{if eq .Pagina "cuenta.html"}}aria-current="page"{{end}}>{{.T.Security}}</a>
-        <a href="/cuenta#sessions">{{.T.Sessions}}</a>
+        <a href="/cuenta" {{if and (eq .Pagina "cuenta.html") (ne .Section "security")}}aria-current="page"{{end}}>{{.T.Account}}</a>
+        <a href="/cuenta?tab=security" {{if eq .Section "security"}}aria-current="page"{{end}}>{{.T.Security}}</a>
       {{else}}
         <a href="{{.Web}}/projects/">{{.T.Tools}}</a>
         <a href="{{.Web}}/for-teams/">{{.T.Teams}}</a>
@@ -46,10 +46,10 @@
 {{define "kn-actions"}}
       {{if .User}}
       <details class="identity">
-        <summary aria-label="{{.T.Account}}"><span class="avatar">{{with .T}}{{.Inicial $.User.Nombre}}{{end}}</span><span class="short-name">{{or .User.Nombre .User.Email}}</span>{{template "ic" "next"}}</summary>
+        <summary aria-label="{{.T.Account}} · {{or .User.Nombre .User.Email}}"><span class="avatar" aria-hidden="true" data-initial="{{with .T}}{{.Inicial $.User.Nombre}}{{end}}"></span><span class="short-name">{{or .User.Nombre .User.Email}}</span>{{template "ic" "next"}}</summary>
         <div class="choices">
           <span class="address">{{.User.Email}}</span>
-          <a href="/">{{.T.MyTools}}</a><a href="/cuenta">{{.T.Security}}</a>
+          <a href="/">{{.T.MyTools}}</a><a href="/cuenta">{{.T.Profile}}</a>
           {{if .IsAdmin}}<a href="/admin">{{.T.Admin}}</a>{{end}}
           {{template "logout" .}}
         </div>
@@ -81,29 +81,11 @@
     <div class="kn-pop"><button type="button" data-kn-mode="system">{{index .Nav.Labels "system"}}</button><button type="button" data-kn-mode="light">{{index .Nav.Labels "light"}}</button><button type="button" data-kn-mode="dark">{{index .Nav.Labels "dark"}}</button></div></details>{{template "kn-actions" .}}</div></div></header>
 <!-- /kc:header -->
 <main id="main">
-  {{if or (eq .Pagina "entrar.html" "registro.html" "recuperar.html" "reenviar.html" "factor.html" "correo.html" "registro-password.html" "restablecer.html") (and (eq .Pagina "home.html") (not .User))}}
-  <div class="shell gateway">
-    <div class="story">
-      <div class="scene" aria-hidden="true">
-        <div class="sculpture">
-          <img src="/static/studio/k-back-v1.webp?v={{.AssetVersion}}" alt="">
-          <img src="/static/studio/k-middle-v1.webp?v={{.AssetVersion}}" alt="">
-          <img src="/static/studio/k-front-v1.webp?v={{.AssetVersion}}" alt="">
-        </div>
-      </div>
-      <div class="story-copy">
-        <p class="overline">{{template "badge" "user"}} KaiCorp Account</p>
-        <p class="brand-slogan">{{.T.Top}}<br><span>{{.T.Bottom}}</span></p>
-        <p>{{.T.Pitch}}</p>
-      </div>
-    </div>
-    <div class="entry">
-      <div class="paper">
-        <div class="entry-label">{{template "badge" "user"}}{{if .Preview}}<span class="demo">{{.T.Demo}}</span>{{end}}</div>
-        {{template "content" .}}
-      </div>
-    </div>
-  </div>
+  {{if or (eq .Pagina "entrar.html" "registro.html" "recuperar.html" "reenviar.html" "factor.html" "correo.html" "registro-password.html" "restablecer.html" "enlace.html" "confirmar-correo.html") (and (eq .Pagina "home.html") (not .User))}}
+<div class="shell portal"><div class="welcome"><div class="constellation" aria-hidden="true"><div class="orbit"><i></i><i></i><i></i></div><div class="sculpture"><img src="/static/studio/k-back-v1.webp?v={{.AssetVersion}}" alt="" loading="lazy" decoding="sync"/><img src="/static/studio/k-middle-v1.webp?v={{.AssetVersion}}" alt="" loading="lazy" decoding="sync"/><img src="/static/studio/k-front-v1.webp?v={{.AssetVersion}}" alt="" loading="lazy" decoding="sync"/></div><div class="satellites"><span>{{template "badge" "docdrop"}}</span><span>{{template "badge" "secretdrop"}}</span><span>{{template "badge" "tabup"}}</span><span>{{template "badge" "trippanel"}}</span><span>{{template "badge" "qr-forge"}}</span><span>{{template "badge" "linkup"}}</span></div></div><div class="tagline"><p>{{$.T.Top}}<br/><em>{{$.T.Bottom}}</em></p>
+<p>{{$.T.Pitch}}</p>
+</div></div><section class="paper"><div class="entry-label"><div class="kicker">{{template "ic" "keyhole"}} KaiCorp Account</div>{{if .Preview}}<span class="demo">{{$.T.Demo}}</span>{{end}}</div>{{template "content" .}}</section>
+</div>
   {{else}}{{template "content" .}}{{end}}
 </main>
 <footer class="shell foot">

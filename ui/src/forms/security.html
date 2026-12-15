@@ -1,0 +1,81 @@
+<div class="head">
+  <div><p class="k">{{$.T.Factor}}</p><h2>{{$.T.MFAHeading}}</h2><p>{{$.T.MFAInfo}}</p></div>
+  {{if and (not .Enrolando) (not .Passkey) .MFA .MFA.Autorizada (eq .MFA.Proposito "enroll")}}<div class="stack-sm">
+    <form method="post" action="/cuenta/passkey/alta"><input type="hidden" name="_csrf" value="{{.CSRF}}"><button class="btn btn-primary btn-sm" type="submit">{{$.T.AddKey}}</button></form>
+    <form method="post" action="/cuenta/factor/alta"><input type="hidden" name="_csrf" value="{{.CSRF}}"><button class="btn btn-ghost btn-sm" type="submit">{{$.T.AddApp}}</button></form>
+  </div>{{end}}
+</div>
+{{if and .MFA (or .MFA.TOTP .MFA.Passkeys)}}
+  <div class="content"><div class="notice"><div><strong>{{$.T.ConfirmMFA}}</strong> {{$.T.Existing}}</div></div></div>
+  {{range .MFA.Passkeys}}
+  <form method="post" action="/cuenta/mfa/confirmar" class="passkey content" data-passkey="request" data-options="{{.Options}}">
+    <input type="hidden" name="_csrf" value="{{$.CSRF}}"><input type="hidden" name="factor_id" value="{{.FactorID}}"><input type="hidden" name="challenge_id" value="{{.ChallengeID}}"><input type="hidden" name="credential" value="">
+    <div class="form-actions inline"><button class="btn btn-primary btn-sm" type="button" data-passkey-go>{{$.T.Use}} {{if .Nombre}}“{{.Nombre}}”{{else}}{{$.T.Passkey}}{{end}}</button><span class="fine status" data-passkey-status hidden></span></div>
+  </form>
+  {{end}}
+  {{with .MFA.TOTP}}
+  <form method="post" action="/cuenta/mfa/confirmar" class="content">
+    <input type="hidden" name="_csrf" value="{{$.CSRF}}"><input type="hidden" name="factor_id" value="{{.FactorID}}"><input type="hidden" name="challenge_id" value="{{.ChallengeID}}">
+    <div class="form-actions inline"><input class="input code sm" name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required placeholder="······" aria-label="{{$.T.Code}}"><button class="btn btn-primary btn-sm" type="submit">{{$.T.Confirm}}</button></div>
+  </form>
+  {{end}}
+  {{if .MFA.Passkeys}}<script src="/static/js/passkey.js?v={{.AssetVersion}}" defer></script>{{end}}
+{{else if and (not .Enrolando) (not .Passkey) (not (and .MFA .MFA.Autorizada))}}
+  {{if and .MFA .MFA.EsperandoBuzon}}
+  <div class="content"><div class="notice"><div>{{$.T.MailRecovery}}</div></div></div>
+  {{else}}
+  <form class="content" method="post" action="/cuenta/mfa/autorizar">
+    <input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="purpose" value="enroll">
+    <div class="field"><label for="authorize">{{$.T.CurrentPassword}}</label><input id="authorize" class="input" name="current_password" type="password" autocomplete="current-password" required></div>
+    <div class="form-actions"><button class="btn btn-ghost btn-sm" type="submit">{{$.T.AuthorizeAdd}}</button></div>
+  </form>
+  {{end}}
+{{end}}
+{{if .Factores}}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>{{$.T.Name}}</th><th>{{$.T.Type}}</th><th>{{$.T.State}}</th><th></th></tr></thead>
+    <tbody>
+    {{range .Factores}}<tr>
+      <td data-label="{{$.T.Name}}">{{if .FriendlyName}}{{.FriendlyName}}{{else if eq .FactorType "webauthn"}}{{$.T.Passkey}}{{else}}{{$.T.Authenticator}}{{end}}</td>
+      <td data-label="{{$.T.Type}}" class="muted">{{if eq .FactorType "webauthn"}}{{$.T.Passkey}}{{else if eq .FactorType "totp"}}{{$.T.Authenticator}}{{else}}{{.FactorType}}{{end}}</td>
+      <td data-label="{{$.T.State}}">{{if eq .Status "verified"}}<span class="pill live">{{$.T.Active}}</span>{{else}}<span class="pill soon">{{$.T.Inactive}}</span>{{end}}</td>
+      <td class="actions">
+        {{if and $.MFA $.MFA.Autorizada (eq $.MFA.Proposito "delete") (eq $.MFA.FactorObjetivo .ID)}}
+        <form method="post" action="/cuenta/factor/borrar"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><input type="hidden" name="factor_id" value="{{.ID}}"><button class="btn btn-ghost btn-sm" type="submit">{{$.T.Remove}}</button></form>
+        {{else if and $.MFA $.MFA.EsperandoBuzon (eq $.MFA.FactorObjetivo .ID)}}
+        <span class="fine">{{$.T.Inbox}}</span>
+        {{else}}
+        <form method="post" action="/cuenta/mfa/autorizar"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><input type="hidden" name="purpose" value="delete"><input type="hidden" name="factor_id" value="{{.ID}}"><input class="input" name="current_password" type="password" autocomplete="current-password" required placeholder="{{$.T.CurrentPassword}}" aria-label="{{$.T.CurrentPassword}}"><button class="btn btn-ghost btn-sm" type="submit">{{$.T.AuthorizeRemove}}</button></form>
+        {{end}}
+      </td>
+    </tr>{{end}}
+    </tbody>
+  </table></div>
+{{else if and (not .Enrolando) (not .Passkey)}}
+  <div class="content"><div class="empty">{{$.T.NoFactor}}</div></div>
+{{end}}
+{{if .Passkey}}
+  <div class="passkey-box">
+    <p class="lede mt0">{{$.T.KeyHelp}}</p>
+    <form method="post" action="/cuenta/passkey/verificar" class="passkey" data-passkey="create" data-options="{{.Passkey.Options}}">
+      <input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="factor_id" value="{{.Passkey.FactorID}}"><input type="hidden" name="challenge_id" value="{{.Passkey.ChallengeID}}"><input type="hidden" name="credential" value="">
+      <div class="form-actions inline"><button class="btn btn-primary btn-sm" type="button" data-passkey-go>{{$.T.CreateKey}}</button><span class="fine status" data-passkey-status hidden></span></div>
+    </form>
+    <form method="post" action="/cuenta/factor/borrar"><input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="factor_id" value="{{.Passkey.FactorID}}"><button class="btn btn-ghost btn-sm" type="submit">{{$.T.Cancel}}</button></form>
+  </div>
+  <script src="/static/js/passkey.js?v={{.AssetVersion}}" defer></script>
+{{end}}
+{{if .Enrolando}}
+  <div class="qr-box">
+    <img class="qr" src="{{.EnrolandoQR}}" alt="{{$.T.QR}}">
+    <div>
+      <p class="lede mt0">{{$.T.Scan}}</p>
+      <p class="secret">{{.Enrolando.TOTP.Secret}}</p>
+      <form method="post" action="/cuenta/factor/verificar">
+        <input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="factor_id" value="{{.Enrolando.ID}}"><input type="hidden" name="challenge_id" value="{{.EnrolandoChallenge}}">
+        <div class="form-actions inline"><input class="input code sm" id="code" name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required placeholder="······" aria-label="{{$.T.Code}}"><button class="btn btn-primary btn-sm" type="submit">{{$.T.Activate}}</button></div>
+      </form>
+      <form method="post" action="/cuenta/factor/borrar"><input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="factor_id" value="{{.Enrolando.ID}}"><button class="btn btn-ghost btn-sm" type="submit">{{$.T.Cancel}}</button></form>
+    </div>
+  </div>
+{{end}}

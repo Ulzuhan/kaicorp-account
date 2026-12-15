@@ -78,6 +78,7 @@ func (t Textos) Inicial(nombre string) string {
 }
 
 var pantallas = map[string]string{
+	"consent.html": "ContinueTo", "sin-acceso.html": "Access",
 	"home.html": "MyTools", "cuenta.html": "Security", "entrar.html": "Login", "registro.html": "Signup",
 	"recuperar.html": "Recover", "reenviar.html": "Resend", "factor.html": "Factor", "salir.html": "Logout",
 	"registro-password.html": "Setup", "restablecer.html": "Recover",
@@ -95,6 +96,10 @@ func Localizar(w http.ResponseWriter, r *http.Request, pagina string, datos map[
 		lang = c.Value
 	}
 	titulo, traducida := pantallas[pagina]
+	if pagina == "cuenta.html" {
+		datos["Section"] = seccionCuenta(r.URL.Query().Get("tab"), datos)
+		titulo = "Account"
+	}
 	if (traducida || pagina == "correo.html") && r.Method == http.MethodGet {
 		if solicitado := r.URL.Query().Get("lang"); catalogos[solicitado] != nil {
 			lang = solicitado
@@ -108,12 +113,31 @@ func Localizar(w http.ResponseWriter, r *http.Request, pagina string, datos map[
 					q.Set("next", vuelta)
 				}
 			}
+			if pagina == "cuenta.html" {
+				q.Set("tab", datos["Section"].(string))
+			}
+			if pagina == "consent.html" || pagina == "sin-acceso.html" {
+				// El idioma se cambia en el mismo consentimiento, sin copiar otros parámetros.
+				if id := r.URL.Query().Get("authorization_id"); id != "" {
+					q.Set("authorization_id", id)
+				}
+			}
 			op.Ruta = "?" + q.Encode()
 			opciones = append(opciones, op)
 		}
 		datos["Idiomas"] = opciones
 	}
 	t := catalogos[lang]
+	if pagina == "consent.html" {
+		if scopes, ok := datos["Scopes"].([]string); ok {
+			claves := map[string]string{"Your account identifier": "ShareID", "Your email address": "ShareEmail", "Your name": "ShareName", "Your phone number": "SharePhone"}
+			for i, valor := range scopes {
+				if clave, ok := claves[valor]; ok {
+					scopes[i] = t[clave]
+				}
+			}
+		}
+	}
 	datos["Lang"], datos["T"], datos["Pagina"] = lang, t, pagina
 	w.Header().Set("Content-Language", lang)
 	if pagina == "home.html" && datos["Title"] == "" {
@@ -130,8 +154,20 @@ func Localizar(w http.ResponseWriter, r *http.Request, pagina string, datos map[
 		datos["Title"] = t["OneMore"]
 		datos["Mensaje"] = t["OneMoreInfo"]
 	}
+	// El enlace de correo contiene una prueba en el fragmento. Se respeta el
+	// idioma de la sesión sin ofrecer enlaces que descartarían esa prueba.
+	switch pagina {
+	case "enlace.html":
+		datos["Title"] = t["LinkLabel"]
+	case "confirmar-correo.html":
+		datos["Title"] = t["ChangeLabel"]
+	}
 	if lang != "en" {
-		for _, campo := range []string{"Error", "Flash"} {
+		campos := []string{"Error", "Flash"}
+		if pagina == "error.html" {
+			campos = append(campos, "Title", "Mensaje")
+		}
+		for _, campo := range campos {
 			if msg, ok := datos[campo].(string); ok {
 				datos[campo] = traducirMensaje(t, msg)
 			}
@@ -144,6 +180,39 @@ func Localizar(w http.ResponseWriter, r *http.Request, pagina string, datos map[
 	datos["Web"] = "https://kaicorplabs.com" + prefijo
 	opciones, _ := datos["Idiomas"].([]Opcion)
 	datos["Nav"] = NuevaNavegacion(lang, opciones)
+}
+
+// Los controladores de la cuenta redirigen a /cuenta tras el POST. Mantener
+// la ficha del aviso sin alterar el destino ni los permisos del formulario.
+func seccionCuenta(tab string, datos map[string]any) string {
+	switch tab {
+	case "security", "profile", "sessions", "connected", "password-change":
+		return tab
+	}
+	if datos["MFA"] != nil || datos["Passkey"] != nil || datos["Enrolando"] != nil {
+		return "security"
+	}
+	if aviso, ok := datos["Flash"].(string); ok && aviso != "" {
+		for clave, texto := range catalogos["en"] {
+			if aviso != texto {
+				continue
+			}
+			switch clave {
+			case "MsgRevoked":
+				return "connected"
+			case "MsgSignedOut", "MsgCloseError":
+				return "sessions"
+			case "MsgPassword", "MsgMatch", "MsgEnterPassword", "MsgWrongPassword", "MsgWeak":
+				return "password-change"
+			case "MsgFactorOn", "MsgNewKey", "MsgCancelled", "MsgRemoved":
+				return "security"
+			}
+			if strings.HasPrefix(clave, "MsgMFA") {
+				return "security"
+			}
+		}
+	}
+	return "profile"
 }
 
 func traducirMensaje(t Textos, msg string) string {

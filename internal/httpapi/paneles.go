@@ -281,6 +281,7 @@ func (s *Server) cuenta(w http.ResponseWriter, r *http.Request) {
 	datos := map[string]any{}
 	if u, err := s.gt.Me(r.Context(), a.Token()); err == nil {
 		datos["Factores"] = u.Factors
+		datos["VerifiedFactor"] = u.HasVerifiedFactor()
 		if n := u.Name(); n != "" {
 			a.Nombre = n
 		}
