@@ -69,6 +69,7 @@
         <li><a href="{{index .Nav.Links "linkup"}}" class="kc-switcher-link"><span class="kn-badge" data-product="linkup" aria-hidden="true"><svg aria-hidden="true" focusable="false" width="18" height="18" class="kn-icon"><use href="/static/studio/icons-v1.svg#linkup"></use></svg></span><span class="kn-label"><span>LinkUp</span><span class="kc-switcher-desc">{{index .Nav.Labels "linkup.desc"}}</span></span></a></li>
         <li><a href="{{index .Nav.Links "qr-forge"}}" class="kc-switcher-link"><span class="kn-badge" data-product="qr-forge" aria-hidden="true"><svg aria-hidden="true" focusable="false" width="18" height="18" class="kn-icon"><use href="/static/studio/icons-v1.svg#qr-forge"></use></svg></span><span class="kn-label"><span>QR-Forge</span><span class="kc-switcher-desc">{{index .Nav.Labels "qr-forge.desc"}}</span></span></a></li>
         <li><a href="{{index .Nav.Links "pixelforge"}}" class="kc-switcher-link"><span class="kn-badge" data-product="pixelforge" aria-hidden="true"><svg aria-hidden="true" focusable="false" width="18" height="18" class="kn-icon"><use href="/static/studio/icons-v1.svg#pixelforge"></use></svg></span><span class="kn-label"><span>Pixelforge</span><span class="kc-switcher-desc">{{index .Nav.Labels "pixelforge.desc"}}</span></span></a></li>
+        <li><a href="{{index .Nav.Links "statusdrop"}}" class="kc-switcher-link"><span class="kn-badge" data-product="statusdrop" aria-hidden="true"><svg aria-hidden="true" focusable="false" width="18" height="18" class="kn-icon"><use href="/static/studio/icons-v1.svg#statusdrop"></use></svg></span><span class="kn-label"><span>StatusDrop</span><span class="kc-switcher-desc">{{index .Nav.Labels "statusdrop.desc"}}</span></span></a></li>
       </ul>
     <div class="kn-foot"><a href="{{.Web}}/"><svg aria-hidden="true" focusable="false" width="18" height="18" class="kn-icon"><use href="/static/studio/icons-v1.svg#server"></use></svg>KaiCorp Labs</a><a href="{{if .User}}/{{else}}/entrar?lang={{.Lang}}{{end}}" aria-current="page"><svg aria-hidden="true" focusable="false" width="18" height="18" class="kn-icon"><use href="/static/studio/icons-v1.svg#user"></use></svg>{{index .Nav.Labels "myAccount"}}</a><a href="{{.Nav.Status}}"><svg aria-hidden="true" focusable="false" width="18" height="18" class="kn-icon"><use href="/static/studio/icons-v1.svg#statusdrop"></use></svg>{{index .Nav.Labels "statusShort"}}</a></div></nav></details><a href="{{if .User}}/{{else}}{{.Web}}/account/{{end}}" class="kn-brand" aria-label="KaiCorp Account"><span class="kn-badge" data-product="account" aria-hidden="true"><svg aria-hidden="true" focusable="false" width="18" height="18" class="kn-icon"><use href="/static/studio/icons-v1.svg#user"></use></svg></span><span><span class="kn-prefix">KaiCorp </span>Account</span></a>
     <div class="kn-mid">{{template "kn-sections" .}}
@@ -93,7 +94,7 @@
   <details><summary>{{.T.Services}} {{template "ic" "next"}}</summary>
     <div class="choices">
     {{range .HerramientasNav}}
-      <a class="link" href="{{.URL}}"{{if .Descripcion}} title="{{.Descripcion}}"{{end}}>{{.Titulo}}</a>
+      <a class="link" href="{{if eq .Nombre "statusdrop"}}{{index $.Nav.Links "statusdrop"}}{{else}}{{.URL}}{{end}}"{{if .Descripcion}} title="{{.Descripcion}}"{{end}}>{{.Titulo}}</a>
     {{end}}
     </div>
   </details>

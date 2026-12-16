@@ -427,7 +427,7 @@ func (s *Server) render(w http.ResponseWriter, r *http.Request, pagina, titulo s
 				destino = g.SSOURL()
 			}
 			if web.SlugPublico(g.Nombre) == "statusdrop" {
-				nav.Status = g.URL
+				nav.StatusDrop(g.URL)
 				datos["Nav"] = nav
 			} else {
 				nav.Links[web.SlugPublico(g.Nombre)] = destino

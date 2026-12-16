@@ -1,5 +1,10 @@
 # Cambios
 
+## 0.13.2 — 2026-12-16
+
+- Abrir el panel de StatusDrop desde el selector. Mantener el estado del
+  sistema en el tablero público con o sin sesión en los cuatro idiomas.
+
 ## 0.13.1 — 2026-12-15
 
 - Mantener el idioma y el tema al llegar desde las herramientas alojadas y al

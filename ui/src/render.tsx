@@ -217,7 +217,7 @@ function Tools() {
                   </div>
                 }
               >
-                <a className="product tile" data-app={g("$.T.App .Titulo")} href={g(".SSOURL")}>
+                <a className="product tile" data-app={g("$.T.App .Titulo")} href={raw('{{if eq .Nombre "statusdrop"}}{{index $.Nav.Links "statusdrop"}}{{else}}{{.SSOURL}}{{end}}')}>
                   <div className="card-top">
                     {icon}
                     {ic("arrow")}
