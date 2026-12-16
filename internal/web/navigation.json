@@ -13,7 +13,7 @@
       "applications": "Apps",
       "close": "Close",
       "myAccount": "My account",
-      "statusShort": "Status",
+      "statusShort": "System status",
       "appearance": "Appearance",
       "system": "System",
       "light": "Light",
@@ -31,7 +31,8 @@
       "secretdrop.desc": "One-time secrets",
       "linkup.desc": "Short links",
       "qr-forge.desc": "Dynamic QR codes",
-      "pixelforge.desc": "Image tools"
+      "pixelforge.desc": "Image tools",
+      "statusdrop.desc": "Uptime monitoring"
     },
     "es": {
       "apps": "Cambiar de aplicación",
@@ -40,7 +41,7 @@
       "applications": "Aplicaciones",
       "close": "Cerrar",
       "myAccount": "Mi cuenta",
-      "statusShort": "Estado",
+      "statusShort": "Estado del sistema",
       "appearance": "Apariencia",
       "system": "Sistema",
       "light": "Claro",
@@ -58,7 +59,8 @@
       "secretdrop.desc": "Secretos de un solo uso",
       "linkup.desc": "Enlaces cortos",
       "qr-forge.desc": "Códigos QR dinámicos",
-      "pixelforge.desc": "Edición de imágenes"
+      "pixelforge.desc": "Edición de imágenes",
+      "statusdrop.desc": "Monitorización"
     },
     "fr": {
       "apps": "Changer d’application",
@@ -67,7 +69,7 @@
       "applications": "Applications",
       "close": "Fermer",
       "myAccount": "Mon compte",
-      "statusShort": "État",
+      "statusShort": "État du système",
       "appearance": "Apparence",
       "system": "Système",
       "light": "Clair",
@@ -85,7 +87,8 @@
       "secretdrop.desc": "Secrets à usage unique",
       "linkup.desc": "Liens courts",
       "qr-forge.desc": "QR codes dynamiques",
-      "pixelforge.desc": "Outils d’image"
+      "pixelforge.desc": "Outils d’image",
+      "statusdrop.desc": "Surveillance"
     },
     "de": {
       "apps": "App wechseln",
@@ -94,7 +97,7 @@
       "applications": "Anwendungen",
       "close": "Schließen",
       "myAccount": "Mein Konto",
-      "statusShort": "Status",
+      "statusShort": "Systemstatus",
       "appearance": "Darstellung",
       "system": "System",
       "light": "Hell",
@@ -112,7 +115,8 @@
       "secretdrop.desc": "Einmalnachrichten",
       "linkup.desc": "Kurzlinks",
       "qr-forge.desc": "Dynamische QR-Codes",
-      "pixelforge.desc": "Bildbearbeitung"
+      "pixelforge.desc": "Bildbearbeitung",
+      "statusdrop.desc": "Verfügbarkeit"
     }
   },
   "services": [
@@ -176,9 +180,10 @@
       "slug": "statusdrop",
       "name": "StatusDrop",
       "url": "https://status.kaicorplabs.com",
+      "app_path": "/app",
       "project_path": "/projects/statusdrop/",
       "account_id": "statusdrop",
-      "in_switcher": false
+      "in_switcher": true
     }
   ]
 }

@@ -45,11 +45,11 @@ func TestNavegacionDinamicaDesdeStoreYOrigenDeCasa(t *testing.T) {
 	rec := httptest.NewRecorder()
 	s.render(rec, req, "home.html", "", nil, http.StatusOK)
 	body := rec.Body.String()
-	if !strings.Contains(body, "https://status.example.com") || !strings.Contains(body, "Simple status pages") {
+	if !strings.Contains(body, `https://status.example.com/app?lang=`) || !strings.Contains(body, `https://status.example.com/?lang=`) || strings.Contains(body, "status.example.com/?sso=") || !strings.Contains(body, "Simple status pages") {
 		t.Fatalf("el App Switcher/footer dinámico no renderizó StatusDrop desde el store: %s", body)
 	}
-	if strings.Contains(strings.ToLower(body), "private-tool") || strings.Count(body, `class="kc-switcher-link"`) != 7 {
-		t.Fatal("la navegación debe incluir solo las siete herramientas publicadas y Estado aparte")
+	if strings.Contains(strings.ToLower(body), "private-tool") || strings.Count(body, `class="kc-switcher-link"`) != 8 {
+		t.Fatal("la navegación debe incluir solo las ocho herramientas publicadas y Estado aparte")
 	}
 	if strings.Contains(body, "https://admin.example.com") {
 		t.Fatal("un grupo de tipo rol no debe aparecer en el App Switcher ni el footer")

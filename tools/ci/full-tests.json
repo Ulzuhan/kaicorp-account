@@ -512,21 +512,21 @@
       "package": "./internal/httpapi",
       "name": "TestCabecerasHSTSYCookieFlash",
       "file": "internal/httpapi/hardening_test.go",
-      "sha256": "cbf0461d03fe99cdb1d6f173f46d2739a3f9b57f395fbffa0727b8b617de07e2",
+      "sha256": "e7eb2c4c5ff914b970cefc2da342de541b3da5f802863d5108ca31c0a27b7201",
       "review_group": "bloque-e-hardening"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestHealthIncluyeSMTPConfiguredYBloquearMFA",
       "file": "internal/httpapi/hardening_test.go",
-      "sha256": "cbf0461d03fe99cdb1d6f173f46d2739a3f9b57f395fbffa0727b8b617de07e2",
+      "sha256": "e7eb2c4c5ff914b970cefc2da342de541b3da5f802863d5108ca31c0a27b7201",
       "review_group": "bloque-e-hardening"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestNavegacionDinamicaDesdeStoreYOrigenDeCasa",
       "file": "internal/httpapi/hardening_test.go",
-      "sha256": "cbf0461d03fe99cdb1d6f173f46d2739a3f9b57f395fbffa0727b8b617de07e2",
+      "sha256": "e7eb2c4c5ff914b970cefc2da342de541b3da5f802863d5108ca31c0a27b7201",
       "review_group": "bloque-e-hardening"
     },
     {

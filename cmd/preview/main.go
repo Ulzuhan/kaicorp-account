@@ -109,7 +109,7 @@ func preview(standalone bool) http.Handler {
 			nav := datos["Nav"].(web.Navegacion)
 			lang := datos["Lang"].(string)
 			doc := "http://127.0.0.1:4175/?lang=" + lang
-			nav.Status = sitio + "/projects/statusdrop/"
+			nav.StatusDrop("http://127.0.0.1:4371")
 			for _, item := range web.Catalogo() {
 				if !item.Switcher {
 					continue
@@ -121,6 +121,9 @@ func preview(standalone bool) http.Handler {
 				}
 				if standalone {
 					enlace = "/oauth/consent?from=" + id
+				}
+				if id == "statusdrop" {
+					enlace = nav.Links[id]
 				}
 				nav.Links[id] = enlace
 				miembro := id != "pixelforge"

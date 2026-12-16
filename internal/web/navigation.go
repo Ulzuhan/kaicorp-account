@@ -47,6 +47,14 @@ func NuevaNavegacion(lang string, opciones []Opcion) Navegacion {
 	for _, s := range catalogo.Services {
 		n.Links[s.Slug] = s.URL
 	}
-	n.Status = n.Links["statusdrop"]
+	n.StatusDrop(n.Links["statusdrop"])
 	return n
+}
+
+// StatusDrop mantiene la disponibilidad pública separada del panel con sesión.
+func (n *Navegacion) StatusDrop(origin string) {
+	base := strings.TrimRight(origin, "/")
+	pref := "?lang=" + strings.ToLower(n.Code)
+	n.Status = base + "/" + pref
+	n.Links["statusdrop"] = base + "/app" + pref
 }
