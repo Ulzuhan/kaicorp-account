@@ -63,6 +63,7 @@ html[data-theme=light] .kn .kn-theme summary .kn-icon:last-child {display:block}
 .kn [data-product=secretdrop] {color:light-dark(#6741b4,#bb9aff)}
 .kn [data-product=linkup] {color:light-dark(#006479,#50e5ed)}
 .kn [data-product=qr-forge] {color:light-dark(#a2320c,#ff8964)}
+.kn [data-product=oneleft] {color:light-dark(#974207,#ffac68)}
 .kn [data-product=statusdrop] {color:light-dark(#087556,#54dfbe)}
 .kn [data-product=pixelforge] {color:light-dark(#863397,#ee9dff)}
 .kn .kn-foot {display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding:6px 0 0;color:var(--kn-sub)}

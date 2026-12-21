@@ -45,10 +45,18 @@ func NuevaNavegacion(lang string, opciones []Opcion) Navegacion {
 		n.Locales[op.Codigo] = op.Ruta
 	}
 	for _, s := range catalogo.Services {
-		n.Links[s.Slug] = s.URL
+		n.Destino(s.Slug, s.URL)
 	}
 	n.StatusDrop(n.Links["statusdrop"])
 	return n
+}
+
+// Destino conserva el idioma de OneLeft, también si el grupo tiene URL propia.
+func (n *Navegacion) Destino(slug, destino string) {
+	if slug == "oneleft" {
+		destino = strings.TrimRight(destino, "/") + "/?lang=" + strings.ToLower(n.Code)
+	}
+	n.Links[slug] = destino
 }
 
 // StatusDrop mantiene la disponibilidad pública separada del panel con sesión.

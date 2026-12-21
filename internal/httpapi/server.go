@@ -423,14 +423,14 @@ func (s *Server) render(w http.ResponseWriter, r *http.Request, pagina, titulo s
 	if grupos, ok := datos["HerramientasNav"].([]store.Grupo); ok {
 		for _, g := range grupos {
 			destino := g.URL
-			if a != nil {
+			if a != nil && web.SlugPublico(g.Nombre) != "oneleft" {
 				destino = g.SSOURL()
 			}
 			if web.SlugPublico(g.Nombre) == "statusdrop" {
 				nav.StatusDrop(g.URL)
 				datos["Nav"] = nav
 			} else {
-				nav.Links[web.SlugPublico(g.Nombre)] = destino
+				nav.Destino(web.SlugPublico(g.Nombre), destino)
 			}
 		}
 	}
