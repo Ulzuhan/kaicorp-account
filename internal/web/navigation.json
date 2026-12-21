@@ -32,7 +32,8 @@
       "linkup.desc": "Short links",
       "qr-forge.desc": "Dynamic QR codes",
       "pixelforge.desc": "Image tools",
-      "statusdrop.desc": "Uptime monitoring"
+      "statusdrop.desc": "Uptime monitoring",
+      "oneleft.desc": "Game library"
     },
     "es": {
       "apps": "Cambiar de aplicación",
@@ -60,7 +61,8 @@
       "linkup.desc": "Enlaces cortos",
       "qr-forge.desc": "Códigos QR dinámicos",
       "pixelforge.desc": "Edición de imágenes",
-      "statusdrop.desc": "Monitorización"
+      "statusdrop.desc": "Monitorización",
+      "oneleft.desc": "Biblioteca de videojuegos"
     },
     "fr": {
       "apps": "Changer d’application",
@@ -88,7 +90,8 @@
       "linkup.desc": "Liens courts",
       "qr-forge.desc": "QR codes dynamiques",
       "pixelforge.desc": "Outils d’image",
-      "statusdrop.desc": "Surveillance"
+      "statusdrop.desc": "Surveillance",
+      "oneleft.desc": "Bibliothèque de jeux"
     },
     "de": {
       "apps": "App wechseln",
@@ -116,7 +119,8 @@
       "linkup.desc": "Kurzlinks",
       "qr-forge.desc": "Dynamische QR-Codes",
       "pixelforge.desc": "Bildbearbeitung",
-      "statusdrop.desc": "Verfügbarkeit"
+      "statusdrop.desc": "Verfügbarkeit",
+      "oneleft.desc": "Spielesammlung"
     }
   },
   "services": [
@@ -183,6 +187,15 @@
       "app_path": "/app",
       "project_path": "/projects/statusdrop/",
       "account_id": "statusdrop",
+      "in_switcher": true
+    },
+    {
+      "slug": "oneleft",
+      "name": "OneLeft",
+      "url": "https://oneleft.kaicorplabs.com",
+      "app_path": "/",
+      "project_path": "/projects/oneleft/",
+      "account_id": "oneleft",
       "in_switcher": true
     }
   ]

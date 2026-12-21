@@ -35,6 +35,7 @@ func TestNavegacionDinamicaDesdeStoreYOrigenDeCasa(t *testing.T) {
 	}
 	s.stSesion = fakeSesionStore{
 		grupos: []store.Grupo{
+			{Nombre: "oneleft", Titulo: "OneLeft", URL: "https://oneleft.example.com/", Tipo: store.TipoGrupoHerramienta},
 			{Nombre: "private-tool", Titulo: "Private Tool", URL: "https://private-tool.example.com", Tipo: store.TipoGrupoHerramienta},
 			{Nombre: "statusdrop", Titulo: "StatusDrop", Descripcion: "Simple status pages", URL: "https://status.example.com", Tipo: store.TipoGrupoHerramienta, Orden: 1},
 			{Nombre: "account-admin", Titulo: "Admin", URL: "https://admin.example.com", Tipo: store.TipoGrupoRol, Orden: 2},
@@ -48,8 +49,11 @@ func TestNavegacionDinamicaDesdeStoreYOrigenDeCasa(t *testing.T) {
 	if !strings.Contains(body, `https://status.example.com/app?lang=`) || !strings.Contains(body, `https://status.example.com/?lang=`) || strings.Contains(body, "status.example.com/?sso=") || !strings.Contains(body, "Simple status pages") {
 		t.Fatalf("el App Switcher/footer dinámico no renderizó StatusDrop desde el store: %s", body)
 	}
-	if strings.Contains(strings.ToLower(body), "private-tool") || strings.Count(body, `class="kc-switcher-link"`) != 8 {
-		t.Fatal("la navegación debe incluir solo las ocho herramientas publicadas y Estado aparte")
+	if !strings.Contains(body, `href="https://oneleft.example.com/?lang=en" class="kc-switcher-link"`) {
+		t.Fatal("falta el enlace localizado de OneLeft")
+	}
+	if strings.Contains(strings.ToLower(body), "private-tool") || strings.Count(body, `class="kc-switcher-link"`) != 9 {
+		t.Fatal("la navegación debe incluir solo las nueve herramientas publicadas y Estado aparte")
 	}
 	if strings.Contains(body, "https://admin.example.com") {
 		t.Fatal("un grupo de tipo rol no debe aparecer en el App Switcher ni el footer")

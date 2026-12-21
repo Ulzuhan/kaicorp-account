@@ -35,7 +35,7 @@
     }
     // Only non-sensitive UI enums may cross the hosted suite. Session cookies,
     // OAuth URLs, signed links and self-hosted installations are independent.
-    const suiteHosts = ["kaicorplabs.com", ...["account", "docdrop", "secret", "link", "qr", "pixel", "tabup", "trippanel"]
+    const suiteHosts = ["kaicorplabs.com", ...["account", "docdrop", "secret", "link", "qr", "pixel", "tabup", "trippanel", "oneleft"]
             .map(name => name + ".kaicorplabs.com")];
     const hosted = url.protocol === "https:" && suiteHosts.includes(url.hostname);
     const review = url.hostname === "127.0.0.1" && /^436[0-8]$/.test(url.port);
