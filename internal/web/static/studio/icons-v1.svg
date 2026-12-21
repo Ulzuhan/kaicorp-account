@@ -43,4 +43,7 @@
   </g>
   <path fill="currentColor" d="M29.5 2 32 8 38 10.5 32 13 29.5 19 27 13 21 10.5 27 8Z"/>
   </symbol>
+  <symbol id="games" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.8">
+    <path d="M7 5h10q3 0 4 5l1 6q.4 5-4 2l-3-3H9l-3 3q-4.4 3-4-2l1-6q1-5 4-5Z"/><path d="M6 10h4M8 8v4M15.5 11h.1M18 9h.1"/>
+  </symbol>
 </svg>

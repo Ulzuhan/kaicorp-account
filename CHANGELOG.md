@@ -1,5 +1,9 @@
 # Cambios
 
+## 0.13.4 — 2026-12-21
+
+- Añade Games al selector de aplicaciones en los cuatro idiomas.
+
 ## 0.13.3 — 2026-12-21
 
 - Añade OneLeft al selector de aplicaciones en los cuatro idiomas.
