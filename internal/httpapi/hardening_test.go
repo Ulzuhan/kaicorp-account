@@ -52,7 +52,7 @@ func TestNavegacionDinamicaDesdeStoreYOrigenDeCasa(t *testing.T) {
 	if !strings.Contains(body, `href="https://oneleft.example.com/?lang=en" class="kc-switcher-link"`) {
 		t.Fatal("falta el enlace localizado de OneLeft")
 	}
-	if strings.Contains(strings.ToLower(body), "private-tool") || strings.Count(body, `class="kc-switcher-link"`) != 9 {
+	if strings.Contains(strings.ToLower(body), "private-tool") || strings.Count(body, `class="kc-switcher-link"`) != 10 || !strings.Contains(body, `href="https://games.kaicorplabs.com/?lang=en"`) {
 		t.Fatal("la navegación debe incluir solo las nueve herramientas publicadas y Estado aparte")
 	}
 	if strings.Contains(body, "https://admin.example.com") {

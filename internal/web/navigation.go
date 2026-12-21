@@ -53,7 +53,7 @@ func NuevaNavegacion(lang string, opciones []Opcion) Navegacion {
 
 // Destino conserva el idioma de OneLeft, también si el grupo tiene URL propia.
 func (n *Navegacion) Destino(slug, destino string) {
-	if slug == "oneleft" {
+	if slug == "oneleft" || slug == "games" {
 		destino = strings.TrimRight(destino, "/") + "/?lang=" + strings.ToLower(n.Code)
 	}
 	n.Links[slug] = destino
