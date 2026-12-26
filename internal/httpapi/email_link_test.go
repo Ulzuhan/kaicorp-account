@@ -342,7 +342,7 @@ func abrirConfirmacion(t *testing.T, s *Server, ruta string, entrada ...*http.Co
 	if w.Code != http.StatusOK {
 		t.Fatalf("abrir confirmación: %d %s", w.Code, w.Body.String())
 	}
-	if w.Header().Get("Referrer-Policy") != "no-referrer" || !strings.Contains(w.Body.String(), "/static/js/email-link.js?") ||
+	if w.Header().Get("Referrer-Policy") != "strict-origin" || !strings.Contains(w.Body.String(), "/static/js/email-link.js?") ||
 		strings.Contains(w.Body.String(), `value="`+html.EscapeString(hash)+`"`) {
 		t.Fatalf("intersticial expuso la capacidad: referrer=%q body=%s", w.Header().Get("Referrer-Policy"), w.Body.String())
 	}

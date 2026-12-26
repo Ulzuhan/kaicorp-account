@@ -1,14 +1,30 @@
 <div class="head">
-  <div><p class="k">{{$.T.Sessions}}</p><h2>{{$.T.Devices}}</h2><p>{{$.T.SessionsInfo}}</p></div>
-  <form method="post" action="/cuenta/sesiones/cerrar"><input type="hidden" name="_csrf" value="{{.CSRF}}"><button class="btn btn-ghost btn-sm" type="submit">{{$.T.CloseOthers}}</button></form>
+  <div><h2>{{.T.Devices}}</h2><p>{{.T.SessionsInfo}} <a href="/cuenta?tab=connected">{{.T.Connected}}</a>.</p></div>
 </div>
-<div class="table-wrap"><table class="table">
-  <thead><tr><th>{{$.T.Started}}</th><th>{{$.T.LastSeen}}</th><th>{{$.T.Browser}}</th></tr></thead>
-  <tbody>
-  {{range .Sesiones}}<tr>
-    <td data-label="{{$.T.Started}}" class="muted">{{.Creada.Format "2006-01-02 15:04"}}</td>
-    <td data-label="{{$.T.LastSeen}}" class="muted">{{.Ultima.Format "2006-01-02 15:04"}}</td>
-    <td data-label="{{$.T.Browser}}"><span class="mono">{{.Agente}}</span></td>
-  </tr>{{end}}
-  </tbody>
-</table></div>
+{{if .FalloSesiones}}
+<div class="notice err" role="alert">{{.T.SessionsUnavailable}} <a href="/cuenta?tab=sessions">{{.T.Retry}}</a></div>
+{{else}}
+<div class="device-list">
+  {{range .Sesiones}}
+    <article class="device">
+      {{template "ic" "monitor"}}
+      <div>
+        <h3>{{or .Agente $.T.UnknownDevice}}</h3>
+        <small>{{$.T.Started}} · {{$.T.Fecha (.Creada.Format "2006-01-02")}} · {{.Creada.Format "15:04"}} UTC</small>
+        <small>{{$.T.LastSeen}} · {{$.T.Fecha (.Ultima.Format "2006-01-02")}} · {{.Ultima.Format "15:04"}} UTC</small>
+      </div>
+      {{if .Actual}}<span class="pending verified">{{template "ic" "check"}}{{$.T.ThisSession}}</span>{{end}}
+    </article>
+  {{end}}
+</div>
+{{end}}
+<details class="decision">
+  <summary>{{template "ic" "logout"}}{{.T.CloseOthers}}</summary>
+  <div class="decision-body">
+    <p>{{.T.CloseOthersInfo}}</p>
+    <form method="post" action="/cuenta/sesiones/cerrar">
+      <input type="hidden" name="_csrf" value="{{.CSRF}}">
+      <button class="btn btn-ghost btn-sm caution" type="submit">{{.T.CloseOthers}}</button>
+    </form>
+  </div>
+</details>

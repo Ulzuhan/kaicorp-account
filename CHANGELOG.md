@@ -1,5 +1,13 @@
 # Cambios
 
+## 0.14.0 — 2026-12-26
+
+- Distingue las solicitudes nuevas, pendientes, denegadas y retiradas por herramienta. La migración 0014 conserva el historial.
+- Solicita revisión para accesos anteriores sin solicitud si falta la membresía y el mismo cliente tiene un consentimiento revocado. No altera el historial.
+- Separa la desconexión voluntaria de la retirada administrativa y evita resolver dos veces una solicitud.
+- Conserva el origen al entrar y recuperar la cuenta, aclara los permisos y las sesiones y localiza los correos de alta y recuperación en cuatro idiomas.
+- Permite volver a entrar justo después de confirmar un cambio de contraseña o segundo factor.
+
 ## 0.13.4 — 2026-12-21
 
 - Añade Games al selector de aplicaciones en los cuatro idiomas.

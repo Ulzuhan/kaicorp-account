@@ -182,11 +182,15 @@ type fakeSesionStore struct {
 }
 
 func (f fakeSesionStore) Grupos(context.Context) ([]store.Grupo, error) { return f.grupos, nil }
-func (f fakeSesionStore) MembresiasDe(context.Context, string) ([]store.Membresia, error) {
-	return f.membresias, nil
-}
-func (f fakeSesionStore) SolicitudesDe(context.Context, string) ([]store.Solicitud, error) {
-	return f.solicitudes, nil
+func (f fakeSesionStore) AccesosDe(context.Context, string) (store.Accesos, error) {
+	a := store.Accesos{PorGrupo: map[string]store.Acceso{}}
+	for _, x := range f.solicitudes {
+		a.PorGrupo[x.Grupo] = store.Acceso{Estado: x.Estado}
+	}
+	for _, m := range f.membresias {
+		a.PorGrupo[m.Grupo] = store.Acceso{Miembro: true, Estado: "activo"}
+	}
+	return a, nil
 }
 func (f fakeSesionStore) EsMiembro(_ context.Context, _ string, grupo string) (bool, error) {
 	for _, m := range f.membresias {

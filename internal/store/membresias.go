@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"time"
 
 	"github.com/Ulzuhan/kaicorp-account/internal/policy"
 	"github.com/jackc/pgx/v5"
@@ -33,18 +32,13 @@ type ejecutorSolicitud interface {
 }
 
 func crearSolicitud(ctx context.Context, q ejecutorSolicitud, userID, grupo, estado, por string) (bool, error) {
-	var resuelta *time.Time
-	var p *string
-	if estado != "pendiente" {
-		now := time.Now()
-		resuelta = &now
-		if por != "" {
-			p = &por
-		}
-	}
-	tag, err := q.Exec(ctx, `insert into account.solicitudes(user_id, grupo, estado, resuelta, por)
-		values ($1,$2,$3,$4,$5)
-		on conflict (user_id, grupo) where estado='pendiente' do nothing`, userID, grupo, estado, resuelta, p)
+	// statement_timestamp se fija después de obtener el bloqueo, no al
+	// empezar a esperar por él. Alta y resolución automática comparten hora.
+	tag, err := q.Exec(ctx, `insert into account.solicitudes(user_id, grupo, estado, creada, resuelta, por)
+		values ($1,$2,$3,statement_timestamp(),
+			case when $3 <> 'pendiente' then statement_timestamp() end,
+			case when $3 <> 'pendiente' then nullif($4,'') end)
+		on conflict (user_id, grupo) where estado='pendiente' do nothing`, userID, grupo, estado, por)
 	if err != nil {
 		return false, err
 	}
@@ -95,6 +89,17 @@ func (s *Store) SolicitarAcceso(ctx context.Context, userID, grupo, grupoAdmin s
 	}
 
 	decision := policy.Solicitar(g.Nombre, g.Solicitable, membresias, herramientas)
+	// Sólo la primera petición de una herramienta nueva puede ser automática.
+	// Mantener otra membresía no cancela una denegación, retirada o revisión.
+	if decision == policy.Automatica && !policy.PuedeEntrar(g.Nombre, membresias) {
+		var anterior bool
+		if err := tx.QueryRow(ctx, `select `+historialAcceso+` <> '' from account.grupos g where g.nombre=$2`, userID, grupo).Scan(&anterior); err != nil {
+			return nil, policy.Rechazada, err
+		}
+		if anterior {
+			decision = policy.Pendiente
+		}
+	}
 	por := ""
 	if decision == policy.Automatica {
 		if !policy.PuedeEntrar(g.Nombre, membresias) {
@@ -156,6 +161,9 @@ func (s *Store) RevocarTodo(ctx context.Context, userID string) ([]string, error
 		return nil, errors.Join(errProveedor, fmt.Errorf("cerrar sesiones locales: %w", err))
 	}
 	if err := avanzarAutoridadAdministrativa(ctx, tx, userID); err != nil {
+		return nil, errors.Join(errProveedor, err)
+	}
+	if err := registrarRetirada(ctx, tx, userID, "", true); err != nil {
 		return nil, errors.Join(errProveedor, err)
 	}
 	if _, err := tx.Exec(ctx, `delete from account.membresias where user_id=$1`, userID); err != nil {

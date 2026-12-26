@@ -142,9 +142,20 @@
    Así el buzón actual tampoco distingue `email_exists`; ese detalle sólo queda
    en el diagnóstico interno después de demostrar acceso al buzón propuesto.
    Los hashes de GoTrue y la prueba preliminar nunca viajan en paths ni queries:
-   el correo los pone en un fragmento, el intersticial usa `no-referrer`, un
-   script propio los copia al cuerpo del POST y limpia el historial. El borde
+   el correo los pone en un fragmento y un script propio los copia al cuerpo
+   del POST y limpia el historial. Los formularios válidos de confirmación y
+   recuperación usan `strict-origin` para que el navegador incluya el origen
+   sin ruta ni parámetros. Con `no-referrer`, el navegador envía `Origin: null`
+   en el POST y se rechaza la confirmación. Se mantiene `no-referrer` en las
+   redirecciones de limpieza y en los errores de enlace. El borde
    HTTP descarta cualquier enlace antiguo que aún los traiga como query.
+   Durante el registro o recuperación, una cookie sellada de una hora
+   conserva una ruta local permitida y la huella del intento. La ruta vuelve a
+   validarse al terminar. Si el navegador no conserva ese contexto o ya venció
+   la autorización, se vuelve a Account. El correo no contiene el identificador
+   OAuth. Al cambiar una contraseña o factor, se espera fuera de la transacción
+   a que una emisión nueva supere el segundo del corte antes de anunciar éxito.
+   La validación de las credenciales anteriores mantiene el mismo límite.
    Antes de enviar un hash a `/verify`, la app valida el sobre específico del
    propósito y relee `auth.one_time_tokens`, la fuente de verdad que consume
    GoTrue: el conjunto exige que el hash siga ligado al propósito exacto, al
@@ -187,8 +198,22 @@
    vuelve a negar tanto cualquier rol como el grupo administrador configurado,
    sin confiar en el indicador guardado, y el arranque exige que ese grupo
    exista como rol no solicitable.
-10. **Aprobación humana la primera vez, automática después**, el modelo de la
-   casa desde agosto: se decide sobre la persona, una vez.
+10. **La aprobación depende del historial de cada herramienta.** Se revisa
+    la primera solicitud. Quien mantiene al menos una membresía de herramienta
+    puede añadir automáticamente una herramienta solicitable sin historial.
+    Una denegación, una retirada o una aprobación antigua que ya carece de
+    membresía exigen otra revisión. Las solicitudes pendientes conservan su
+    identidad hasta resolverse. Abrir el menú nunca concede acceso.
+    `ResolverSolicitud` comprueba identificador, destino y estado pendiente
+    y aplica la decisión y la membresía en la misma transacción. La migración
+    0014 registra la retirada sin reescribir el historial. Sin solicitud ni membresía,
+    si existe consentimiento revocado para el mismo cliente y la misma persona,
+    se exige revisión sin añadir una decisión al historial. Si ninguna fuente
+    conserva rastro, la herramienta se trata como nueva.
+    Desconectar revoca el consentimiento del cliente y su capacidad de
+    renovación. Se conserva la membresía para una autorización posterior.
+    El portal y la proyección de sesión consultan la última decisión de cada
+    grupo independientemente de la paginación del historial administrativo.
 11. **La primera cuenta administradora se da por CLI** (`account admin
     <correo>`), no por interfaz: no hay «primer usuario es admin».
 12. **La autoridad administrativa se decide al efectuar, no al entrar en el

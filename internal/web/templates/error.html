@@ -1,12 +1,10 @@
 {{define "content"}}
-<section class="auth">
-  <div class="wrap">
-    <div class="card"><div class="body">
-      <p class="k warn">{{.T.ErrorIntro}}</p>
-      <h1>{{.Title}}.</h1>
-      <p class="sub">{{.Mensaje}}</p>
-      <div class="actions"><a class="btn btn-ghost" href="/">{{.T.StartAgain}}</a></div>
-    </div></div>
-  </div>
+<section class="paper interstitial error-card">
+  <div class="kicker">{{template "ic" "shield"}} KaiCorp Account</div>
+  <h1>{{.Title}}</h1>
+  <p class="sub" role="alert">{{.Mensaje}}</p>
+  {{if eq .NuevoEnlace "recovery"}}<a class="btn btn-primary btn-block" href="/recuperar">{{.T.FreshLink}}</a>
+  {{else if eq .NuevoEnlace "signup"}}<a class="btn btn-primary btn-block" href="/reenviar">{{.T.Resend}}</a>{{end}}
+  <a class="btn btn-ghost btn-block" href="/">{{if .User}}{{.T.MyTools}}{{else}}{{.T.StartAgain}}{{end}}</a>
 </section>
 {{end}}

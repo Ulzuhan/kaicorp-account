@@ -18,8 +18,9 @@ import (
 const direccion = "127.0.0.1:4174"
 
 type app struct {
-	Nombre, Titulo, Descripcion, URL, SSOURL string
-	Miembro, Pendiente, EsRol, Solicitable   bool
+	Nombre, Titulo, Descripcion, URL, SSOURL           string
+	Miembro, Pendiente, EsRol, Solicitable, Automatica bool
+	Estado                                             string
 }
 
 func demo() http.Handler { return preview(false) }
@@ -91,6 +92,8 @@ func preview(standalone bool) http.Handler {
 				case "/solicitud":
 					datos["Grupo"] = app{Nombre: "pixelforge", Titulo: "PixelForge", Solicitable: r.URL.Query().Get("estado") != "invitacion"}
 					datos["Pendiente"] = r.URL.Query().Get("estado") == "pendiente"
+					datos["Next"] = "/solicitud"
+					datos["Estado"] = r.URL.Query().Get("estado")
 				case "/entrar":
 					if destino == "docdrop" {
 						datos["DocReturn"] = "/destino?from=docdrop"
@@ -148,6 +151,17 @@ func preview(standalone bool) http.Handler {
 				}
 				apps = append(apps, app{Nombre: id, Titulo: titulo, URL: enlace, SSOURL: enlace, Miembro: miembro, Pendiente: standalone && !miembro && r.URL.Query().Get("demo") == "pending", Solicitable: true})
 			}
+			datos["TieneHerramienta"] = concedidas > 0
+			disponibles, revisiones := 0, 0
+			for i, h := range apps {
+				if h.Pendiente {
+					apps[i].Estado = "pendiente"
+					revisiones++
+				} else if !h.Miembro {
+					disponibles++
+				}
+			}
+			datos["Revisiones"], datos["Disponibles"] = revisiones, disponibles
 			datos["Concedidas"], datos["HerramientasNav"], datos["Herramientas"] = concedidas, apps, apps
 			if pagina == "cuenta.html" {
 				datos["VerifiedFactor"] = true
@@ -158,7 +172,7 @@ func preview(standalone bool) http.Handler {
 				}
 				hoy := time.Date(2026, 12, 15, 14, 5, 0, 0, time.UTC)
 				datos["Sesiones"] = []map[string]any{
-					{"Creada": hoy.Add(-2 * time.Hour), "Ultima": hoy, "Agente": "Safari · macOS"},
+					{"Actual": true, "Creada": hoy.Add(-2 * time.Hour), "Ultima": hoy, "Agente": "Safari · macOS"},
 					{"Creada": hoy.Add(-4 * 24 * time.Hour), "Ultima": hoy.Add(-24 * time.Hour), "Agente": "Firefox · Android"},
 				}
 			}

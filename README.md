@@ -7,8 +7,9 @@ the administration of memberships. It is the user-facing half of a self-hosted
 as an OpenID Connect provider: GoTrue keeps the accounts, passwords, factors and
 sessions; this app keeps **who may enter what**, and paints every screen.
 
-It is a single Go binary with the pages embedded. One script (passkeys need the browser's WebAuthn API), strict CSP,
-server-rendered forms with CSRF.
+A single Go binary embeds the pages. The server renders forms with CSRF
+protection. Same-origin scripts handle navigation, display preferences,
+email link fragments and WebAuthn under a strict content security policy.
 
 ## Local design preview
 
@@ -22,7 +23,9 @@ the public catalog point to a separate local copy of KaiCorp Labs on port 4173.
 English is the default. Use the language menu or append `?lang=es`, `?lang=fr`,
 `?lang=de` or `?lang=en` to the sign-in URL. A first-party cookie remembers
 the language for 180 days. The UI catalogs live under `internal/web/i18n/`.
-Administrative pages and outgoing email templates remain in English.
+The sign-up confirmation and password recovery email bodies use the selected
+language. GoTrue controls the subject lines. Other email templates and the
+administrator console remain in English.
 
 Run `go run ./cmd/preview -standalone` for an isolated
 [Account preview](http://127.0.0.1:4344/entrar). Use
@@ -42,8 +45,13 @@ tool ──▶ OIDC authorize ──▶ GoTrue ──▶ /oauth/consent here ─
 - Each OAuth client (a tool) is linked to exactly one **group**. The consent
   page only approves if the person belongs to it. Nothing else in the tools
   changes: they are plain OIDC clients.
-- The **first** tool a person asks for is approved by an administrator. Once a
-  person has been approved for any tool, the next ones open automatically.
+- An administrator reviews the **first** request. A person with an active tool
+  can add a new, requestable tool on demand. A pending request stays pending.
+  A declined request or withdrawn membership always requires a fresh review
+  for that tool. Neither an entry in the launcher nor a role grants access.
+- **Disconnect** ends a client's consent and refresh capability. The person
+  keeps the tool membership and can authorize it again. Removing that
+  membership is a separate administrative decision.
 - The access token GoTrue issues carries a `groups` claim with the person's
   memberships (a Postgres hook, `db/bootstrap.sql`), for tools that want it.
 - Revoking a membership also revokes the OAuth grant, so GoTrue stops approving
@@ -101,6 +109,19 @@ Expose that same `GOTRUE_MAILER_OTP_EXP` value to the account service and set
 `ACCOUNT_EMAIL_LINK_TTL_SECONDS` to it. The account service compares both at
 startup, accepts at most 86400 seconds, and rejects expired pending hashes
 before asking GoTrue to redeem them.
+
+Migration 0014 adds the withdrawn state (`retirada`) and an index for the last
+decision per person and tool. It leaves the existing requests, memberships
+and sessions intact. A prior approval without a current membership requires
+review. For direct grants with no request record, a revoked OAuth consent
+for that user and the same client triggers review only when the membership
+is absent. No decision is inferred or written. If neither record exists,
+a historical removal cannot be distinguished from a new tool.
+
+A return to a tool after registration or password recovery only resumes
+from the initiating browser while both the return context and the tool's
+authorization are still valid. Otherwise, continue from Account and reopen
+the tool. The email itself carries no OAuth authorization identifier.
 
 Before normal startup, load your groups with `account_migrator` (one row per
 tool or role; see `db/grupos.example.sql`). Group kind is explicit: rows default

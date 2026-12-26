@@ -27,9 +27,11 @@ import (
 
 type herramientaVista struct {
 	store.Grupo
-	Miembro   bool
-	Pendiente bool
-	EsRol     bool
+	Miembro    bool
+	Pendiente  bool
+	Estado     string
+	Automatica bool
+	EsRol      bool
 }
 
 // grupoVista es un grupo tal y como lo enseña la administración: los roles no
@@ -51,37 +53,33 @@ func (s *Server) home(w http.ResponseWriter, r *http.Request) {
 		s.errorPagina(w, r, http.StatusServiceUnavailable, "Temporarily unavailable", "Could not read the list of tools.")
 		return
 	}
-	miembro := map[string]bool{}
-	for _, g := range s.membresias(r.Context(), a.UserID) {
-		miembro[g] = true
-	}
-	pendiente := map[string]bool{}
-	if sols, err := s.st.SolicitudesDe(r.Context(), a.UserID); err == nil {
-		for _, x := range sols {
-			if x.Estado == "pendiente" {
-				pendiente[x.Grupo] = true
-			}
-		}
+	accesos, err := s.st.AccesosDe(r.Context(), a.UserID)
+	if err != nil {
+		s.errorPagina(w, r, http.StatusServiceUnavailable, "Temporarily unavailable", "Could not read the list of tools.")
+		return
 	}
 	var hs []herramientaVista
-	concedidas, esperando := 0, 0
+	concedidas, revisiones, disponibles := 0, 0, 0
 	for _, g := range grupos {
 		esRol := g.Tipo == store.TipoGrupoRol
 		if !esRol && web.SlugPublico(g.Nombre) == "" {
 			continue
 		}
-		if esRol && !miembro[g.Nombre] {
+		estado := accesos.PorGrupo[g.Nombre]
+		if esRol && !estado.Miembro {
 			continue // los roles sólo se enseñan a quien los tiene
 		}
-		h := herramientaVista{Grupo: g, Miembro: miembro[g.Nombre], Pendiente: pendiente[g.Nombre], EsRol: esRol}
+		h := herramientaVista{Grupo: g, Miembro: estado.Miembro, Pendiente: estado.Estado == "pendiente", Estado: estado.Estado, EsRol: esRol, Automatica: accesos.ActivacionInmediata(g)}
 		if h.Miembro {
 			concedidas++
-		} else if h.Pendiente {
-			esperando++
+		} else if h.Estado != "" {
+			revisiones++
+		} else {
+			disponibles++
 		}
 		hs = append(hs, h)
 	}
-	s.render(w, r, "home.html", "Your tools", map[string]any{"Herramientas": hs, "Concedidas": concedidas, "Esperando": esperando}, http.StatusOK)
+	s.render(w, r, "home.html", "Your tools", map[string]any{"Herramientas": hs, "Concedidas": concedidas, "Revisiones": revisiones, "Disponibles": disponibles, "TieneHerramienta": accesos.TieneHerramienta}, http.StatusOK)
 }
 
 // ── Solicitar acceso ───────────────────────────────────────────────────────
@@ -104,9 +102,9 @@ func (s *Server) solicitar(w http.ResponseWriter, r *http.Request) {
 	next := s.nextSeguro(r.PostFormValue("next"))
 	switch decision {
 	case policy.Automatica:
-		s.ponerFlash(w, g.Titulo+": access granted. You already had an approved account, so no one needs to read this one.")
+		s.ponerFlash(w, g.Titulo+": access granted.")
 	case policy.Pendiente:
-		s.ponerFlash(w, g.Titulo+": request sent. A person reads the first one; you will get access once it is approved.")
+		s.ponerFlash(w, g.Titulo+": request pending review.")
 	default:
 		s.ponerFlash(w, g.Titulo+" is by invitation only.")
 	}
@@ -144,16 +142,18 @@ func (s *Server) consentGET(w http.ResponseWriter, r *http.Request) {
 		s.errorPagina(w, r, http.StatusForbidden, "Not available", "This tool is not open to anyone yet.")
 		return
 	}
-	if !policy.PuedeEntrar(g.Nombre, s.membresias(r.Context(), a.UserID)) {
-		pendiente := false
-		if sols, err := s.st.SolicitudesDe(r.Context(), a.UserID); err == nil {
-			for _, x := range sols {
-				if x.Grupo == g.Nombre && x.Estado == "pendiente" {
-					pendiente = true
-				}
-			}
-		}
-		s.render(w, r, "sin-acceso.html", g.Titulo, map[string]any{"Grupo": g, "Pendiente": pendiente, "Next": r.URL.RequestURI()}, http.StatusForbidden)
+	accesos, err := s.st.AccesosDe(r.Context(), a.UserID)
+	if err != nil {
+		s.errorPagina(w, r, http.StatusServiceUnavailable, "Temporarily unavailable", "Could not read the list of tools.")
+		return
+	}
+	estado := accesos.PorGrupo[g.Nombre]
+	if !estado.Miembro {
+		destino := "/oauth/consent?authorization_id=" + url.QueryEscape(aid)
+		s.render(w, r, "sin-acceso.html", g.Titulo, map[string]any{
+			"Grupo": g, "Pendiente": estado.Estado == "pendiente", "Estado": estado.Estado,
+			"Automatica": accesos.ActivacionInmediata(*g), "Next": destino,
+		}, http.StatusForbidden)
 		return
 	}
 	auth, err := s.gt.GetAuthorization(r.Context(), a.Token(), aid)
@@ -169,7 +169,7 @@ func (s *Server) consentGET(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.render(w, r, "consent.html", "Sign in to "+auth.Client.Name, map[string]any{
-		"Client": auth.Client, "Scopes": describirScopes(auth.Scopes()), "AuthorizationID": aid,
+		"Client": auth.Client, "Scopes": describirScopes(auth.Scopes()), "AuthorizationID": aid, "Next": "/oauth/consent?authorization_id=" + url.QueryEscape(aid),
 	}, http.StatusOK)
 }
 
@@ -295,9 +295,13 @@ func (s *Server) cuenta(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		datos["Grants"] = gs
+	} else {
+		datos["FalloGrants"] = true
 	}
 	if ss, err := s.st.SesionesDe(r.Context(), a.UserID); err == nil {
-		datos["Sesiones"] = ss
+		datos["Sesiones"] = dispositivos(ss, a.ID)
+	} else {
+		datos["FalloSesiones"] = true
 	}
 	if mfa := s.vistaMFA(r, a); mfa != nil {
 		datos["MFA"] = mfa
@@ -542,7 +546,7 @@ func (s *Server) cuentaPassword(w http.ResponseWriter, r *http.Request) {
 		s.errorPagina(w, r, http.StatusBadGateway, "Password", "The password changed, but every provider session could not be closed. Sign in with the new password and try closing other sessions again.")
 		return
 	}
-	s.ponerFlash(w, "Password changed.")
+	s.avisarCambioCredencial(w, r, a.UserID, "Password changed.")
 	http.Redirect(w, r, "/cuenta", http.StatusSeeOther)
 }
 
@@ -676,7 +680,7 @@ func (s *Server) factorVerificar(w http.ResponseWriter, r *http.Request) {
 		s.errorCierreCambioMFA(w, r, a, http.StatusBadGateway, "Sign in again", "The factor was added, but closing the other provider sessions failed, so every session was revoked locally. Sign in again.")
 		return
 	}
-	s.ponerFlash(w, "Second factor active. From now on, signing in asks for a code.")
+	s.avisarCambioCredencial(w, r, a.UserID, "Second factor active. From now on, signing in asks for a code.")
 	http.Redirect(w, r, "/cuenta", http.StatusSeeOther)
 }
 
@@ -831,7 +835,7 @@ func (s *Server) passkeyVerificar(w http.ResponseWriter, r *http.Request) {
 		s.errorCierreCambioMFA(w, r, a, http.StatusBadGateway, "Sign in again", "The passkey was added, but closing the other provider sessions failed, so every session was revoked locally. Sign in again.")
 		return
 	}
-	s.ponerFlash(w, "Passkey added. From now on, signing in asks for it.")
+	s.avisarCambioCredencial(w, r, a.UserID, "Passkey added. From now on, signing in asks for it.")
 	http.Redirect(w, r, "/cuenta", http.StatusSeeOther)
 }
 
@@ -934,7 +938,7 @@ func (s *Server) factorBorrar(w http.ResponseWriter, r *http.Request) {
 			s.errorCierreCambioMFA(w, r, a, http.StatusBadGateway, "Sign in again", "The factor was removed, but closing the other provider sessions failed, so every session was revoked locally. Sign in again.")
 			return
 		}
-		s.ponerFlash(w, "Factor removed.")
+		s.avisarCambioCredencial(w, r, a.UserID, "Factor removed.")
 	}
 	http.Redirect(w, r, "/cuenta", http.StatusSeeOther)
 }
@@ -944,12 +948,17 @@ func (s *Server) grantRevocar(w http.ResponseWriter, r *http.Request) {
 	if a == nil {
 		return
 	}
-	if err := s.gt.RevokeGrant(r.Context(), a.Token(), r.PostFormValue("client_id")); err != nil {
-		s.ponerFlash(w, mensajeGoTrue(err))
-	} else {
-		s.ponerFlash(w, "Signed out of that tool. It will ask you again next time.")
+	id, ok := campoPostUnico(r, "client_id")
+	if !ok || strings.TrimSpace(id) == "" || len(id) > 128 {
+		s.errorPagina(w, r, http.StatusBadRequest, "Connected tools", "Select a connection from your account.")
+		return
 	}
-	http.Redirect(w, r, "/cuenta", http.StatusSeeOther)
+	if err := s.gt.RevokeGrant(r.Context(), a.Token(), id); err != nil {
+		s.ponerFlash(w, "Could not disconnect this tool. Check the list and try again.")
+	} else {
+		s.ponerFlash(w, "Connection removed. Your permission to use the tool is unchanged.")
+	}
+	http.Redirect(w, r, "/cuenta?tab=connected", http.StatusSeeOther)
 }
 
 func (s *Server) sesionesCerrar(w http.ResponseWriter, r *http.Request) {
@@ -962,7 +971,7 @@ func (s *Server) sesionesCerrar(w http.ResponseWriter, r *http.Request) {
 	} else {
 		s.ponerFlash(w, "Every other session is closed.")
 	}
-	http.Redirect(w, r, "/cuenta", http.StatusSeeOther)
+	http.Redirect(w, r, "/cuenta?tab=sessions", http.StatusSeeOther)
 }
 
 // ── Administración ─────────────────────────────────────────────────────────
@@ -1054,28 +1063,18 @@ func (s *Server) adminSolicitud(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer autoridad.Cerrar()
-	switch r.PostFormValue("decision") {
-	case "aprobar":
-		if err := autoridad.Conceder(r.Context(), x.UserID, x.Grupo, a.Email); err == nil {
-			if err := autoridad.ResolverSolicitud(r.Context(), x.UserID, x.ID, "aprobada", a.Email); err != nil {
-				log.Printf("resolver aprobación %s: %v", x.ID, err)
-				s.ponerFlash(w, "Access was granted, but the request could not be closed. Retry it.")
-			} else if err := autoridad.Verificar(r.Context()); err != nil {
-				s.ponerFlash(w, x.Email+" can now use "+x.Grupo+". The notification was not sent.")
-			} else {
-				s.ponerFlash(w, x.Email+" can now use "+x.Grupo+"."+s.avisarAcceso(r.Context(), x.UserID, x.Grupo))
-			}
-		} else {
-			log.Printf("aprobar %s/%s: %v", x.UserID, x.Grupo, err)
-			s.ponerFlash(w, "Could not grant the access.")
-		}
-	case "rechazar":
-		if err := autoridad.ResolverSolicitud(r.Context(), x.UserID, x.ID, "rechazada", a.Email); err != nil {
-			log.Printf("rechazar solicitud %s: %v", x.ID, err)
-			s.ponerFlash(w, "Could not reject the request.")
-		} else {
-			s.ponerFlash(w, "Request from "+x.Email+" rejected.")
-		}
+	estado := map[string]string{"aprobar": "aprobada", "rechazar": "rechazada"}[r.PostFormValue("decision")]
+	if err := autoridad.ResolverSolicitud(r.Context(), *x, estado, a.Email); errors.Is(err, store.ErrNoExiste) {
+		s.ponerFlash(w, "The request is no longer available. Refresh the list.")
+	} else if err != nil {
+		log.Printf("resolver solicitud %s: %v", x.ID, err)
+		s.ponerFlash(w, "Could not save the decision. Try again.")
+	} else if estado == "rechazada" {
+		s.ponerFlash(w, "Request from "+x.Email+" rejected.")
+	} else if err := autoridad.Verificar(r.Context()); err != nil {
+		s.ponerFlash(w, x.Email+" can now use "+x.Grupo+". The notification was not sent.")
+	} else {
+		s.ponerFlash(w, x.Email+" can now use "+x.Grupo+"."+s.avisarAcceso(r.Context(), x.UserID, x.Grupo))
 	}
 	http.Redirect(w, r, "/admin", http.StatusSeeOther)
 }

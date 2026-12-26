@@ -167,7 +167,7 @@ func TestCambioCorreoNoDistingueDireccionOcupada(t *testing.T) {
 		get.AddCookie(cookieSesion)
 		wGet := httptest.NewRecorder()
 		s.Handler().ServeHTTP(wGet, get)
-		if wGet.Code != http.StatusOK || llamadas.Load() != 0 || wGet.Header().Get("Referrer-Policy") != "no-referrer" {
+		if wGet.Code != http.StatusOK || llamadas.Load() != 0 || wGet.Header().Get("Referrer-Policy") != "strict-origin" {
 			t.Fatalf("GET tuvo efecto: status=%d proveedor=%d", wGet.Code, llamadas.Load())
 		}
 		if strings.Contains(wGet.Body.String(), email) || strings.Contains(wGet.Body.String(), token) || !strings.Contains(wGet.Body.String(), "/static/js/email-link.js?") {

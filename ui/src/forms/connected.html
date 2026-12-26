@@ -1,15 +1,30 @@
-<div class="head"><div><p class="k">{{$.T.Access}}</p><h2>{{$.T.Connected}}</h2><p>{{$.T.ConnectionsInfo}}</p></div></div>
-{{if .Grants}}
-  <div class="table-wrap"><table class="table">
-    <thead><tr><th>{{$.T.Tool}}</th><th>{{$.T.Since}}</th><th></th></tr></thead>
-    <tbody>
-    {{range .Grants}}<tr>
-      <td data-label="{{$.T.Tool}}"><strong>{{.Client.Name}}</strong></td>
-      <td data-label="{{$.T.Since}}" class="muted">{{.GrantedAt}}</td>
-      <td class="actions"><form method="post" action="/cuenta/grant/revocar"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><input type="hidden" name="client_id" value="{{.Client.ID}}"><button class="btn btn-ghost btn-sm" type="submit">{{$.T.Logout}}</button></form></td>
-    </tr>{{end}}
-    </tbody>
-  </table></div>
+<div class="head"><div><h2>{{.T.SharingTitle}}</h2><p>{{.T.ConnectionsInfo}}</p></div></div>
+{{if .FalloGrants}}
+  <div class="notice err" role="alert">{{.T.ConnectionsUnavailable}} <a href="/cuenta?tab=connected">{{.T.Retry}}</a></div>
+{{else if .Grants}}
+  <div class="connection-list">
+    {{range .Grants}}
+    <article class="connection">
+      <div class="service-id">
+        {{template "badge" ($.T.App .Client.Name)}}
+        <div><h3>{{.Client.Name}}</h3><small>{{$.T.Since}} {{$.T.Fecha .GrantedAt}}</small></div>
+      </div>
+      {{if .Scopes}}<ul class="shared-scopes">{{range .Scopes}}<li>{{$.T.Alcance .}}</li>{{end}}</ul>{{end}}
+      <details class="decision">
+        <summary>{{template "ic" "logout"}}{{$.T.Disconnect}}<span class="visually-hidden"> {{.Client.Name}}</span></summary>
+        <div class="decision-body">
+          <p>{{$.T.DisconnectInfo}}</p>
+          <form method="post" action="/cuenta/grant/revocar">
+            <input type="hidden" name="_csrf" value="{{$.CSRF}}">
+            <input type="hidden" name="client_id" value="{{.Client.ID}}">
+            <button class="btn btn-ghost btn-sm caution" type="submit">{{$.T.Disconnect}} {{.Client.Name}}</button>
+          </form>
+        </div>
+      </details>
+    </article>
+    {{end}}
+  </div>
 {{else}}
-  <div class="content"><div class="empty">{{$.T.NoSession}}</div></div>
+  <div class="content"><div class="empty">{{.T.NoSession}}</div></div>
 {{end}}
+<p class="fine connection-foot"><a href="/">{{.T.MyTools}} →</a></p>

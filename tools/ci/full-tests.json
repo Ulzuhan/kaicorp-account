@@ -1,7 +1,7 @@
 {
   "schema": 2,
   "status": "FULL_SUITE_ENABLED",
-  "selected_count": 202,
+  "selected_count": 214,
   "deferred_count": 0,
   "selected": [
     {
@@ -358,154 +358,154 @@
       "package": "./internal/httpapi",
       "name": "TestCambioCorreoCaducadoNoLlegaAlProveedor",
       "file": "internal/httpapi/email_change_privacy_test.go",
-      "sha256": "080ca4aefd2c96fb3406cf9bc174f74af59b116a487729b5623c3395d8a49f05",
+      "sha256": "d1eefbf48f4194850acaf5ca77c12f49a92d8195eff37290fb5f322d10704d85",
       "review_group": "synthetic-mail-registration"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestCambioCorreoConfirmacionConcurrenteEsUnSoloUso",
       "file": "internal/httpapi/email_change_privacy_test.go",
-      "sha256": "080ca4aefd2c96fb3406cf9bc174f74af59b116a487729b5623c3395d8a49f05",
+      "sha256": "d1eefbf48f4194850acaf5ca77c12f49a92d8195eff37290fb5f322d10704d85",
       "review_group": "synthetic-mail-registration"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestCambioCorreoNoDistingueDireccionOcupada",
       "file": "internal/httpapi/email_change_privacy_test.go",
-      "sha256": "080ca4aefd2c96fb3406cf9bc174f74af59b116a487729b5623c3395d8a49f05",
+      "sha256": "d1eefbf48f4194850acaf5ca77c12f49a92d8195eff37290fb5f322d10704d85",
       "review_group": "synthetic-mail-registration"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestAliasAmbiguosSeRechazanSinCanjear",
       "file": "internal/httpapi/email_link_test.go",
-      "sha256": "8acddafb8376bab0b0be7ab2340b2f635ea09723ac169ad859376e7709bf4127",
+      "sha256": "2de95dcc706584f695ed4ac6f49c4c6772f285baaf6c0ffcd31d92a08a7ee0ae",
       "review_group": "previously-validated-unit"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestAltaPublicaNoReclasificaInvitacionPendiente",
       "file": "internal/httpapi/email_link_test.go",
-      "sha256": "8acddafb8376bab0b0be7ab2340b2f635ea09723ac169ad859376e7709bf4127",
+      "sha256": "2de95dcc706584f695ed4ac6f49c4c6772f285baaf6c0ffcd31d92a08a7ee0ae",
       "review_group": "synthetic-mail-registration"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestBordeHTTPDescartaCapacidadesDeLaQuery",
       "file": "internal/httpapi/email_link_test.go",
-      "sha256": "8acddafb8376bab0b0be7ab2340b2f635ea09723ac169ad859376e7709bf4127",
+      "sha256": "2de95dcc706584f695ed4ac6f49c4c6772f285baaf6c0ffcd31d92a08a7ee0ae",
       "review_group": "previously-validated-unit"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestCambioCorreoParcialNoEmiteAutoridad",
       "file": "internal/httpapi/email_link_test.go",
-      "sha256": "8acddafb8376bab0b0be7ab2340b2f635ea09723ac169ad859376e7709bf4127",
+      "sha256": "2de95dcc706584f695ed4ac6f49c4c6772f285baaf6c0ffcd31d92a08a7ee0ae",
       "review_group": "previously-validated-unit"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestCambioCorreoSeguroAceptaAmbosOrdenesYNoRepiteLaPrimeraMitad",
       "file": "internal/httpapi/email_link_test.go",
-      "sha256": "8acddafb8376bab0b0be7ab2340b2f635ea09723ac169ad859376e7709bf4127",
+      "sha256": "2de95dcc706584f695ed4ac6f49c4c6772f285baaf6c0ffcd31d92a08a7ee0ae",
       "review_group": "synthetic-mail-registration"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestConfirmarEnlaceCaducadoNoSeCanjea",
       "file": "internal/httpapi/email_link_test.go",
-      "sha256": "8acddafb8376bab0b0be7ab2340b2f635ea09723ac169ad859376e7709bf4127",
+      "sha256": "2de95dcc706584f695ed4ac6f49c4c6772f285baaf6c0ffcd31d92a08a7ee0ae",
       "review_group": "previously-validated-unit"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestConfirmarEnlaceConFactorPreservaProposito",
       "file": "internal/httpapi/email_link_test.go",
-      "sha256": "8acddafb8376bab0b0be7ab2340b2f635ea09723ac169ad859376e7709bf4127",
+      "sha256": "2de95dcc706584f695ed4ac6f49c4c6772f285baaf6c0ffcd31d92a08a7ee0ae",
       "review_group": "previously-validated-unit"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestConfirmarEnlaceRechazaCorreoDistintoAntesDeCanjear",
       "file": "internal/httpapi/email_link_test.go",
-      "sha256": "8acddafb8376bab0b0be7ab2340b2f635ea09723ac169ad859376e7709bf4127",
+      "sha256": "2de95dcc706584f695ed4ac6f49c4c6772f285baaf6c0ffcd31d92a08a7ee0ae",
       "review_group": "previously-validated-unit"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestConfirmarEnlaceValidaAntesDeCanjear",
       "file": "internal/httpapi/email_link_test.go",
-      "sha256": "8acddafb8376bab0b0be7ab2340b2f635ea09723ac169ad859376e7709bf4127",
+      "sha256": "2de95dcc706584f695ed4ac6f49c4c6772f285baaf6c0ffcd31d92a08a7ee0ae",
       "review_group": "previously-validated-unit"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestConfirmarEnlacesAgrupaAliasPorAutoridad",
       "file": "internal/httpapi/email_link_test.go",
-      "sha256": "8acddafb8376bab0b0be7ab2340b2f635ea09723ac169ad859376e7709bf4127",
+      "sha256": "2de95dcc706584f695ed4ac6f49c4c6772f285baaf6c0ffcd31d92a08a7ee0ae",
       "review_group": "synthetic-mail-registration"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestConfirmarRecuperacionExigePostCSRFYCorreo",
       "file": "internal/httpapi/email_link_test.go",
-      "sha256": "8acddafb8376bab0b0be7ab2340b2f635ea09723ac169ad859376e7709bf4127",
+      "sha256": "2de95dcc706584f695ed4ac6f49c4c6772f285baaf6c0ffcd31d92a08a7ee0ae",
       "review_group": "previously-validated-unit"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestNavegarEnlaceCorreoNoCanjeaToken",
       "file": "internal/httpapi/email_link_test.go",
-      "sha256": "8acddafb8376bab0b0be7ab2340b2f635ea09723ac169ad859376e7709bf4127",
+      "sha256": "2de95dcc706584f695ed4ac6f49c4c6772f285baaf6c0ffcd31d92a08a7ee0ae",
       "review_group": "previously-validated-unit"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestPlantillasCorreoPonenCapacidadSoloEnFragmento",
       "file": "internal/httpapi/email_link_test.go",
-      "sha256": "8acddafb8376bab0b0be7ab2340b2f635ea09723ac169ad859376e7709bf4127",
+      "sha256": "2de95dcc706584f695ed4ac6f49c4c6772f285baaf6c0ffcd31d92a08a7ee0ae",
       "review_group": "previously-validated-unit"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestPropositoConfirmacionNoSePuedeSustituir",
       "file": "internal/httpapi/email_link_test.go",
-      "sha256": "8acddafb8376bab0b0be7ab2340b2f635ea09723ac169ad859376e7709bf4127",
+      "sha256": "2de95dcc706584f695ed4ac6f49c4c6772f285baaf6c0ffcd31d92a08a7ee0ae",
       "review_group": "previously-validated-unit"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestRecuperarEmiteIntencionLigadaAlCorreo",
       "file": "internal/httpapi/email_link_test.go",
-      "sha256": "8acddafb8376bab0b0be7ab2340b2f635ea09723ac169ad859376e7709bf4127",
+      "sha256": "2de95dcc706584f695ed4ac6f49c4c6772f285baaf6c0ffcd31d92a08a7ee0ae",
       "review_group": "previously-validated-unit"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestRedireccionInvitacionNormalizaDestinatario",
       "file": "internal/httpapi/email_link_test.go",
-      "sha256": "8acddafb8376bab0b0be7ab2340b2f635ea09723ac169ad859376e7709bf4127",
+      "sha256": "2de95dcc706584f695ed4ac6f49c4c6772f285baaf6c0ffcd31d92a08a7ee0ae",
       "review_group": "previously-validated-unit"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestResolverEnlaceCorreoLigaPropositoBuzonYUsuario",
       "file": "internal/httpapi/email_link_test.go",
-      "sha256": "8acddafb8376bab0b0be7ab2340b2f635ea09723ac169ad859376e7709bf4127",
+      "sha256": "2de95dcc706584f695ed4ac6f49c4c6772f285baaf6c0ffcd31d92a08a7ee0ae",
       "review_group": "synthetic-mail-registration"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestResolverEnlaceCorreoSerializaMitadesDelMismoCambio",
       "file": "internal/httpapi/email_link_test.go",
-      "sha256": "8acddafb8376bab0b0be7ab2340b2f635ea09723ac169ad859376e7709bf4127",
+      "sha256": "2de95dcc706584f695ed4ac6f49c4c6772f285baaf6c0ffcd31d92a08a7ee0ae",
       "review_group": "synthetic-mail-registration"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestRespuestaParcialNoSeAceptaParaOtroProposito",
       "file": "internal/httpapi/email_link_test.go",
-      "sha256": "8acddafb8376bab0b0be7ab2340b2f635ea09723ac169ad859376e7709bf4127",
+      "sha256": "2de95dcc706584f695ed4ac6f49c4c6772f285baaf6c0ffcd31d92a08a7ee0ae",
       "review_group": "previously-validated-unit"
     },
     {
@@ -792,91 +792,91 @@
       "package": "./internal/httpapi",
       "name": "TestAPISesion",
       "file": "internal/httpapi/server_test.go",
-      "sha256": "595bf343687e5229a26fef6d2ebcd31571a066f6f50acd4187b81b85d448b98c",
+      "sha256": "b021d4d3d8d5e97d6ee75e1a443819071238d5216bf2cceb384efa68b097b7ee",
       "review_group": "upstream-main-integration-regression"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestCorreoValido",
       "file": "internal/httpapi/server_test.go",
-      "sha256": "595bf343687e5229a26fef6d2ebcd31571a066f6f50acd4187b81b85d448b98c",
+      "sha256": "b021d4d3d8d5e97d6ee75e1a443819071238d5216bf2cceb384efa68b097b7ee",
       "review_group": "previously-validated-unit"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestCuentaConBarraRedirigeALaCanonica",
       "file": "internal/httpapi/server_test.go",
-      "sha256": "595bf343687e5229a26fef6d2ebcd31571a066f6f50acd4187b81b85d448b98c",
+      "sha256": "b021d4d3d8d5e97d6ee75e1a443819071238d5216bf2cceb384efa68b097b7ee",
       "review_group": "account-path-trailing-slash"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestGrupoSSOURL",
       "file": "internal/httpapi/server_test.go",
-      "sha256": "595bf343687e5229a26fef6d2ebcd31571a066f6f50acd4187b81b85d448b98c",
+      "sha256": "b021d4d3d8d5e97d6ee75e1a443819071238d5216bf2cceb384efa68b097b7ee",
       "review_group": "upstream-main-integration-regression"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestHomeUsaSSOURL",
       "file": "internal/httpapi/server_test.go",
-      "sha256": "595bf343687e5229a26fef6d2ebcd31571a066f6f50acd4187b81b85d448b98c",
+      "sha256": "b021d4d3d8d5e97d6ee75e1a443819071238d5216bf2cceb384efa68b097b7ee",
       "review_group": "upstream-main-integration-regression"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestLimitadorFrenaYRecarga",
       "file": "internal/httpapi/server_test.go",
-      "sha256": "595bf343687e5229a26fef6d2ebcd31571a066f6f50acd4187b81b85d448b98c",
+      "sha256": "b021d4d3d8d5e97d6ee75e1a443819071238d5216bf2cceb384efa68b097b7ee",
       "review_group": "previously-validated-unit"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestNextSeguro",
       "file": "internal/httpapi/server_test.go",
-      "sha256": "595bf343687e5229a26fef6d2ebcd31571a066f6f50acd4187b81b85d448b98c",
+      "sha256": "b021d4d3d8d5e97d6ee75e1a443819071238d5216bf2cceb384efa68b097b7ee",
       "review_group": "previously-validated-unit"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestPlantillasCompilan",
       "file": "internal/httpapi/server_test.go",
-      "sha256": "595bf343687e5229a26fef6d2ebcd31571a066f6f50acd4187b81b85d448b98c",
+      "sha256": "b021d4d3d8d5e97d6ee75e1a443819071238d5216bf2cceb384efa68b097b7ee",
       "review_group": "previously-validated-unit"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestRegistroDePanicoUsaLaMismaRutaSegura",
       "file": "internal/httpapi/server_test.go",
-      "sha256": "595bf343687e5229a26fef6d2ebcd31571a066f6f50acd4187b81b85d448b98c",
+      "sha256": "b021d4d3d8d5e97d6ee75e1a443819071238d5216bf2cceb384efa68b097b7ee",
       "review_group": "previously-validated-unit"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestRegistroHTTPCodificaYEntrecomillaLaRuta",
       "file": "internal/httpapi/server_test.go",
-      "sha256": "595bf343687e5229a26fef6d2ebcd31571a066f6f50acd4187b81b85d448b98c",
+      "sha256": "b021d4d3d8d5e97d6ee75e1a443819071238d5216bf2cceb384efa68b097b7ee",
       "review_group": "previously-validated-unit"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestRutaLogHTTPCanonizaCodificacionesEquivalentes",
       "file": "internal/httpapi/server_test.go",
-      "sha256": "595bf343687e5229a26fef6d2ebcd31571a066f6f50acd4187b81b85d448b98c",
+      "sha256": "b021d4d3d8d5e97d6ee75e1a443819071238d5216bf2cceb384efa68b097b7ee",
       "review_group": "previously-validated-unit"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestSalirGETNoRedirigeTrasNormalizarNext",
       "file": "internal/httpapi/server_test.go",
-      "sha256": "595bf343687e5229a26fef6d2ebcd31571a066f6f50acd4187b81b85d448b98c",
+      "sha256": "b021d4d3d8d5e97d6ee75e1a443819071238d5216bf2cceb384efa68b097b7ee",
       "review_group": "previously-validated-unit"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestSelectorYPieListanTripPanel",
       "file": "internal/httpapi/server_test.go",
-      "sha256": "595bf343687e5229a26fef6d2ebcd31571a066f6f50acd4187b81b85d448b98c",
+      "sha256": "b021d4d3d8d5e97d6ee75e1a443819071238d5216bf2cceb384efa68b097b7ee",
       "review_group": "account-switcher-trippanel"
     },
     {
@@ -1417,6 +1417,90 @@
       "file": "internal/web/idioma_test.go",
       "sha256": "19fab48358d86a6159194d34e58c094dcaba69ea610c2997eb4bbff756cc27c8",
       "review_group": "account-i18n-preview"
+    },
+    {
+      "package": "./internal/httpapi",
+      "name": "TestRegresoSoloParaLaPeticionDelMismoNavegador",
+      "file": "internal/httpapi/regreso_test.go",
+      "sha256": "e1f8f2266a391193507b9f43fa8f167c0e81a4f3a4fd17031aa6b49d60ea543c",
+      "review_group": "account-14-1-access"
+    },
+    {
+      "package": "./internal/httpapi",
+      "name": "TestRegresoCorreoSoloReanudaDestinosDeCuenta",
+      "file": "internal/httpapi/regreso_test.go",
+      "sha256": "e1f8f2266a391193507b9f43fa8f167c0e81a4f3a4fd17031aa6b49d60ea543c",
+      "review_group": "account-14-1-access"
+    },
+    {
+      "package": "./internal/httpapi",
+      "name": "TestEntradaConservaSoloPreferenciasExplicitas",
+      "file": "internal/httpapi/regreso_test.go",
+      "sha256": "e1f8f2266a391193507b9f43fa8f167c0e81a4f3a4fd17031aa6b49d60ea543c",
+      "review_group": "account-14-1-access"
+    },
+    {
+      "package": "./internal/httpapi",
+      "name": "TestConfirmacionYRecuperacionUsanIdiomaSinCambiarCapacidad",
+      "file": "internal/httpapi/regreso_test.go",
+      "sha256": "e1f8f2266a391193507b9f43fa8f167c0e81a4f3a4fd17031aa6b49d60ea543c",
+      "review_group": "account-14-1-access"
+    },
+    {
+      "package": "./internal/httpapi",
+      "name": "TestFormularioDeCorreoExigeOrigenYOmiteParametros",
+      "file": "internal/httpapi/regreso_test.go",
+      "sha256": "e1f8f2266a391193507b9f43fa8f167c0e81a4f3a4fd17031aa6b49d60ea543c",
+      "review_group": "account-14-1-access"
+    },
+    {
+      "package": "./internal/store",
+      "name": "TestRetiradaPorHerramientaConOtraActiva",
+      "file": "internal/store/accesos_test.go",
+      "sha256": "2471e6759825fd8e3e8257d84e5ad8ede8f4724eb3d6570a7064059b777ef03b",
+      "review_group": "account-14-1-access"
+    },
+    {
+      "package": "./internal/store",
+      "name": "TestDenegacionYDecisionAntiguaNoRecuperanElAcceso",
+      "file": "internal/store/accesos_test.go",
+      "sha256": "2471e6759825fd8e3e8257d84e5ad8ede8f4724eb3d6570a7064059b777ef03b",
+      "review_group": "account-14-1-access"
+    },
+    {
+      "package": "./internal/store",
+      "name": "TestSolicitudPendienteConHistorialLargo",
+      "file": "internal/store/accesos_test.go",
+      "sha256": "2471e6759825fd8e3e8257d84e5ad8ede8f4724eb3d6570a7064059b777ef03b",
+      "review_group": "account-14-1-access"
+    },
+    {
+      "package": "./internal/store",
+      "name": "TestHistorialDeBajaAnteriorYHerramientaNueva",
+      "file": "internal/store/accesos_test.go",
+      "sha256": "2471e6759825fd8e3e8257d84e5ad8ede8f4724eb3d6570a7064059b777ef03b",
+      "review_group": "account-14-1-access"
+    },
+    {
+      "package": "./internal/store",
+      "name": "TestInicioInmediatoTrasCambioDeCredencial",
+      "file": "internal/store/accesos_test.go",
+      "sha256": "2471e6759825fd8e3e8257d84e5ad8ede8f4724eb3d6570a7064059b777ef03b",
+      "review_group": "account-14-1-access"
+    },
+    {
+      "package": "./internal/store",
+      "name": "TestBajaHistoricaSinSolicitudExigeRevisionDelMismoCliente",
+      "file": "internal/store/accesos_test.go",
+      "sha256": "2471e6759825fd8e3e8257d84e5ad8ede8f4724eb3d6570a7064059b777ef03b",
+      "review_group": "account-14-1-access"
+    },
+    {
+      "package": "./internal/store",
+      "name": "TestDesconexionVoluntariaConMembresiaNoFuerzaRevision",
+      "file": "internal/store/accesos_test.go",
+      "sha256": "2471e6759825fd8e3e8257d84e5ad8ede8f4724eb3d6570a7064059b777ef03b",
+      "review_group": "account-14-1-access"
     }
   ],
   "deferred": []

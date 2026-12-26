@@ -11,6 +11,7 @@
           <button class="btn btn-primary btn-block" type="submit" name="action" value="approve">{{.T.ContinueTo}} {{.Client.Name}} →</button>
           <button class="btn btn-ghost btn-block" type="submit" name="action" value="deny">{{.T.Cancel}}</button>
         </div>
-      </form>{{end}}<p class="fine">{{$.T.ConsentHint}} <a href="/cuenta?tab=connected">{{$.T.Connected}}</a>.</p>
+      </form>{{end}}{{if not .Preview}}<p class="alt"><a href="/salir?next={{.Next}}">{{$.T.SwitchUser}}</a></p>
+{{end}}<p class="fine">{{$.T.ConsentHint}} <a href="/cuenta?tab=connected">{{$.T.Connected}}</a>.</p>
 </section>
 {{end}}

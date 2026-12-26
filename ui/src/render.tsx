@@ -93,6 +93,12 @@ function Gateway() {
           <div className="kicker">{ic("keyhole")} KaiCorp Account</div>
           <Demo />
         </div>
+        <When test=".Origen">
+          <div className="access-origin">
+            {g('template "badge" .Origen.Slug')}
+            <span>{t("FromTool")} <strong>{g(".Origen.Name")}</strong></span>
+          </div>
+        </When>
         {slot("content")}
       </section>
     </div>
@@ -170,6 +176,54 @@ function ToolTitle() {
     </div>
   );
 }
+function ToolAction({retry = false}: {retry?: boolean}) {
+  return (
+    <When test=".Solicitable" otherwise={<span className="pending">{ic("lock")}{t("Invite")}</span>}>
+      <When test="$.Preview" otherwise={
+        <form method="post" action={"/solicitar/" + g(".Nombre")}>
+          {raw('<input type="hidden" name="_csrf" value="{{$.CSRF}}">')}
+          <button className="btn btn-ghost btn-sm" type="submit">
+            {ic("plus")}
+            {retry ? t("RetryReview") : <When test=".Automatica" otherwise={t("Request")}>{t("Add")}</When>}
+            <span className="visually-hidden"> · {g(".Titulo")}</span>
+          </button>
+        </form>
+      }>
+        <a className="btn btn-ghost btn-sm" href={"/?add=" + g(".Nombre")}>{ic("plus")}{t("Add")}</a>
+      </When>
+    </When>
+  );
+}
+function Requests() {
+  return (
+    <When test=".Revisiones">
+      <section className="available review-list" aria-labelledby="request-title">
+        <div className="section-line">
+          <h2 id="request-title">{t("Requests")}<span>{g(".Revisiones")}</span></h2>
+          <a href="/">{t("CheckStatus")}</a>
+        </div>
+        {g("range .Herramientas")}
+        <When test="and (not .Miembro) .Estado">
+          <div className="offer request-row" data-state={g(".Estado")}>
+            {g('template "badge" ($.T.App .Titulo)')}
+            <div className="tool-title">
+              <strong>{g(".Titulo")}</strong>
+              <small><When test=".Pendiente" otherwise={
+                <When test='eq .Estado "revisar"' otherwise={
+                  <When test='eq .Estado "retirada"' otherwise={t("Declined")}>{t("Withdrawn")}</When>
+                }>{t("NeedsReview")}</When>
+              }>{t("PendingTitle")}</When></small>
+            </div>
+            <When test=".Pendiente" otherwise={<ToolAction retry />}>
+              <span className="pending">{ic("clock")}{t("Waiting")}</span>
+            </When>
+          </div>
+        </When>
+        {g("end")}
+      </section>
+    </When>
+  );
+}
 function Tools() {
   const icon = g('template "badge" ($.T.App .Titulo)');
   return (
@@ -184,6 +238,7 @@ function Tools() {
           .
         </PageTitle>
         {slot("notices")}
+        <Requests />
         <section className="collection">
           <div className="section-line">
             <h2>
@@ -217,7 +272,7 @@ function Tools() {
                   </div>
                 }
               >
-                <a className="product tile" data-app={g("$.T.App .Titulo")} href={raw('{{if or (eq .Nombre "statusdrop") (eq .Nombre "oneleft")}}{{index $.Nav.Links .Nombre}}{{else}}{{.SSOURL}}{{end}}')}>
+                <a className="product tile" data-app={g("$.T.App .Titulo")} href={raw('{{if or (eq .Nombre "statusdrop") (eq .Nombre "oneleft") (eq .Nombre "games")}}{{index $.Nav.Links .Nombre}}{{else}}{{.SSOURL}}{{end}}')}>
                   <div className="card-top">
                     {icon}
                     {ic("arrow")}
@@ -228,47 +283,24 @@ function Tools() {
             </When>
             {g("end")}
           </div>
-          <When test="not .Concedidas">
+          <When test="and (not .Concedidas) (not .Revisiones)">
             <div className="first-use">
               {ic("grid")}
               {t("Empty")}
             </div>
           </When>
         </section>
-        <When test="and .Herramientas (gt (len .Herramientas) .Concedidas)">
+        <When test=".Disponibles">
           <section className="available">
             <h2>{t("Available")}</h2>
-            <p>{t("Approval")}</p>
+            <p><When test=".TieneHerramienta" otherwise={t("Approval")}>{t("MoreInfo")}</When></p>
             <div>
               {g("range .Herramientas")}
-              <When test="not .Miembro">
+              <When test="and (not .Miembro) (not .Estado)">
                 <div className="offer">
                   {icon}
                   <ToolTitle />
-                  {g("if .Pendiente")}
-                  <span className="pending">
-                    {ic("clock")}
-                    {t("Waiting")}
-                  </span>
-                  {g("else if not .Solicitable")}
-                  <span className="pending">
-                    {ic("lock")}
-                    {t("Invite")}
-                  </span>
-                  {g("else if $.Preview")}
-                  <a className="btn btn-ghost btn-sm" href={"/?add=" + g(".Nombre")}>
-                    {ic("plus")}
-                    {t("Add")}
-                  </a>
-                  {g("else")}
-                  <form method="post" action={"/solicitar/" + g(".Nombre")}>
-                    {raw('<input type="hidden" name="_csrf" value="{{$.CSRF}}">')}
-                    <button className="btn btn-ghost btn-sm" type="submit">
-                      {ic("plus")}
-                      {t("Request")}
-                    </button>
-                  </form>
-                  {g("end")}
+                  <ToolAction />
                 </div>
               </When>
               {g("end")}
@@ -286,7 +318,7 @@ function Tools() {
         <p className="data-info">
           {ic("shield")}
           <span>
-            {t("GrantInfo")} <a href={g(".Web") + "/privacy/"}>{t("PrivacyInfo")} →</a>
+            {t("GrantInfo")} <a href="/cuenta?tab=connected">{t("Connected")}</a>. <a href={g(".Web") + "/privacy/"}>{t("PrivacyInfo")} →</a>
           </span>
         </p>
       </div>
@@ -404,44 +436,68 @@ function Home() {
     </When>
   );
 }
-function Access() {
+function Stages() {
   return (
-    <section className="paper interstitial">
+    <ol className="review-stages" aria-label={t("Requests")}>
+      <li className="done"><span>{ic("check")}</span>{t("Received")}</li>
+      <li aria-current="step"><span>{ic("clock")}</span>{t("Reviewing")}</li>
+      <li><span>{ic("keyhole")}</span>{t("Decision")}</li>
+    </ol>
+  );
+}
+function Access() {
+  const title = (key: string) => <h1 id="access-title" aria-labelledby="access-title service-name">{t(key)}</h1>;
+  return (
+    <section className="paper interstitial access-card">
       <div className="entry-label">
-        {g('template "badge" (.T.App .Grupo.Titulo)')}
+        <div className="service-id">
+          {g('template "badge" (.T.App .Grupo.Titulo)')}
+          <strong id="service-name">{g(".Grupo.Titulo")}</strong>
+        </div>
         <Demo />
       </div>
-      <h1>{g(".Grupo.Titulo")}</h1>
+      <p className="signed-as">{g(".User.Email")}</p>
       {g("if .Pendiente")}
-      <h2>{t("PendingTitle")}</h2>
-      <p className="sub">{t("PendingInfo")}</p>
+        {title("PendingTitle")}
+        <Stages />
+        <p className="sub">{t("PendingInfo")}</p>
+        <a className="btn btn-primary btn-block" href={g(".Next")}>{t("CheckStatus")}{ic("right")}</a>
       {g("else if .Grupo.Solicitable")}
-      <h2>{t("NoAccess")}</h2>
-      <p className="sub">{t("Approval")}</p>
-      <When
-        test=".Preview"
-        otherwise={
+        {g('if eq .Estado "rechazada"')}
+          {title("Declined")}
+          <p className="sub">{t("ReviewAgain")}</p>
+        {g('else if eq .Estado "retirada"')}
+          {title("Withdrawn")}
+          <p className="sub">{t("ReviewAgain")}</p>
+        {g('else if eq .Estado "revisar"')}
+          {title("NeedsReview")}
+          <p className="sub">{t("ReviewAgain")}</p>
+        {g("else if .Automatica")}
+          {title("EnableTool")}
+          <p className="sub">{t("AutomaticInfo")}</p>
+        {g("else")}
+          {title("NoAccess")}
+          <p className="sub">{t("FirstRequest")}</p>
+        {g("end")}
+        <When test=".Preview" otherwise={
           <form method="post" action={"/solicitar/" + g(".Grupo.Nombre")}>
-            {raw(
-              '<input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="next" value="{{.Next}}">',
-            )}
+            {raw('<input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="next" value="{{.Next}}">')}
             <button className="btn btn-primary btn-block" type="submit">
-              {t("Request")}
+              <When test=".Automatica" otherwise={t("Request")}>{t("Enable")}</When>
+              {ic("right")}
             </button>
           </form>
-        }
-      >
-        <a className="btn btn-primary btn-block" href="/solicitud?estado=pendiente">
-          {t("Request")}
-        </a>
-      </When>
+        }>
+          <a className="btn btn-primary btn-block" href="/solicitud?estado=pendiente">{t("Request")}</a>
+        </When>
       {g("else")}
-      <h2>{t("Invite")}</h2>
-      <p className="sub">{t("InviteInfo")}</p>
+        {title("Invite")}
+        <p className="sub">{t("InviteInfo")}</p>
       {g("end")}
-      <a className="btn btn-ghost btn-block" href="/">
-        {t("MyTools")}
-      </a>
+      <div className="access-links">
+        <a href="/">{t("MyTools")}</a>
+        <When test="not .Preview"><a href={"/salir?next="+g(".Next")}>{t("SwitchUser")}</a></When>
+      </div>
     </section>
   );
 }
@@ -482,6 +538,7 @@ function Consent() {
           {t("Cancel")}
         </a>
       </When>
+      <When test="not .Preview"><p className="alt"><a href={"/salir?next="+g(".Next")}>{t("SwitchUser")}</a></p></When>
       <p className="fine">
         {t("ConsentHint")} <a href="/cuenta?tab=connected">{t("Connected")}</a>.
       </p>

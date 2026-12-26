@@ -17,6 +17,7 @@ import (
 	"github.com/Ulzuhan/kaicorp-account/internal/gotrue"
 	"github.com/Ulzuhan/kaicorp-account/internal/session"
 	"github.com/Ulzuhan/kaicorp-account/internal/store"
+	"github.com/Ulzuhan/kaicorp-account/internal/web"
 )
 
 // mensajeRevisaCorreo es el mismo texto para «nuevo», «ya existía» y «no
@@ -161,10 +162,10 @@ func (s *Server) prepararPendienteExistente(ctx context.Context, email, password
 	return true, nil
 }
 
-func (s *Server) redireccionRegistro(intent, next string) string {
+func (s *Server) redireccionRegistro(r *http.Request, intent string) string {
 	u := *s.cfg.PublicURL
 	u.Path = "/verificar"
-	u.RawQuery = url.Values{"setup": {intent}, "next": {s.nextSeguro(next)}}.Encode()
+	u.RawQuery = url.Values{"lang": {web.Idioma(r, s.ses.Secure())}, "setup": {intent}, "next": {"/"}}.Encode()
 	u.Fragment = ""
 	return u.String()
 }
@@ -173,7 +174,7 @@ func (s *Server) redireccionRegistro(intent, next string) string {
 
 func (s *Server) entrarGET(w http.ResponseWriter, r *http.Request) {
 	if sesionDe(r) != nil {
-		http.Redirect(w, r, s.nextSeguro(r.URL.Query().Get("next")), http.StatusSeeOther)
+		http.Redirect(w, r, s.conPreferencias(r, s.nextSeguro(r.URL.Query().Get("next"))), http.StatusSeeOther)
 		return
 	}
 	s.render(w, r, "entrar.html", "Sign in", map[string]any{"Next": s.nextSeguro(r.URL.Query().Get("next"))}, http.StatusOK)
@@ -315,6 +316,7 @@ func (s *Server) factorGET(w http.ResponseWriter, r *http.Request) {
 	p := s.leerPendienteMFA(r)
 	if p == nil {
 		s.borrarPendienteMFA(w)
+		s.ponerFlash(w, "This verification has expired. Sign in again.")
 		http.Redirect(w, r, "/entrar", http.StatusSeeOther)
 		return
 	}
@@ -381,6 +383,7 @@ func (s *Server) factorPOST(w http.ResponseWriter, r *http.Request) {
 	p := s.leerPendienteMFA(r)
 	if p == nil {
 		s.borrarPendienteMFA(w)
+		s.ponerFlash(w, "This verification has expired. Sign in again.")
 		http.Redirect(w, r, "/entrar", http.StatusSeeOther)
 		return
 	}
@@ -432,7 +435,7 @@ func (s *Server) factorPOST(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if p.Proposito == propositoRecuperacion {
-		if err := s.emitirCapacidadPasswordEnAutoridad(w, gs, "aal2", propositoRecuperacion, p.Emitido, p.Generacion, p.GeneracionLigada); err != nil {
+		if err := s.emitirCapacidadPasswordConNextYAutoridad(w, gs, "aal2", propositoRecuperacion, s.rutaRegreso(p.Next), "", p.Emitido, p.Generacion, p.GeneracionLigada); err != nil {
 			log.Printf("crear capacidad de recuperación: %v", err)
 			s.errorPagina(w, r, http.StatusInternalServerError, "Reset", "Could not finish the recovery. Ask for a new link.")
 			return
@@ -469,7 +472,7 @@ func (s *Server) factorPOST(w http.ResponseWriter, r *http.Request) {
 func (s *Server) registroGET(w http.ResponseWriter, r *http.Request) {
 	if sesionDe(r) != nil {
 		// Ya tiene cuenta y sesión: a donde iba (la web, el consentimiento), no a la portada.
-		http.Redirect(w, r, s.nextSeguro(r.URL.Query().Get("next")), http.StatusSeeOther)
+		http.Redirect(w, r, s.conPreferencias(r, s.nextSeguro(r.URL.Query().Get("next"))), http.StatusSeeOther)
 		return
 	}
 	s.render(w, r, "registro.html", "Create an account", map[string]any{"Next": s.nextSeguro(r.URL.Query().Get("next"))}, http.StatusOK)
@@ -505,19 +508,20 @@ func (s *Server) registroPOST(w http.ResponseWriter, r *http.Request) {
 		s.errorPagina(w, r, http.StatusInternalServerError, "Create account", "The account could not be prepared. Try again.")
 		return
 	}
+	s.guardarRegreso(w, intent, next)
 	preparada, err := s.prepararPendienteExistente(r.Context(), email, password)
 	if err != nil {
 		// No se pide un correo nuevo si no se pudo invalidar primero una
 		// credencial pendiente antigua. Hacia fuera sigue siendo indistinguible.
 		log.Printf("preparar registro pendiente: %v", err)
-		s.render(w, r, "correo.html", "Check your inbox", map[string]any{"Mensaje": mensajeRevisaCorreo, "Email": email}, http.StatusOK)
+		s.render(w, r, "correo.html", "Check your inbox", map[string]any{"Mensaje": mensajeRevisaCorreo, "Reenviar": true, "Next": next}, http.StatusOK)
 		return
 	}
 	if !preparada {
-		s.render(w, r, "correo.html", "Check your inbox", map[string]any{"Mensaje": mensajeRevisaCorreo, "Email": email}, http.StatusOK)
+		s.render(w, r, "correo.html", "Check your inbox", map[string]any{"Mensaje": mensajeRevisaCorreo, "Reenviar": true, "Next": next}, http.StatusOK)
 		return
 	}
-	redirectTo := s.redireccionRegistro(intent, next)
+	redirectTo := s.redireccionRegistro(r, intent)
 	if _, err := s.gt.Signup(r.Context(), email, password, name, redirectTo); err != nil {
 		// Cualquier error se tapa, INCLUIDOS weak_password, signup_disabled y el
 		// 429: el orden de validación de GoTrue puede variar, así que exponer uno
@@ -529,7 +533,7 @@ func (s *Server) registroPOST(w http.ResponseWriter, r *http.Request) {
 		// sería decir qué correos tienen cuenta. Se vio en la prueba del 09-09.
 		log.Printf("signup: %v", err)
 	}
-	s.render(w, r, "correo.html", "Check your inbox", map[string]any{"Mensaje": mensajeRevisaCorreo, "Email": email}, http.StatusOK)
+	s.render(w, r, "correo.html", "Check your inbox", map[string]any{"Mensaje": mensajeRevisaCorreo, "Reenviar": true, "Next": next}, http.StatusOK)
 }
 
 // ── Reenviar la confirmación ───────────────────────────────────────────────
@@ -538,44 +542,46 @@ func (s *Server) registroPOST(w http.ResponseWriter, r *http.Request) {
 // exista o no la cuenta, y esta app también: «check your inbox».
 
 func (s *Server) reenviarGET(w http.ResponseWriter, r *http.Request) {
-	s.render(w, r, "reenviar.html", "Send the confirmation again", map[string]any{"Email": r.URL.Query().Get("email")}, http.StatusOK)
+	s.render(w, r, "reenviar.html", "Send the confirmation again", map[string]any{"Next": s.nextSeguro(r.URL.Query().Get("next"))}, http.StatusOK)
 }
 
 func (s *Server) reenviarPOST(w http.ResponseWriter, r *http.Request) {
+	next := s.nextSeguro(r.PostFormValue("next"))
 	if s.frena(w, r, "reenviar", 3, 1) {
 		return
 	}
 	email, ok := correoValido(r.PostFormValue("email"))
 	if !ok {
-		s.render(w, r, "reenviar.html", "Send the confirmation again", map[string]any{"Error": "That does not look like an email address."}, http.StatusBadRequest)
+		s.render(w, r, "reenviar.html", "Send the confirmation again", map[string]any{"Error": "That does not look like an email address.", "Next": next}, http.StatusBadRequest)
 		return
 	}
 	password, err := passwordPendienteDesconocida()
 	if err != nil {
 		log.Printf("crear contraseña para reenvío: %v", err)
-		s.render(w, r, "correo.html", "Check your inbox", map[string]any{"Mensaje": mensajeRevisaCorreo, "Email": email}, http.StatusOK)
+		s.render(w, r, "correo.html", "Check your inbox", map[string]any{"Mensaje": mensajeRevisaCorreo, "Reenviar": true, "Next": next}, http.StatusOK)
 		return
 	}
 	intent, err := s.emitirIntencionRegistro(email, password)
 	if err != nil {
 		log.Printf("crear intención para reenvío: %v", err)
-		s.render(w, r, "correo.html", "Check your inbox", map[string]any{"Mensaje": mensajeRevisaCorreo, "Email": email}, http.StatusOK)
+		s.render(w, r, "correo.html", "Check your inbox", map[string]any{"Mensaje": mensajeRevisaCorreo, "Reenviar": true, "Next": next}, http.StatusOK)
 		return
 	}
+	s.guardarRegreso(w, intent, next)
 	preparada, err := s.prepararPendienteExistente(r.Context(), email, password)
 	if err != nil {
 		log.Printf("preparar reenvío pendiente: %v", err)
-		s.render(w, r, "correo.html", "Check your inbox", map[string]any{"Mensaje": mensajeRevisaCorreo, "Email": email}, http.StatusOK)
+		s.render(w, r, "correo.html", "Check your inbox", map[string]any{"Mensaje": mensajeRevisaCorreo, "Reenviar": true, "Next": next}, http.StatusOK)
 		return
 	}
 	if !preparada {
-		s.render(w, r, "correo.html", "Check your inbox", map[string]any{"Mensaje": mensajeRevisaCorreo, "Email": email}, http.StatusOK)
+		s.render(w, r, "correo.html", "Check your inbox", map[string]any{"Mensaje": mensajeRevisaCorreo, "Reenviar": true, "Next": next}, http.StatusOK)
 		return
 	}
-	if err := s.gt.Resend(r.Context(), "signup", email, s.redireccionRegistro(intent, "/")); err != nil {
+	if err := s.gt.Resend(r.Context(), "signup", email, s.redireccionRegistro(r, intent)); err != nil {
 		log.Printf("reenviar confirmación: %v", err) // se tapa: decirlo delataría cuentas
 	}
-	s.render(w, r, "correo.html", "Check your inbox", map[string]any{"Mensaje": mensajeRevisaCorreo, "Email": email}, http.StatusOK)
+	s.render(w, r, "correo.html", "Check your inbox", map[string]any{"Mensaje": mensajeRevisaCorreo, "Reenviar": true, "Next": next}, http.StatusOK)
 }
 
 // ── Verificar (confirmación, invitación, cambio de correo, enlace mágico) ──
@@ -834,12 +840,13 @@ func (s *Server) verificarPOST(w http.ResponseWriter, r *http.Request) {
 			s.errorPagina(w, r, http.StatusBadRequest, "The address does not match", "The account in this link does not match the recovery request. Ask for a new link.")
 			return
 		}
+		regreso := s.regresoCorreo(w, r, r.PostFormValue("recovery_intent"))
 		if gs.User.HasVerifiedFactor() {
-			s.ponerPendienteMFAConAutoridad(w, gs, "/restablecer", false, propositoRecuperacion, "", emitidoSesion(gs), recuperacion.Generacion, recuperacion.GeneracionLigada)
+			s.ponerPendienteMFAConAutoridad(w, gs, regreso, false, propositoRecuperacion, "", emitidoSesion(gs), recuperacion.Generacion, recuperacion.GeneracionLigada)
 			http.Redirect(w, r, "/factor", http.StatusSeeOther)
 			return
 		}
-		if err := s.emitirCapacidadPasswordEnAutoridad(w, gs, "aal1", propositoRecuperacion, emitidoSesion(gs), recuperacion.Generacion, recuperacion.GeneracionLigada); err != nil {
+		if err := s.emitirCapacidadPasswordConNextYAutoridad(w, gs, "aal1", propositoRecuperacion, regreso, "", emitidoSesion(gs), recuperacion.Generacion, recuperacion.GeneracionLigada); err != nil {
 			log.Printf("crear capacidad de recuperación: %v", err)
 			s.errorPagina(w, r, http.StatusInternalServerError, "Reset", "Could not prepare the reset. Ask for a new link and try again.")
 			return
@@ -854,7 +861,9 @@ func (s *Server) verificarPOST(w http.ResponseWriter, r *http.Request) {
 		// acotada para elegir la contraseña final.
 		if typ == "invite" {
 			next = "/cuenta"
-		} else if strings.HasPrefix(next, "https://") {
+		} else if regreso := s.regresoCorreo(w, r, r.PostFormValue("setup_intent")); regreso != "/" {
+			next = regreso
+		} else if strings.HasPrefix(next, "https://") || strings.HasPrefix(next, "/oauth/") {
 			next = "/"
 		}
 		passwordActual := passwordRegistro
@@ -936,6 +945,18 @@ func (s *Server) propositoCapacidadAlta(r *http.Request) (propositoPassword, boo
 	return encontrado, encontrado != ""
 }
 
+// El corte sigue siendo estricto. El aviso al navegador se emite cuando un
+// inicio nuevo ya puede tener una marca posterior. Un fallo de reloj no revierte
+// ni repite un cambio ya confirmado.
+func (s *Server) avisarCambioCredencial(w http.ResponseWriter, r *http.Request, userID, mensaje string) {
+	if s.st != nil {
+		if err := s.st.EsperarInicioPosterior(r.Context(), userID); err != nil && r.Context().Err() == nil {
+			log.Printf("espera tras cambiar credenciales: %v", err)
+		}
+	}
+	s.ponerFlash(w, mensaje)
+}
+
 func (s *Server) registroPasswordGET(w http.ResponseWriter, r *http.Request) {
 	if _, ok := s.propositoCapacidadAlta(r); !ok {
 		http.Redirect(w, r, "/recuperar", http.StatusSeeOther)
@@ -1015,23 +1036,24 @@ func (s *Server) registroPasswordPOST(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.descartarCapacidadPassword(w, id, capacidad)
-	s.ponerFlash(w, "Your address is confirmed and your password is saved. Welcome. Ask for the tools you need below; a person reads the first request.")
-	http.Redirect(w, r, s.nextSeguro(capacidad.next), http.StatusSeeOther)
+	s.avisarCambioCredencial(w, r, u.ID, "Your address is confirmed and your password is saved. Welcome. Ask for the tools you need below; a person reads the first request.")
+	http.Redirect(w, r, s.trasPassword(r, capacidad.next), http.StatusSeeOther)
 }
 
 // ── Recuperar contraseña ───────────────────────────────────────────────────
 
 func (s *Server) recuperarGET(w http.ResponseWriter, r *http.Request) {
-	s.render(w, r, "recuperar.html", "Reset your password", nil, http.StatusOK)
+	s.render(w, r, "recuperar.html", "Reset your password", map[string]any{"Next": s.nextSeguro(r.URL.Query().Get("next"))}, http.StatusOK)
 }
 
 func (s *Server) recuperarPOST(w http.ResponseWriter, r *http.Request) {
+	next := s.nextSeguro(r.PostFormValue("next"))
 	if s.frena(w, r, "recuperar", 5, 2) {
 		return
 	}
 	email, ok := correoValido(r.PostFormValue("email"))
 	if !ok {
-		s.render(w, r, "recuperar.html", "Reset your password", map[string]any{"Error": "That does not look like an email address."}, http.StatusBadRequest)
+		s.render(w, r, "recuperar.html", "Reset your password", map[string]any{"Error": "That does not look like an email address.", "Next": next}, http.StatusBadRequest)
 		return
 	}
 	intent, err := s.emitirIntencionRecuperacion(r.Context(), email)
@@ -1040,14 +1062,15 @@ func (s *Server) recuperarPOST(w http.ResponseWriter, r *http.Request) {
 		s.errorPagina(w, r, http.StatusInternalServerError, "Reset", "The recovery could not be prepared. Try again.")
 		return
 	}
-	redirectTo := s.cfg.PublicURL.String() + "/restablecer?intent=" + url.QueryEscape(intent)
+	s.guardarRegreso(w, intent, next)
+	redirectTo := s.cfg.PublicURL.String() + "/restablecer?lang=" + web.Idioma(r, s.ses.Secure()) + "&intent=" + url.QueryEscape(intent)
 	if err := s.gt.Recover(r.Context(), email, redirectTo); err != nil {
 		// Se tapa todo, también el 429: sólo lo devuelve para correos que
 		// existen, así que enseñarlo sería enumerar. El freno por IP de arriba
 		// ya limita el abuso.
 		log.Printf("recover: %v", err)
 	}
-	s.render(w, r, "correo.html", "Check your inbox", map[string]any{"Mensaje": mensajeRevisaCorreo}, http.StatusOK)
+	s.render(w, r, "correo.html", "Check your inbox", map[string]any{"Mensaje": mensajeRevisaCorreo, "Next": next, "Recovery": true}, http.StatusOK)
 }
 
 func (s *Server) restablecerGET(w http.ResponseWriter, r *http.Request) {
@@ -1113,14 +1136,15 @@ func (s *Server) restablecerPOST(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.descartarCapacidadPassword(w, id, capacidad)
-	s.ponerFlash(w, "Your password is changed.")
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	s.avisarCambioCredencial(w, r, a.UserID, "Your password is changed.")
+	http.Redirect(w, r, s.trasPassword(r, capacidad.next), http.StatusSeeOther)
 }
 
 // ── Salir ──────────────────────────────────────────────────────────────────
 
 func (s *Server) salir(w http.ResponseWriter, r *http.Request) {
 	s.ses.Cerrar(r.Context(), w, sesionDe(r))
+	s.ponerRegreso(w, "", -1)
 	s.borrarPendienteMFA(w)
 	http.Redirect(w, r, s.nextSeguro(r.PostFormValue("next")), http.StatusSeeOther)
 }
@@ -1132,7 +1156,7 @@ func (s *Server) salirGET(w http.ResponseWriter, r *http.Request) {
 	if sesionDe(r) == nil {
 		// Sin sesión no hay nada que cerrar: de vuelta a donde estaba (la web),
 		// no a la portada de la cuenta.
-		http.Redirect(w, r, s.nextSeguro(r.URL.Query().Get("next")), http.StatusSeeOther)
+		http.Redirect(w, r, s.conPreferencias(r, s.nextSeguro(r.URL.Query().Get("next"))), http.StatusSeeOther)
 		return
 	}
 	s.render(w, r, "salir.html", "Sign out", map[string]any{"Next": s.nextSeguro(r.URL.Query().Get("next"))}, http.StatusOK)
