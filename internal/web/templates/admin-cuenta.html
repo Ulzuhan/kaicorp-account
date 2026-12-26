@@ -75,7 +75,7 @@
             <tbody>
             {{range .Solicitudes}}<tr>
               <td data-label="Tool"><strong>{{.Grupo}}</strong></td>
-              <td data-label="State">{{if eq .Estado "pendiente"}}<span class="pill soon">Pending</span>{{else if eq .Estado "aprobada"}}<span class="pill live">Approved</span>{{else if eq .Estado "rechazada"}}<span class="pill bad">Rejected</span>{{else if eq .Estado "automatica"}}<span class="pill live">Automatic</span>{{else}}<span class="pill off">{{.Estado}}</span>{{end}}</td>
+              <td data-label="State">{{if eq .Estado "pendiente"}}<span class="pill soon">Pending</span>{{else if eq .Estado "aprobada"}}<span class="pill live">Approved</span>{{else if eq .Estado "rechazada"}}<span class="pill bad">Rejected</span>{{else if eq .Estado "automatica"}}<span class="pill live">Automatic</span>{{else if eq .Estado "retirada"}}<span class="pill off">Access withdrawn</span>{{else}}<span class="pill off">{{.Estado}}</span>{{end}}</td>
               <td data-label="Asked" class="muted">{{.Creada.Format "2006-01-02 15:04"}}</td>
               <td data-label="By" class="muted">{{if .Por}}{{.Por}}{{else}}—{{end}}</td>
             </tr>{{end}}

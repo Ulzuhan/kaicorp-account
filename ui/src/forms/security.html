@@ -10,7 +10,7 @@
   {{range .MFA.Passkeys}}
   <form method="post" action="/cuenta/mfa/confirmar" class="passkey content" data-passkey="request" data-options="{{.Options}}">
     <input type="hidden" name="_csrf" value="{{$.CSRF}}"><input type="hidden" name="factor_id" value="{{.FactorID}}"><input type="hidden" name="challenge_id" value="{{.ChallengeID}}"><input type="hidden" name="credential" value="">
-    <div class="form-actions inline"><button class="btn btn-primary btn-sm" type="button" data-passkey-go>{{$.T.Use}} {{if .Nombre}}“{{.Nombre}}”{{else}}{{$.T.Passkey}}{{end}}</button><span class="fine status" data-passkey-status hidden></span></div>
+    <div class="form-actions inline"><button class="btn btn-primary btn-sm" type="button" data-passkey-go>{{$.T.Use}} {{if .Nombre}}“{{.Nombre}}”{{else}}{{$.T.Passkey}}{{end}}</button><span class="fine status" data-passkey-status role="status" hidden data-cancel="{{$.T.KeyCancel}}" data-exists="{{$.T.KeyExists}}" data-failed="{{$.T.KeyError}}" data-unsupported="{{$.T.KeyUnavailable}}" data-wait="{{$.T.KeyWaiting}}" data-check="{{$.T.KeyReady}}" data-reload="{{$.T.KeyReload}}"></span></div>
   </form>
   {{end}}
   {{with .MFA.TOTP}}
@@ -59,7 +59,7 @@
     <p class="lede mt0">{{$.T.KeyHelp}}</p>
     <form method="post" action="/cuenta/passkey/verificar" class="passkey" data-passkey="create" data-options="{{.Passkey.Options}}">
       <input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="factor_id" value="{{.Passkey.FactorID}}"><input type="hidden" name="challenge_id" value="{{.Passkey.ChallengeID}}"><input type="hidden" name="credential" value="">
-      <div class="form-actions inline"><button class="btn btn-primary btn-sm" type="button" data-passkey-go>{{$.T.CreateKey}}</button><span class="fine status" data-passkey-status hidden></span></div>
+      <div class="form-actions inline"><button class="btn btn-primary btn-sm" type="button" data-passkey-go>{{$.T.CreateKey}}</button><span class="fine status" data-passkey-status role="status" hidden data-cancel="{{$.T.KeyCancel}}" data-exists="{{$.T.KeyExists}}" data-failed="{{$.T.KeyError}}" data-unsupported="{{$.T.KeyUnavailable}}" data-wait="{{$.T.KeyWaiting}}" data-check="{{$.T.KeyReady}}" data-reload="{{$.T.KeyReload}}"></span></div>
     </form>
     <form method="post" action="/cuenta/factor/borrar"><input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="factor_id" value="{{.Passkey.FactorID}}"><button class="btn btn-ghost btn-sm" type="submit">{{$.T.Cancel}}</button></form>
   </div>

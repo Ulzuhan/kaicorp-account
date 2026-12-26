@@ -1,12 +1,20 @@
 {{define "content"}}
 {{/* Generada por ui/src/render.tsx. */}}
-<section class="paper interstitial"><div class="entry-label">{{template "badge" (.T.App .Grupo.Titulo)}}{{if .Preview}}<span class="demo">{{$.T.Demo}}</span>{{end}}</div><h1>{{.Grupo.Titulo}}</h1>
-{{if .Pendiente}}<h2>{{$.T.PendingTitle}}</h2>
-<p class="sub">{{$.T.PendingInfo}}</p>
-{{else if .Grupo.Solicitable}}<h2>{{$.T.NoAccess}}</h2>
-<p class="sub">{{$.T.Approval}}</p>
-{{if .Preview}}<a class="btn btn-primary btn-block" href="/solicitud?estado=pendiente">{{$.T.Request}}</a>{{else}}<form action="/solicitar/{{.Grupo.Nombre}}" method="post"><input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="next" value="{{.Next}}"><button class="btn btn-primary btn-block" type="submit">{{$.T.Request}}</button></form>
-{{end}}{{else}}<h2>{{$.T.Invite}}</h2>
+<section class="paper interstitial access-card"><div class="entry-label"><div class="service-id">{{template "badge" (.T.App .Grupo.Titulo)}}<strong id="service-name">{{.Grupo.Titulo}}</strong></div>{{if .Preview}}<span class="demo">{{$.T.Demo}}</span>{{end}}</div><p class="signed-as">{{.User.Email}}</p>
+{{if .Pendiente}}<h1 id="access-title" aria-labelledby="access-title service-name">{{$.T.PendingTitle}}</h1>
+<ol class="review-stages" aria-label="{{$.T.Requests}}"><li class="done"><span>{{template "ic" "check"}}</span>{{$.T.Received}}</li><li aria-current="step"><span>{{template "ic" "clock"}}</span>{{$.T.Reviewing}}</li><li><span>{{template "ic" "keyhole"}}</span>{{$.T.Decision}}</li></ol><p class="sub">{{$.T.PendingInfo}}</p>
+<a class="btn btn-primary btn-block" href="{{.Next}}">{{$.T.CheckStatus}}{{template "ic" "right"}}</a>{{else if .Grupo.Solicitable}}{{if eq .Estado "rechazada"}}<h1 id="access-title" aria-labelledby="access-title service-name">{{$.T.Declined}}</h1>
+<p class="sub">{{$.T.ReviewAgain}}</p>
+{{else if eq .Estado "retirada"}}<h1 id="access-title" aria-labelledby="access-title service-name">{{$.T.Withdrawn}}</h1>
+<p class="sub">{{$.T.ReviewAgain}}</p>
+{{else if eq .Estado "revisar"}}<h1 id="access-title" aria-labelledby="access-title service-name">{{$.T.NeedsReview}}</h1>
+<p class="sub">{{$.T.ReviewAgain}}</p>
+{{else if .Automatica}}<h1 id="access-title" aria-labelledby="access-title service-name">{{$.T.EnableTool}}</h1>
+<p class="sub">{{$.T.AutomaticInfo}}</p>
+{{else}}<h1 id="access-title" aria-labelledby="access-title service-name">{{$.T.NoAccess}}</h1>
+<p class="sub">{{$.T.FirstRequest}}</p>
+{{end}}{{if .Preview}}<a class="btn btn-primary btn-block" href="/solicitud?estado=pendiente">{{$.T.Request}}</a>{{else}}<form action="/solicitar/{{.Grupo.Nombre}}" method="post"><input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="next" value="{{.Next}}"><button class="btn btn-primary btn-block" type="submit">{{if .Automatica}}{{$.T.Enable}}{{else}}{{$.T.Request}}{{end}}{{template "ic" "right"}}</button></form>
+{{end}}{{else}}<h1 id="access-title" aria-labelledby="access-title service-name">{{$.T.Invite}}</h1>
 <p class="sub">{{$.T.InviteInfo}}</p>
-{{end}}<a class="btn btn-ghost btn-block" href="/">{{$.T.MyTools}}</a></section>
+{{end}}<div class="access-links"><a href="/">{{$.T.MyTools}}</a>{{if not .Preview}}<a href="/salir?next={{.Next}}">{{$.T.SwitchUser}}</a>{{end}}</div></section>
 {{end}}

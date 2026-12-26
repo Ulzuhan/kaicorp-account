@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 	"unicode"
 )
 
@@ -35,10 +36,25 @@ func cargar() map[string]Textos {
 	return out
 }
 
+// Alcance muestra lo que devuelve el proveedor también en las conexiones.
+func (t Textos) Alcance(scope string) string {
+	switch scope {
+	case "openid":
+		return t["ShareID"]
+	case "email":
+		return t["ShareEmail"]
+	case "profile":
+		return t["ShareName"]
+	case "phone":
+		return t["SharePhone"]
+	}
+	return scope
+}
+
 // Los grupos personalizados conservan el título y la descripción de la instalación.
 func (t Textos) App(nombre string) string {
 	switch strings.ToLower(nombre) {
-	case "docdrop", "secretdrop", "tabup", "trippanel", "linkup", "qr-forge", "pixelforge", "statusdrop":
+	case "oneleft", "games", "docdrop", "secretdrop", "tabup", "trippanel", "linkup", "qr-forge", "pixelforge", "statusdrop":
 		return strings.ToLower(nombre)
 	default:
 		return "app"
@@ -50,6 +66,10 @@ func (t Textos) Descripcion(lang, nombre, original string) string {
 		return original
 	}
 	switch t.App(nombre) {
+	case "oneleft":
+		return t["OneLeft"]
+	case "games":
+		return t["Games"]
 	case "trippanel":
 		return t["TripPanel"]
 	case "tabup":
@@ -68,6 +88,16 @@ func (t Textos) Descripcion(lang, nombre, original string) string {
 		return t["StatusDrop"]
 	}
 	return original
+}
+
+// Las fechas de sesión siguen indicando UTC. Se usa la convención del idioma
+// de la pantalla sin deducir zona horaria o país del agente de usuario.
+func (t Textos) Fecha(iso string) string {
+	d, err := time.Parse("2006-01-02", iso)
+	if err != nil {
+		return iso
+	}
+	return d.Format(t["DateLayout"])
 }
 
 func (t Textos) Inicial(nombre string) string {
@@ -100,35 +130,48 @@ func idiomaCompartido(r *http.Request, segura bool) string {
 	return ""
 }
 
-// Localizar añade el catálogo y las opciones de idioma a la página. Solo se
-// conserva el destino ya validado por el controlador, nunca la consulta completa.
-func Localizar(w http.ResponseWriter, r *http.Request, pagina string, datos map[string]any, segura bool) {
-	cookie := "account_lang"
+func nombreIdioma(segura bool) string {
 	if segura {
-		cookie = "__Host-account_lang"
+		return "__Host-account_lang"
 	}
-	lang := "en"
-	if c, err := r.Cookie(cookie); err == nil && catalogos[c.Value] != nil {
-		lang = c.Value
+	return "account_lang"
+}
+
+// Idioma también lo usa el servidor para formar los enlaces de correo.
+func Idioma(r *http.Request, segura bool) string {
+	if r.Method == http.MethodGet {
+		if q := r.URL.Query()["lang"]; len(q) == 1 && catalogos[q[0]] != nil {
+			return q[0]
+		}
 	}
-	// Solo una preferencia visual. La cookie de Account sigue siendo host-only.
 	if preferencia := idiomaCompartido(r, segura); preferencia != "" {
-		lang = preferencia
+		return preferencia
 	}
+	if c := r.CookiesNamed(nombreIdioma(segura)); len(c) == 1 && catalogos[c[0].Value] != nil {
+		return c[0].Value
+	}
+	return "en"
+}
+
+// Localizar conserva sólo la ruta ya validada por el controlador.
+func Localizar(w http.ResponseWriter, r *http.Request, pagina string, datos map[string]any, segura bool) {
+	lang := Idioma(r, segura)
 	titulo, traducida := pantallas[pagina]
+	tituloOriginal, _ := datos["Title"].(string)
 	if pagina == "cuenta.html" {
 		datos["Section"] = seccionCuenta(r.URL.Query().Get("tab"), datos)
 		titulo = "Account"
 	}
-	if (traducida || pagina == "correo.html") && r.Method == http.MethodGet {
-		if solicitado := r.URL.Query().Get("lang"); catalogos[solicitado] != nil {
-			lang = solicitado
-			http.SetCookie(w, &http.Cookie{Name: cookie, Value: lang, Secure: segura, HttpOnly: true, SameSite: http.SameSiteLaxMode, Path: "/", MaxAge: 180 * 86400})
+	if r.Method == http.MethodGet {
+		if q := r.URL.Query()["lang"]; len(q) == 1 && q[0] == lang {
+			http.SetCookie(w, &http.Cookie{Name: nombreIdioma(segura), Value: lang, Secure: segura, HttpOnly: true, SameSite: http.SameSiteLaxMode, Path: "/", MaxAge: 180 * 86400})
 		}
+	}
+	if (traducida || pagina == "correo.html") && r.Method == http.MethodGet {
 		opciones := make([]Opcion, 0, len(idiomas))
 		for _, op := range idiomas {
 			q := url.Values{"lang": {op.Codigo}}
-			if pagina == "entrar.html" || pagina == "registro.html" || pagina == "salir.html" {
+			if pagina == "entrar.html" || pagina == "registro.html" || pagina == "salir.html" || pagina == "recuperar.html" || pagina == "reenviar.html" {
 				if vuelta, ok := datos["Next"].(string); ok && vuelta != "" && vuelta != "/" {
 					q.Set("next", vuelta)
 				}
@@ -148,6 +191,9 @@ func Localizar(w http.ResponseWriter, r *http.Request, pagina string, datos map[
 		datos["Idiomas"] = opciones
 	}
 	t := catalogos[lang]
+	if pagina == "cuenta.html" {
+		titulo = map[string]string{"profile": "Profile", "password-change": "Password", "security": "Factor", "connected": "Connected", "sessions": "Sessions"}[datos["Section"].(string)]
+	}
 	if pagina == "consent.html" {
 		if scopes, ok := datos["Scopes"].([]string); ok {
 			claves := map[string]string{"Your account identifier": "ShareID", "Your email address": "ShareEmail", "Your name": "ShareName", "Your phone number": "SharePhone"}
@@ -158,6 +204,10 @@ func Localizar(w http.ResponseWriter, r *http.Request, pagina string, datos map[
 			}
 		}
 	}
+	if mensaje, ok := datos["Flash"].(string); ok && (mensaje == catalogos["en"]["MsgCloseError"] || mensaje == catalogos["en"]["DisconnectFailed"] || mensaje == catalogos["en"]["FactorExpired"]) {
+		datos["Error"] = mensaje
+		delete(datos, "Flash")
+	}
 	datos["Lang"], datos["T"], datos["Pagina"] = lang, t, pagina
 	w.Header().Set("Content-Language", lang)
 	if pagina == "home.html" && datos["Title"] == "" {
@@ -165,6 +215,9 @@ func Localizar(w http.ResponseWriter, r *http.Request, pagina string, datos map[
 	}
 	if traducida {
 		datos["Title"] = t[titulo]
+	}
+	if pagina == "sin-acceso.html" && tituloOriginal != "" {
+		datos["Title"] = t["Access"] + " · " + tituloOriginal
 	}
 	if pagina == "correo.html" && datos["Title"] == "Check your inbox" {
 		datos["Title"] = t["Inbox"]
@@ -244,10 +297,18 @@ func traducirMensaje(t Textos, msg string) string {
 	case "The name has to be between 1 and 80 characters.":
 		return t["InvalidName"]
 	}
+	if correo, ok := strings.CutPrefix(msg, "Your email is now "); ok {
+		if correo, ok = strings.CutSuffix(correo, ". Use it to sign in from now on."); ok {
+			return strings.Replace(t["EmailUpdated"], "{email}", correo, 1)
+		}
+	}
 	// Algunos controladores añaden contexto a los errores de identidad.
 	original := msg
 	if sinPrefijo, ok := strings.CutPrefix(msg, "That did not work: "); ok {
 		original = strings.TrimSuffix(sinPrefijo, " Try again.")
+	}
+	if clave := mensajesAcceso[original]; clave != "" {
+		return t[clave]
 	}
 	for k, valor := range catalogos["en"] {
 		if valor == original {
@@ -255,9 +316,9 @@ func traducirMensaje(t Textos, msg string) string {
 		}
 	}
 	for sufijo, clave := range map[string]string{
-		": access granted. You already had an approved account, so no one needs to read this one.": "Granted",
-		": request sent. A person reads the first one; you will get access once it is approved.":   "Waiting",
-		" is by invitation only.": "Invite",
+		": access granted.":         "Granted",
+		": request pending review.": "Waiting",
+		" is by invitation only.":   "Invite",
 	} {
 		if strings.HasSuffix(msg, sufijo) {
 			return strings.TrimSuffix(msg, sufijo) + " · " + t[clave]

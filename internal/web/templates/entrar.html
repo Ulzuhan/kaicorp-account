@@ -11,7 +11,7 @@
     <div class="with-icon">{{template "ic" "mail"}}<input class="input" id="email" name="email" type="email" autocomplete="username" required{{if not .Preview}} autofocus{{end}} value="{{.Email}}" placeholder="you@example.com"></div>
   </div>
   <div class="field">
-    <div class="row"><label for="password">{{.T.Password}}</label><a href="/recuperar">{{.T.Forgot}}</a></div>
+    <div class="row"><label for="password">{{.T.Password}}</label><a href="/recuperar{{if and .Next (ne .Next "/")}}?next={{.Next}}{{end}}">{{.T.Forgot}}</a></div>
     <div class="with-icon">{{template "ic" "lock"}}<input class="input" id="password" name="password" {{if .Preview}}type="text" value="••••••••••••"{{else}}type="password" autocomplete="current-password" required{{end}}></div>
   </div>
   {{if .Preview}}</fieldset>{{end}}

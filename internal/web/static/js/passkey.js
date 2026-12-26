@@ -58,10 +58,10 @@
     return out;
   }
 
-  function mensaje(e) {
-    if (e && e.name === "NotAllowedError") return "The request was cancelled or timed out. Try again.";
-    if (e && e.name === "InvalidStateError") return "This device already has a passkey for this account.";
-    return "That did not work" + (e && e.message ? ": " + e.message : "") + ". Try again.";
+  function mensaje(e, labels) {
+    if (e && e.name === "NotAllowedError") return labels.cancel;
+    if (e && e.name === "InvalidStateError") return labels.exists;
+    return labels.failed;
   }
 
   document.querySelectorAll("form[data-passkey]").forEach(function (form) {
@@ -71,29 +71,30 @@
     if (!go || !campo) return;
     if (!window.PublicKeyCredential || !navigator.credentials) {
       go.disabled = true;
-      if (status) { status.hidden = false; status.textContent = "This browser cannot use passkeys."; }
+      if (status) { status.hidden = false; status.textContent = status.dataset.unsupported; }
       return;
     }
     go.addEventListener("click", function () {
       var crear = form.dataset.passkey === "create";
       go.disabled = true;
-      if (status) { status.hidden = false; status.textContent = "Waiting for your device…"; }
+      if (status) { status.hidden = false; status.textContent = status.dataset.wait; }
       var opciones;
       try {
         opciones = JSON.parse(form.dataset.options);
       } catch (e) {
-        if (status) status.textContent = "The page did not load correctly. Reload it.";
+        if (status) status.textContent = status.dataset.reload;
         return;
       }
-      var pk = preparar(opciones.publicKey || opciones, crear);
-      var promesa = crear ? navigator.credentials.create({ publicKey: pk }) : navigator.credentials.get({ publicKey: pk });
-      promesa.then(function (cred) {
+      Promise.resolve().then(function () {
+        var pk = preparar(opciones.publicKey || opciones, crear);
+        return crear ? navigator.credentials.create({ publicKey: pk }) : navigator.credentials.get({ publicKey: pk });
+      }).then(function (cred) {
         campo.value = JSON.stringify(serializar(cred));
-        if (status) status.textContent = "Checking…";
+        if (status) status.textContent = status.dataset.check;
         form.submit();
       }).catch(function (e) {
         go.disabled = false;
-        if (status) status.textContent = mensaje(e);
+        if (status) status.textContent = mensaje(e, status.dataset);
       });
     });
   });

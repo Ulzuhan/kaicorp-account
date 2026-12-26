@@ -264,14 +264,6 @@ func orden(ctx context.Context, cfg *config.Config, st *store.Store, gt *gotrue.
 		if err := st.Conceder(ctx, u.ID, g.Nombre, "cli"); err != nil {
 			return err
 		}
-		// Si había solicitud pendiente, queda cerrada como aprobada.
-		if xs, err := st.SolicitudesDe(ctx, u.ID); err == nil {
-			for _, x := range xs {
-				if x.Grupo == g.Nombre && x.Estado == "pendiente" {
-					_ = st.ResolverSolicitud(ctx, x.ID, "aprobada", "cli")
-				}
-			}
-		}
 		fmt.Printf("%s puede usar %s\n", u.Email, g.Nombre)
 		if g.Tipo == store.TipoGrupoHerramienta && g.URL != "" {
 			if rem, err := correo.Nuevo(cfg.SMTPHost, cfg.SMTPPort, cfg.SMTPUser, cfg.SMTPPass, cfg.SMTPFrom); err == nil && rem != nil {

@@ -1,6 +1,6 @@
 {{define "content"}}
 <h1>{{.T.Factor}}</h1>
-<p class="sub">{{if .Passkeys}}{{.T.KeyInfo}} {{end}}{{if .FactorID}}{{.T.CodeInfo}}{{end}}</p>
+<p class="sub">{{if .Passkeys}}{{.T.KeyInfo}} {{end}}{{if .FactorID}}{{.T.FactorHelp}}{{end}}</p>
 {{template "notices" .}}
 {{if .Preview}}
 <div class="field"><label for="code">{{.T.Code}}</label><input class="input code" id="code" value="123456" disabled></div>
@@ -15,7 +15,7 @@
   <input type="hidden" name="challenge_id" value="{{.ChallengeID}}">
   <input type="hidden" name="credential" value="">
   <div class="form-actions"><button class="btn btn-primary btn-block" type="button" data-passkey-go>{{if .Nombre}}{{$.T.Use}} “{{.Nombre}}”{{else}}{{$.T.UseKey}}{{end}} →</button></div>
-  <p class="fine status" data-passkey-status hidden></p>
+  <p class="fine status" data-passkey-status role="status" hidden data-cancel="{{$.T.KeyCancel}}" data-exists="{{$.T.KeyExists}}" data-failed="{{$.T.KeyError}}" data-unsupported="{{$.T.KeyUnavailable}}" data-wait="{{$.T.KeyWaiting}}" data-check="{{$.T.KeyReady}}" data-reload="{{$.T.KeyReload}}"></p>
 </form>
 {{end}}
 {{if .FactorID}}
@@ -33,6 +33,7 @@
 </form>
 {{end}}
 <form class="alt" method="post" action="/salir">
+  <input type="hidden" name="next" value="/entrar{{if and .Next (ne .Next "/")}}?next={{urlquery .Next}}{{end}}">
   <input type="hidden" name="_csrf" value="{{.CSRF}}">
   <button class="btn btn-ghost btn-sm" type="submit">{{.T.CancelExit}}</button>
 </form>

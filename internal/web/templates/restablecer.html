@@ -1,5 +1,6 @@
 {{define "content"}}
-<h1>{{.T.Recover}}</h1>
+<h1>{{.T.NewPassword}}</h1>
+<p class="sub">{{.T.ResetInfo}}</p>
 {{template "notices" .}}
 <form method="post" action="/restablecer">
   <input type="hidden" name="_csrf" value="{{.CSRF}}">

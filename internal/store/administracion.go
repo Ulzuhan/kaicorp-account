@@ -243,14 +243,6 @@ func (s *Store) RevocarAdministracion(ctx context.Context, userID, grupoAdmin st
 	return s.revocarSesionesBajoAutoridad(ctx, userID)
 }
 
-// ResolverSolicitud conserva actor y persona afectada bajo la misma orden.
-func (a *AutoridadAdmin) ResolverSolicitud(ctx context.Context, userID, id, estado, por string) error {
-	if err := a.verificarObjetivo(ctx, userID); err != nil {
-		return err
-	}
-	return a.store.ResolverSolicitud(ctx, id, estado, por)
-}
-
 func (a *AutoridadAdmin) VincularCliente(ctx context.Context, grupo, clienteID string) error {
 	if err := a.Verificar(ctx); err != nil {
 		return err

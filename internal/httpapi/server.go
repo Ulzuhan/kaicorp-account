@@ -418,12 +418,16 @@ func (s *Server) render(w http.ResponseWriter, r *http.Request, pagina, titulo s
 	if _, ok := datos["Flash"]; !ok {
 		datos["Flash"] = s.leerFlash(w, r)
 	}
+	switch pagina {
+	case "entrar.html", "registro.html", "recuperar.html", "reenviar.html", "factor.html", "correo.html":
+		s.origenAcceso(r, datos)
+	}
 	web.Localizar(w, r, pagina, datos, s.ses.Secure())
 	nav := datos["Nav"].(web.Navegacion)
 	if grupos, ok := datos["HerramientasNav"].([]store.Grupo); ok {
 		for _, g := range grupos {
 			destino := g.URL
-			if a != nil && web.SlugPublico(g.Nombre) != "oneleft" {
+			if slug := web.SlugPublico(g.Nombre); a != nil && slug != "oneleft" && slug != "games" {
 				destino = g.SSOURL()
 			}
 			if web.SlugPublico(g.Nombre) == "statusdrop" {
@@ -439,6 +443,14 @@ func (s *Server) render(w http.ResponseWriter, r *http.Request, pagina, titulo s
 		http.Error(w, "plantilla desconocida", http.StatusInternalServerError)
 		return
 	}
+	// En un formulario HTML, no-referrer también convierte Origin en null.
+	// Sólo la vista válida necesita hacer POST. Con strict-origin el navegador
+	// puede probar el origen sin enviar la ruta, el intent ni el fragmento.
+	// Los rechazos y las redirecciones de limpieza conservan no-referrer.
+	switch pagina {
+	case "enlace.html", "confirmar-correo.html", "restablecer.html":
+		w.Header().Set("Referrer-Policy", "strict-origin")
+	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(status)
 	if err := t.ExecuteTemplate(w, "layout.html", datos); err != nil {
@@ -447,7 +459,20 @@ func (s *Server) render(w http.ResponseWriter, r *http.Request, pagina, titulo s
 }
 
 func (s *Server) errorPagina(w http.ResponseWriter, r *http.Request, status int, titulo, mensaje string) {
-	s.render(w, r, "error.html", titulo, map[string]any{"Mensaje": mensaje}, status)
+	datos := map[string]any{"Mensaje": mensaje}
+	switch r.URL.Path {
+	case "/restablecer", "/recuperar":
+		datos["NuevoEnlace"] = "recovery"
+	case "/verificar":
+		tipo := r.URL.Query().Get("type")
+		if r.Method == http.MethodPost {
+			tipo = r.PostFormValue("type")
+		}
+		if tipo == "recovery" || tipo == "signup" {
+			datos["NuevoEnlace"] = tipo
+		}
+	}
+	s.render(w, r, "error.html", titulo, datos, status)
 }
 
 func (s *Server) noEncontrado(w http.ResponseWriter, r *http.Request) {
@@ -658,7 +683,12 @@ func (s *Server) hostDeCasa(host string) bool {
 func (s *Server) requiereSesion(w http.ResponseWriter, r *http.Request) *session.Actual {
 	a := sesionDe(r)
 	if a == nil {
-		http.Redirect(w, r, "/entrar?next="+url.QueryEscape(r.URL.RequestURI()), http.StatusSeeOther)
+		ruta := s.nextSeguro(r.URL.RequestURI())
+		switch r.URL.Path {
+		case "/oauth/consent", "/cuenta":
+			ruta = s.rutaRegreso(ruta)
+		}
+		http.Redirect(w, r, s.conPreferencias(r, "/entrar?next="+url.QueryEscape(ruta)), http.StatusSeeOther)
 		return nil
 	}
 	return a
