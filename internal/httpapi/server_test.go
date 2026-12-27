@@ -425,6 +425,88 @@ func (f catalogoConFallo) AccesosDe(context.Context, string) (store.Accesos, err
 }
 
 func TestAPISesion(t *testing.T) {
+	for _, caso := range []struct{ nombre, corto, host string }{
+		{"secretdrop", "secret", "secret.kaicorplabs.com"},
+		{"qr-forge", "qr", "qr.kaicorplabs.com"},
+	} {
+		t.Run(caso.nombre, func(t *testing.T) {
+			for _, forma := range []string{"completo", "historico", "ambos", "orden inverso", "origen distinto"} {
+				t.Run(forma, func(t *testing.T) {
+					s := servidorMiddlewarePrueba(t)
+					s.cfg.PublicURL, _ = url.Parse("https://account.kaicorplabs.com")
+					s.cfg.SessionOrigins = []string{"https://kaicorplabs.com"}
+					base := "https://" + caso.host
+					completo := store.Grupo{Nombre: caso.nombre, Tipo: store.TipoGrupoHerramienta, URL: base + "/", ClienteID: "actual"}
+					corto := store.Grupo{Nombre: caso.corto, Tipo: store.TipoGrupoHerramienta, URL: base, ClienteID: "anterior"}
+					elegido := completo
+					datos := fakeSesionStore{grupos: []store.Grupo{completo}}
+					switch forma {
+					case "historico":
+						datos.grupos = []store.Grupo{corto}
+						elegido = corto
+					case "ambos", "orden inverso":
+						datos.grupos = []store.Grupo{corto, completo}
+						if forma == "orden inverso" {
+							slices.Reverse(datos.grupos)
+						}
+						datos.solicitudes = []store.Solicitud{{UserID: "u1", Grupo: completo.Nombre, Estado: "pendiente"}}
+					case "origen distinto":
+						datos.grupos[0].URL = "https://otra.kaicorplabs.com"
+					}
+					concede := len(datos.grupos) == 1 && forma != "origen distinto"
+					miembro := elegido.Nombre
+					if len(datos.grupos) == 2 {
+						miembro = corto.Nombre
+					}
+					datos.membresias = []store.Membresia{{UserID: "u1", Grupo: miembro}}
+					s.stSesion = datos
+					visibles := s.gruposPublicados(datos.grupos)
+					if forma == "origen distinto" {
+						if len(visibles) != 0 || s.origenDeCasa(context.Background(), datos.grupos[0].URL) {
+							t.Fatal("se aceptó un origen diferente")
+						}
+					} else if len(visibles) != 1 || !visibles[elegido.Nombre] {
+						t.Fatalf("grupos visibles %v", visibles)
+					}
+					n := 0
+					for _, g := range s.catalogoNav(datos.grupos) {
+						if web.SlugPublico(g.Nombre) != caso.nombre {
+							continue
+						}
+						n++
+						if forma != "origen distinto" && (g.Nombre != elegido.Nombre || g.ClienteID != elegido.ClienteID) {
+							t.Fatalf("grupo de destino incorrecto %q", g.Nombre)
+						}
+					}
+					if n != 1 {
+						t.Fatalf("destinos %d", n)
+					}
+					req := httptest.NewRequest(http.MethodGet, "https://account.kaicorplabs.com/", nil)
+					req = req.WithContext(context.WithValue(req.Context(), claveSesion, &session.Actual{UserID: "u1", Nombre: "Ada"}))
+					rec := httptest.NewRecorder()
+					s.render(rec, req, "home.html", "", nil, http.StatusOK)
+					if rec.Code != 200 || strings.Contains(rec.Body.String(), base+"/?sso=1") != concede {
+						t.Fatal("el inicio directo no corresponde al grupo seleccionado")
+					}
+					var labs, tool respuestaSesionAPI
+					s.rellenarPermisosSesion(req.Context(), "u1", "https://kaicorplabs.com", &labs)
+					s.rellenarPermisosSesion(req.Context(), "u1", base, &tool)
+					if labs.Granted == nil || labs.Pending == nil || slices.Contains(*labs.Granted, caso.host) != concede || slices.Contains(*labs.Pending, caso.host) != (len(datos.grupos) == 2) {
+						t.Fatal("permisos incorrectos en el portal")
+					}
+					estado := ""
+					if concede {
+						estado = "granted"
+					} else if len(datos.grupos) == 2 {
+						estado = "pending"
+					}
+					if tool.ToolAccess != estado || tool.Granted != nil || tool.Pending != nil {
+						t.Fatalf("estado de herramienta %q", tool.ToolAccess)
+					}
+				})
+			}
+		})
+	}
 	t.Run("catalogo y accesos parciales", func(t *testing.T) {
 		s := servidorMiddlewarePrueba(t)
 		s.cfg.PublicURL, _ = url.Parse("https://account.kaicorplabs.com")

@@ -99,9 +99,10 @@ func (s *Server) rellenarPermisosSesion(ctx context.Context, userID, origen stri
 		return
 	}
 
+	visibles := s.gruposPublicados(grupos)
 	if originHost := hostDeOrigin(origen); originHost != "" {
 		for _, g := range grupos {
-			if s.alojado() && !s.grupoPublicado(g) {
+			if s.alojado() && !visibles[g.Nombre] {
 				continue
 			}
 			if gHost := strings.ToLower(g.Host()); g.Tipo == store.TipoGrupoHerramienta && gHost != "" && gHost == originHost {
@@ -140,7 +141,7 @@ func (s *Server) rellenarPermisosSesion(ctx context.Context, userID, origen stri
 	vistosPendientes := map[string]bool{}
 	for _, g := range grupos {
 		host := strings.ToLower(g.Host())
-		if !s.grupoPublicado(g) || host == "" {
+		if !visibles[g.Nombre] || host == "" {
 			continue
 		}
 		if accesos.PorGrupo[g.Nombre].Miembro {
@@ -179,8 +180,10 @@ func (s *Server) origenDeCasa(ctx context.Context, origen string) bool {
 			return true
 		}
 	}
-	for _, g := range s.herramientasStore(ctx) {
-		if s.alojado() && !s.grupoPublicado(g) {
+	grupos := s.herramientasStore(ctx)
+	visibles := s.gruposPublicados(grupos)
+	for _, g := range grupos {
+		if s.alojado() && !visibles[g.Nombre] {
 			continue
 		}
 		u, err := url.Parse(strings.TrimSpace(g.URL))

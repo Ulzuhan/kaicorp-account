@@ -554,16 +554,31 @@ func (s *Server) alojado() bool {
 	return s.cfg.PublicURL != nil && strings.EqualFold(s.cfg.PublicURL.Hostname(), "account.kaicorplabs.com")
 }
 
-func (s *Server) grupoPublicado(g store.Grupo) bool {
-	if g.Tipo != store.TipoGrupoHerramienta {
-		return false
+// Si coexisten el nombre completo y el identificador histórico, el completo
+// prevalece. No se combinan clientes OAuth, solicitudes ni membresías.
+func (s *Server) gruposPublicados(grupos []store.Grupo) map[string]bool {
+	porNombre := make(map[string]store.Grupo, len(grupos))
+	for _, g := range grupos {
+		porNombre[g.Nombre] = g
 	}
+	publicos := make(map[string]bool)
 	for _, item := range web.Catalogo() {
-		if item.ID == g.Nombre && item.Switcher && item.Path != "" {
-			return !s.alojado() || strings.EqualFold(strings.TrimSuffix(g.URL, "/"), item.URL)
+		if !item.Switcher || item.Path == "" {
+			continue
 		}
+		g, ok := porNombre[item.Slug]
+		if !ok {
+			g, ok = porNombre[item.ID]
+		}
+		if !ok || g.Tipo != store.TipoGrupoHerramienta {
+			continue
+		}
+		if s.alojado() && !strings.EqualFold(strings.TrimSuffix(g.URL, "/"), item.URL) {
+			continue
+		}
+		publicos[g.Nombre] = true
 	}
-	return false
+	return publicos
 }
 
 const ttlCatalogoNav = 60 * time.Second
@@ -614,7 +629,8 @@ func catalogoVisible(grupos []store.Grupo) []store.Grupo {
 		}
 		g := store.Grupo{Nombre: item.ID, Titulo: item.Name, URL: item.URL, Tipo: store.TipoGrupoHerramienta}
 		for _, actual := range grupos {
-			if actual.Tipo == store.TipoGrupoHerramienta && actual.Nombre == item.ID && actual.URL != "" {
+			if actual.Tipo == store.TipoGrupoHerramienta && item.Corresponde(actual.Nombre) && actual.URL != "" {
+				g.Nombre = actual.Nombre
 				g.URL = actual.URL
 				g.Descripcion = actual.Descripcion
 				g.ClienteID = actual.ClienteID
@@ -628,8 +644,9 @@ func catalogoVisible(grupos []store.Grupo) []store.Grupo {
 
 func (s *Server) catalogoNav(grupos []store.Grupo) []store.Grupo {
 	publicas := make([]store.Grupo, 0, len(grupos))
+	visibles := s.gruposPublicados(grupos)
 	for _, g := range grupos {
-		if s.grupoPublicado(g) {
+		if visibles[g.Nombre] {
 			publicas = append(publicas, g)
 		}
 	}
