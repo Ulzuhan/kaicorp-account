@@ -1,5 +1,9 @@
 # Cambios
 
+## 0.15.1 — 2026-12-27
+
+- Unifica la navegación con las herramientas. Limita el inicio directo a los accesos vigentes y conserva los destinos públicos cuando no se puede leer el catálogo. Los grupos privados quedan fuera de las listas de la portada.
+
 ## 0.15.0 — 2026-12-27
 
 - Renueva el resumen de administración, las solicitudes y las fichas de usuario en cuatro idiomas, con tema claro y oscuro y vistas adaptadas al móvil.

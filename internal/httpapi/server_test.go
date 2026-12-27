@@ -181,6 +181,15 @@ type fakeSesionStore struct {
 	solicitudes []store.Solicitud
 }
 
+func (f fakeSesionStore) MembresiasDe(_ context.Context, uid string) ([]store.Membresia, error) {
+	var out []store.Membresia
+	for _, m := range f.membresias {
+		if m.UserID == uid {
+			out = append(out, m)
+		}
+	}
+	return out, nil
+}
 func (f fakeSesionStore) Grupos(context.Context) ([]store.Grupo, error) { return f.grupos, nil }
 func (f fakeSesionStore) AccesosDe(context.Context, string) (store.Accesos, error) {
 	a := store.Accesos{PorGrupo: map[string]store.Acceso{}}
@@ -396,7 +405,137 @@ func TestSelectorYPieListanTripPanel(t *testing.T) {
 	}
 }
 
+// Los fallos de la fuente de grupos y de los permisos se ensayan por separado.
+type catalogoConFallo struct {
+	fakeSesionStore
+	gruposCaidos bool
+}
+
+func (f catalogoConFallo) Grupos(ctx context.Context) ([]store.Grupo, error) {
+	if f.gruposCaidos {
+		return nil, context.DeadlineExceeded
+	}
+	return f.fakeSesionStore.Grupos(ctx)
+}
+func (f catalogoConFallo) MembresiasDe(context.Context, string) ([]store.Membresia, error) {
+	return nil, context.DeadlineExceeded
+}
+func (f catalogoConFallo) AccesosDe(context.Context, string) (store.Accesos, error) {
+	return store.Accesos{}, context.DeadlineExceeded
+}
+
 func TestAPISesion(t *testing.T) {
+	t.Run("catalogo y accesos parciales", func(t *testing.T) {
+		s := servidorMiddlewarePrueba(t)
+		s.cfg.PublicURL, _ = url.Parse("https://account.kaicorplabs.com")
+		s.cfg.SessionOrigins = []string{"https://kaicorplabs.com"}
+		s.cfg.AdminGroup = "account-admin"
+		datos := fakeSesionStore{}
+		for _, item := range web.Catalogo() {
+			if item.ID == "games" {
+				continue
+			}
+			datos.grupos = append(datos.grupos, store.Grupo{Nombre: item.ID, Tipo: store.TipoGrupoHerramienta, URL: item.URL, Solicitable: true, ClienteID: "cliente"})
+		}
+		datos.grupos = append(datos.grupos,
+			store.Grupo{Nombre: "private-tool", Tipo: store.TipoGrupoHerramienta, URL: "https://private.kaicorplabs.com"},
+			store.Grupo{Nombre: "retired", Tipo: store.TipoGrupoHerramienta, URL: "https://retired.kaicorplabs.com"},
+			store.Grupo{Nombre: "account-admin", Tipo: store.TipoGrupoRol, URL: "https://role.kaicorplabs.com"})
+		for _, id := range []string{"docdrop", "qr", "secret", "statusdrop", "oneleft", "private-tool"} {
+			datos.membresias = append(datos.membresias, store.Membresia{UserID: "u1", Grupo: id})
+		}
+		for _, id := range []string{"tabup", "retired"} {
+			datos.solicitudes = append(datos.solicitudes, store.Solicitud{UserID: "u1", Grupo: id, Estado: "pendiente"})
+		}
+		s.stSesion = datos
+		req := httptest.NewRequest(http.MethodGet, "https://account.kaicorplabs.com/?lang=fr", nil)
+		activo := req.WithContext(context.WithValue(req.Context(), claveSesion, &session.Actual{UserID: "u1", Nombre: "Ada"}))
+		vista := func(r *http.Request, estado int) string {
+			t.Helper()
+			rec := httptest.NewRecorder()
+			s.render(rec, r, "home.html", "", nil, estado)
+			body := rec.Body.String()
+			if rec.Code != estado || strings.Count(body, `class="kc-switcher-link"`) != 10 {
+				t.Fatal("faltan destinos públicos")
+			}
+			for _, x := range []string{"private.kaicorplabs", "role.kaicorplabs", "retired.kaicorplabs", "oneleft.kaicorplabs.com/?sso", "games.kaicorplabs.com/?sso", "status.kaicorplabs.com/?sso", "tabup.kaicorplabs.com/?sso", "pixel.kaicorplabs.com/?sso"} {
+				if strings.Contains(body, x) {
+					t.Errorf("destino inesperado %s", x)
+				}
+			}
+			for _, x := range []string{"https://status.kaicorplabs.com/app?lang=fr", "https://status.kaicorplabs.com/?lang=fr", "https://games.kaicorplabs.com/?lang=fr", "https://oneleft.kaicorplabs.com/?lang=fr"} {
+				if !strings.Contains(body, x) {
+					t.Errorf("falta %s", x)
+				}
+			}
+			return body
+		}
+		comprobar := func(r *http.Request) respuestaSesionAPI {
+			rec := httptest.NewRecorder()
+			r.Header.Set("Origin", "https://kaicorplabs.com")
+			s.apiSesion(rec, r)
+			var dto respuestaSesionAPI
+			if err := json.Unmarshal(rec.Body.Bytes(), &dto); err != nil {
+				t.Fatal(err)
+			}
+			return dto
+		}
+		if strings.Contains(vista(req, 200), "?sso=1") {
+			t.Error("inicio directo sin sesión")
+		}
+		parcial := vista(activo, 200)
+		for _, host := range []string{"docdrop", "secret", "qr"} {
+			if !strings.Contains(parcial, host+".kaicorplabs.com/?sso=1") {
+				t.Errorf("falta acceso de %s", host)
+			}
+		}
+		ajeno := activo.Clone(activo.Context())
+		ajeno.Header.Set("Origin", "https://private.kaicorplabs.com")
+		rec := httptest.NewRecorder()
+		s.apiSesion(rec, ajeno)
+		if rec.Header().Get("Access-Control-Allow-Origin") != "" || strings.TrimSpace(rec.Body.String()) != `{"signed_in":false}` {
+			t.Error("un servicio ajeno al catálogo no recibe la sesión alojada")
+		}
+		dto := comprobar(activo)
+		if dto.Granted == nil || dto.Pending == nil || !slices.Equal(*dto.Granted, []string{"docdrop.kaicorplabs.com", "oneleft.kaicorplabs.com", "qr.kaicorplabs.com", "secret.kaicorplabs.com", "status.kaicorplabs.com"}) || !slices.Equal(*dto.Pending, []string{"tabup.kaicorplabs.com"}) {
+			t.Error("las listas del portal deben limitarse al catálogo publicado")
+		}
+		// Misma caché de destinos, distintas personas. No se comparte una decisión.
+		otro := datos
+		otro.membresias = nil
+		s.stSesion = otro
+		if strings.Contains(vista(activo, 200), "?sso=1") {
+			t.Error("se reutilizó el acceso de otra sesión")
+		}
+		for _, caido := range []bool{true, false} {
+			s.herramientasHasta = time.Time{}
+			s.stSesion = catalogoConFallo{datos, caido}
+			if strings.Contains(vista(activo, 200), "?sso=1") {
+				t.Error("un catálogo o unos permisos no disponibles deben conservar las rutas públicas")
+			}
+			if strings.Contains(vista(activo, 503), "?sso=1") {
+				t.Error("el error no acredita membresía")
+			}
+			d := comprobar(activo)
+			if !d.SignedIn || d.Granted != nil || d.Pending != nil || d.ToolAccess != "" {
+				t.Error("permisos inventados al fallar el catálogo")
+			}
+		}
+		s.herramientasHasta = time.Time{}
+		for i, g := range datos.grupos {
+			if g.Nombre == "docdrop" {
+				datos.grupos[i].URL = "https://private.kaicorplabs.com"
+			}
+		}
+		s.stSesion = datos
+		if strings.Contains(vista(activo, 200), "docdrop.kaicorplabs.com/?sso=1") {
+			t.Error("origen discordante con inicio directo")
+		}
+		if dd := comprobar(activo); dd.Granted != nil && slices.Contains(*dd.Granted, "private.kaicorplabs.com") {
+			t.Error("no publicar un origen ajeno")
+		}
+	})
+
 	u, _ := url.Parse("https://account.example.com")
 	s := &Server{
 		cfg: &config.Config{
