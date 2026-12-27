@@ -1,0 +1,94 @@
+{{define "postFields"}}<input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="context" value="{{.Context}}">{{end}}
+{{define "operationFields"}}
+ {{template "postFields" .}}
+ {{if eq .Op "approve" "deny"}}
+  <input type="hidden" name="id" value="{{.Focus.ID}}">
+  <input type="hidden" name="decision" value="{{if eq .Op "approve"}}aprobar{{else}}rechazar{{end}}">
+ {{else if eq .Op "link" "unlink"}}
+  <input type="hidden" name="grupo" value="{{.App.ID}}">
+  <input type="hidden" name="anterior" value="{{.App.Client}}">
+  <input type="hidden" name="cliente_id" value="{{if eq .Op "link"}}{{.Query "choice"}}{{end}}">
+ {{else}}
+  <input type="hidden" name="user_id" value="{{.Subject.ID}}">
+  {{if eq .Op "grant" "remove"}}<input type="hidden" name="grupo" value="{{.App.ID}}">{{end}}
+  {{if eq .Op "remove"}}<input type="hidden" name="desde" value="{{.Subject.Desde .App.ID}}">{{end}}
+  {{if eq .Op "block" "unblock"}}<input type="hidden" name="accion" value="{{if eq .Op "block"}}bloquear{{else}}desbloquear{{end}}">{{end}}
+ {{end}}
+{{end}}
+{{define "modal"}}
+{{$bad:=or (eq .Op "deny") (eq .Op "block") (eq .Op "remove") (eq .Op "unlink")}}
+<dialog class="modal {{if $bad}}careful{{end}} {{.Op}}" id="action-dialog" aria-labelledby="dialog-title" open>
+ <div class="modal-content">
+  <div class="dialog-head">
+   {{if and (ne .Op "invite") (ne .Op "select") (ne .Op "client")}}
+   <span class="spot">{{if $bad}}{{template "ico" "alert"}}{{else if eq .Op "resend"}}{{template "ico" "mail"}}{{else}}{{template "ico" "shield"}}{{end}}</span>
+   {{end}}
+   <h2 id="dialog-title" tabindex="-1" {{if ne .Op "invite"}}autofocus{{end}}>{{.T (printf "head.%s" .Op)}}</h2>
+   <a class="icon-button cancel" href="{{.CloseURL}}" title="{{.T "close"}}" aria-label="{{.T "close"}}">{{template "ico" "x"}}</a>
+  </div>
+  {{if .Err}}{{template "error" .}}{{end}}
+  {{if eq .Op "invite"}}
+   <p class="modal-desc">{{.T "inviteDesc"}}</p>
+   <form method="post" action="/admin/invitar" id="invitation">
+    {{template "postFields" .}}
+    <label class="field"><span>{{.T "email"}}</span><input type="email" name="email" {{if or (eq .Err "invalidEmail") (eq .Err "duplicate")}}aria-invalid="true" aria-describedby="error-note"{{end}} placeholder="{{.T "sampleEmail"}}" value="{{.Email}}" maxlength="254" autocomplete="off" autofocus required></label>
+    <fieldset><legend>{{.T "onArrival"}} <span>{{.T "optional"}}</span></legend>
+     <div class="adm-choices">{{range .Apps}}<label class="tool-check">
+      <input type="checkbox" name="grupo" value="{{.ID}}" {{if and .Client ($.HasPicked .ID)}}checked{{end}} {{if not .Client}}disabled{{end}}>
+      {{template "adminBadge" ($.Product .ID)}}<span>{{.Name}}</span>
+     </label>{{end}}</div>
+    </fieldset>
+    <p class="safe-note">{{template "ico" "info"}}{{.T "inviteHint"}}</p>
+   </form>
+  {{else if eq .Op "select"}}
+   {{template "identity" .Subject}}
+   {{if eq (.Query "choice") "roles"}}
+   <p class="modal-desc">{{.T "chooseRole"}}</p>
+   <div class="action-options">
+    {{range .Roles}}
+     {{if $.Subject.Has .ID}}<span>{{template "adminBadge" ($.Product .ID)}}{{.Name}}{{template "ico" "check"}}</span>{{else}}
+     <a href="{{$.Clean "op" "grant" "target" .ID}}">{{template "adminBadge" ($.Product .ID)}}{{.Name}}{{template "ico" "chevron"}}</a>
+     {{end}}
+    {{end}}
+   </div>
+   {{else}}
+   <p class="modal-desc">{{.T "chooseTool"}}</p>
+   <div class="action-options">
+    {{range .Apps}}
+    {{if $.Subject.Has .ID}}<span>{{template "adminBadge" ($.Product .ID)}}{{.Name}}{{template "ico" "check"}}</span>
+    {{else if not .Client}}<span>{{template "adminBadge" ($.Product .ID)}}{{.Name}}<small>{{$.T "unlinked"}}</small></span>
+    {{else if $.PendingTool .ID}}<a href="{{$.Go "requests" "rid" ($.PendingTool .ID).ID}}">{{template "adminBadge" ($.Product .ID)}}{{.Name}} <small>{{$.T "openReq"}}</small>{{template "ico" "chevron"}}</a>
+    {{else}}<a href="{{$.Clean "op" "grant" "target" .ID}}" data-grant="{{.ID}}">{{template "adminBadge" ($.Product .ID)}}{{.Name}}{{template "ico" "chevron"}}</a>{{end}}
+    {{end}}
+   </div>
+   {{end}}
+  {{else if eq .Op "client"}}
+    {{$c:=.App}}
+    <div class="client-id">{{template "adminBadge" ($.Product $c.ID)}}<strong>{{$c.Name}}</strong><small>{{.Quantity $c.Count "oneAccount" "manyAccounts"}}</small></div>
+    <p class="modal-desc">{{.T "chooseClient"}}</p>
+    <div class="action-options">
+     {{range .Clients}}
+     {{if eq .ID $c.Client}}<span>{{template "ico" "link"}}<span class="client-option">{{.Nombre}}<code>{{.ID}}</code></span><small>{{$.T "linked"}}</small>{{template "ico" "check"}}</span>
+     {{else}}<a data-client="{{.ID}}" href="{{$.Clean "op" "link" "target" $c.ID "choice" .ID}}">{{template "ico" "link"}}<span class="client-option">{{.Nombre}}<code>{{.ID}}</code></span>{{template "ico" "chevron"}}</a>{{end}}
+     {{else}}<p class="role-note">{{.T "noClients"}}</p>{{end}}
+    </div>
+    {{if $c.Client}}<a class="remove-link danger-link" href="{{.Clean "op" "unlink" "target" $c.ID}}" data-act="unlink">{{template "ico" "unplug"}}{{.T "unlink"}}</a>{{end}}
+  {{else}}
+    {{if and (or (eq .Op "approve") (eq .Op "deny")) .Focus}}
+     <div class="confirm-subject">{{template "identity" .Focus.User}}{{template "adminBadge" ($.Product .Focus.Tool)}}</div>
+    {{else if .Subject}}<div class="confirm-subject">{{template "identity" .Subject}}{{if .Query "target"}}{{template "adminBadge" ($.Product (.Query "target"))}}{{end}}</div>
+    {{else if .App}}<div class="client-id">{{template "adminBadge" ($.Product .App.ID)}}<strong>{{.App.Name}}</strong>{{if eq .Op "link"}}<code>{{.Query "choice"}}</code>{{else}}<code>{{.App.Client}}</code>{{end}}</div>
+    {{end}}
+    <p class="modal-desc">{{.Description}}</p>
+    <form id="decision" method="post" action="{{.Action}}">{{template "operationFields" .}}</form>
+  {{end}}
+ </div>
+ {{if and (ne .Op "select") (ne .Op "client")}}
+ <div class="dialog-actions">
+  <a class="button secondary" href="{{.CloseURL}}" data-act="cancel">{{.T "cancel"}}</a>
+  <button class="button {{if $bad}}destructive{{else}}primary{{end}}" type="submit" form="{{if eq .Op "invite"}}invitation{{else}}decision{{end}}" data-act="confirm">
+  {{if eq .Err "saveError"}}{{.T "retry"}}{{else if eq .Op "invite"}}{{template "ico" "send"}}{{.T "sendInvite"}}{{else}}{{.T .Op}}{{end}}</button>
+ </div>
+ {{end}}
+</dialog>
+{{end}}

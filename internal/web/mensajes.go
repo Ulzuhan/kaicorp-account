@@ -3,9 +3,15 @@ package web
 // Varias comprobaciones fallidas dan la misma instrucción a la persona.
 // Las causas técnicas siguen separadas en los controladores.
 var mensajesAcceso = map[string]string{
+	"Not allowed":                                                     "Adm_lockedPage",
+	"This page is for administrators.":                                "Adm_needsAdmin",
+	"No such account":                                                 "Adm_notFound",
+	"There is no account with that id.":                               "Adm_noAccount",
+	"Administration unavailable":                                      "Adm_loadError",
+	"Could not load the administration panel. Try again.":             "Adm_loadAgain",
 	"Mailbox recovery accepted. You may now remove the final factor.": "MailboxVerified",
 	"This verification has expired. Sign in again.":                   "FactorExpired",
-	"Check the address": "AddressCheck",
+	"Check the address":                                               "AddressCheck",
 	"The address you entered does not match this link. The link was not used; check the address and try again.": "AddressInfo",
 	"Reset":                         "Recover",
 	"Sign-in":                       "Login",

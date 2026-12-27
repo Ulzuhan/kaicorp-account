@@ -545,6 +545,35 @@ function Consent() {
     </section>
   );
 }
+// La estructura del panel se genera aquí. Cada vista comparte las mismas
+// confirmaciones y paginación. Los formularios se procesan siempre en Go.
+function Administration() {
+  return (
+    <>
+      {g("with .Panel")}
+      <div id="surface">
+        <div className="wrap page" data-screen={g(".Screen")}>
+          <When test="and .Err (not .Op)">{slot("error")}</When>
+          <When test="and .Notice (not .Op) (not .Resolved)">
+            <div className="callout success" role="status">
+              {g('template "ico" "check-circle"')}
+              <span>{g(".NoticeText")}</span>
+              <a className="icon-button" href={g(".Clean")} aria-label={g('.T "close"')}>{g('template "ico" "x"')}</a>
+            </div>
+          </When>
+          {["home","requests","people","profile","tools","activity"].map(screen => (
+            <When test={'eq .Screen "' + screen + '"'} key={screen}>
+              {slot(screen === "requests" ? "queue" : screen)}
+            </When>
+          ))}
+        </div>
+      </div>
+      <When test=".Op">{slot("modal")}</When>
+      {g("end")}
+    </>
+  );
+}
+
 const layout = target + "layout.html";
 const current = readFileSync(layout, "utf8");
 const start = current.indexOf('<main id="main">');
@@ -561,6 +590,13 @@ writeFileSync(
     markup(<Gateway />).trim() +
     '\n  {{else}}{{template "content" .}}{{end}}\n' +
     current.slice(end),
+);
+writeFileSync(
+  target + "admin.html",
+  '{{define "content"}}\n{{/* Generada por ui/src/render.tsx y ui/src/forms/admin/. */}}\n' +
+    markup(<Administration />).trim() + "\n{{end}}\n" +
+    ["common", "art", "home", "requests", "people", "modal"]
+      .map(name => readFileSync("src/forms/admin/" + name + ".html", "utf8").trim()).join("\n") + "\n",
 );
 page("home", <Home />);
 page("cuenta", <Preferences />);

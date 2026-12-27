@@ -24,14 +24,27 @@
   <link rel="icon" href="/static/kaicorp-mark.png?v={{.AssetVersion}}" type="image/png">
   <link rel="preload" href="/static/fonts/spacegrotesk.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/static/fonts/sofia-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  {{if .Panel}}
+  <script defer src="/static/js/admin.js?v={{.AssetVersion}}"></script>
+  {{else}}
   <link rel="stylesheet" href="/static/css/account.css?v={{.AssetVersion}}">
   <link rel="stylesheet" href="/static/css/studio.css?v={{.AssetVersion}}">
   <link rel="stylesheet" href="/static/css/access.css?v={{.AssetVersion}}">
+  {{end}}
   <link rel="stylesheet" href="/static/css/nav.css?v={{.AssetVersion}}">
+  {{if .Panel}}<link rel="stylesheet" href="/static/css/admin.css?v={{.AssetVersion}}">{{end}}
 </head>
-<body>
+<body{{if .Panel}} class="product"{{end}}>
 <a class="skip" href="#main">{{.T.Skip}}</a>
+{{define "adm-icon"}}<svg aria-hidden="true" class="ico" width="20" height="20"><use href="/static/studio/admin-icons.svg#{{.}}"></use></svg>{{end}}
 {{define "kn-sections"}}
+  {{with .Panel}}
+  <nav class="links" aria-label="{{.T "nav"}}">
+ {{range .Split "home requests people tools"}}<a href="{{$.Panel.Go .}}" data-nav="{{.}}" {{if eq $.Panel.Section .}}aria-current="page"{{end}}>
+ {{if eq . "home"}}{{template "adm-icon" "layout"}}{{else if eq . "requests"}}{{template "adm-icon" "inbox"}}{{else}}{{template "adm-icon" .}}{{end}}
+ <span>{{$.Panel.T .}}</span>{{if and (eq . "requests") ($.Panel.Waiting)}}<b class="counter">{{$.Panel.Waiting}}</b>{{end}}</a>{{end}}
+ </nav>
+  {{else}}
     <nav class="desk-nav" aria-label="{{index .Nav.Labels "navigation"}}">
       {{if .User}}
         <a href="/" {{if eq .Pagina "home.html"}}aria-current="page"{{end}}>{{.T.MyTools}}</a>
@@ -43,6 +56,7 @@
         <a href="{{.Web}}/about/">{{.T.About}}</a>
       {{end}}
     </nav>
+  {{end}}
 {{end}}
 {{define "kn-actions"}}
       {{if .User}}
@@ -51,7 +65,7 @@
         <div class="choices">
           <span class="address">{{.User.Email}}</span>
           <a href="/">{{.T.MyTools}}</a><a href="/cuenta">{{.T.Profile}}</a>
-          {{if .IsAdmin}}<a href="/admin">{{.T.Admin}}</a>{{end}}
+          {{if .IsAdmin}}{{if .Panel}}<a href="{{.Panel.Go "profile" "person" .Panel.Actor "from" "home"}}">{{.Panel.T "myProfile"}}</a>{{else}}<a href="/admin">{{.T.Admin}}</a>{{end}}{{end}}
           {{template "logout" .}}
         </div>
       </details>
@@ -92,7 +106,7 @@
 </div>
   {{else}}{{template "content" .}}{{end}}
 </main>
-<footer class="shell foot">
+{{if not .Panel}}<footer class="shell foot">
   <a href="{{.Web}}/">© 2026 KaiCorp Labs</a>
   <details><summary>{{.T.Services}} {{template "ic" "next"}}</summary>
     <div class="choices">
@@ -104,6 +118,6 @@
   <a href="{{.Web}}/about/">{{.T.About}}</a>
   <a href="{{.Web}}/privacy/">{{.T.Privacy}}</a>
   <a href="{{.Nav.Status}}">{{template "ic" "statusdrop"}} {{.T.Status}}</a>
-</footer>
+</footer>{{end}}
 </body>
 </html>

@@ -23,9 +23,9 @@ the public catalog point to a separate local copy of KaiCorp Labs on port 4173.
 English is the default. Use the language menu or append `?lang=es`, `?lang=fr`,
 `?lang=de` or `?lang=en` to the sign-in URL. A first-party cookie remembers
 the language for 180 days. The UI catalogs live under `internal/web/i18n/`.
-The sign-up confirmation and password recovery email bodies use the selected
-language. GoTrue controls the subject lines. Other email templates and the
-administrator console remain in English.
+The sign-up confirmation and password recovery emails use the selected language.
+Invitations sent from the console and tool access notices use the administrator's
+current language. GoTrue controls the subject lines of its own messages.
 
 Run `go run ./cmd/preview -standalone` for an isolated
 [Account preview](http://127.0.0.1:4344/entrar). Use
@@ -62,6 +62,30 @@ tool ──▶ OIDC authorize ──▶ GoTrue ──▶ /oauth/consent here ─
   assertion from a different factor. Removing the final factor also requires a
   same-session recovery email. Every completed MFA change rotates the current
   bearer and signs out all other app and provider sessions.
+
+## Administration
+
+A signed-in member of the configured Account admin group can open `/admin`
+in English, Spanish, French or German. This console requires a running Account
+service, GoTrue and PostgreSQL. The static preview above has no admin session.
+
+- **Overview** shows the approval queue, accounts, linked clients, recent
+  activity and failed access notices.
+- **Requests** distinguishes first access from repeat reviews. Open a request
+  to see the previous decision, existing tools and the effect of approving or
+  declining. A delivery failure can be retried without repeating approval.
+- **People** lets you search and filter by tool or account state. Each
+  profile separates tools and roles, decision history and session controls.
+  Your own admin profile is read-only. Invite someone with optional tools,
+  then assign roles separately after their email address is verified.
+- **Tools** shows OAuth associations and membership counts. Review the
+  affected tool before changing a client. Reload outdated confirmation pages
+  before proceeding.
+
+Run the regular migration step before starting the new binary. Migration
+`0015_actividad_admin.sql` adds activity and notice delivery records. It
+leaves the existing identities, sessions, grants, memberships and decisions in
+place. Historical decisions with no known reviewer remain unattributed.
 
 ## Run it
 

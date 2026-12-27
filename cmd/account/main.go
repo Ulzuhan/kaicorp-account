@@ -424,8 +424,8 @@ func ver(ctx context.Context, st *store.Store, correo string) error {
 	if err != nil {
 		return err
 	}
-	fmt.Printf("sesiones-app\t%d\nintentos-password\t%d\nsesiones-proveedor\t%d\ngrants-vivos\t%d\n",
-		r.Sesiones, r.IntentosPassword, r.SesionesProveedor, r.Grants)
+	fmt.Printf("sesiones-app\t%d\nintentos-password\t%d\nsesiones-proveedor\t%d\ngrants-vivos\t%d\nactividad-admin\t%d\n",
+		r.Sesiones, r.IntentosPassword, r.SesionesProveedor, r.Grants, r.ActividadAdmin)
 	return nil
 }
 
@@ -441,8 +441,8 @@ func borrar(ctx context.Context, st *store.Store, gt *gotrue.Client, correo stri
 	if err != nil {
 		return err
 	}
-	fmt.Printf("id\t%s\ncorreo\t%s\nmembresias\t%d\nsolicitudes\t%d\nsesiones-app\t%d\nintentos-password\t%d\nsesiones-proveedor\t%d\ngrants-vivos\t%d\n",
-		u.ID, u.Email, r.Membresias, r.Solicitudes, r.Sesiones, r.IntentosPassword, r.SesionesProveedor, r.Grants)
+	fmt.Printf("id\t%s\ncorreo\t%s\nmembresias\t%d\nsolicitudes\t%d\nsesiones-app\t%d\nintentos-password\t%d\nsesiones-proveedor\t%d\ngrants-vivos\t%d\nactividad-admin\t%d\n",
+		u.ID, u.Email, r.Membresias, r.Solicitudes, r.Sesiones, r.IntentosPassword, r.SesionesProveedor, r.Grants, r.ActividadAdmin)
 	if !deVerdad {
 		fmt.Println("en-seco\tnada borrado; añade --de-verdad")
 		return nil

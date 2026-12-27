@@ -108,6 +108,7 @@ func (t Textos) Inicial(nombre string) string {
 }
 
 var pantallas = map[string]string{
+	"admin.html":   "Adm_title",
 	"consent.html": "ContinueTo", "sin-acceso.html": "Access",
 	"home.html": "MyTools", "cuenta.html": "Security", "entrar.html": "Login", "registro.html": "Signup",
 	"recuperar.html": "Recover", "reenviar.html": "Resend", "factor.html": "Factor", "salir.html": "Logout",
@@ -186,6 +187,9 @@ func Localizar(w http.ResponseWriter, r *http.Request, pagina string, datos map[
 				}
 			}
 			op.Ruta = "?" + q.Encode()
+			if p, ok := datos["Panel"].(*Panel); ok {
+				op.Ruta = p.Link("lang", op.Codigo)
+			}
 			opciones = append(opciones, op)
 		}
 		datos["Idiomas"] = opciones
@@ -215,6 +219,12 @@ func Localizar(w http.ResponseWriter, r *http.Request, pagina string, datos map[
 	}
 	if traducida {
 		datos["Title"] = t[titulo]
+	}
+	if p, ok := datos["Panel"].(*Panel); ok {
+		p.CSRF, _ = datos["CSRF"].(string)
+		if p.Screen != "home" {
+			datos["Title"] = p.T(p.Screen) + " · " + p.T("title")
+		}
 	}
 	if pagina == "sin-acceso.html" && tituloOriginal != "" {
 		datos["Title"] = t["Access"] + " · " + tituloOriginal
@@ -311,7 +321,7 @@ func traducirMensaje(t Textos, msg string) string {
 		return t[clave]
 	}
 	for k, valor := range catalogos["en"] {
-		if valor == original {
+		if !strings.HasPrefix(k, "Adm_") && valor == original {
 			return t[k]
 		}
 	}

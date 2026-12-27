@@ -72,6 +72,7 @@ func Nuevo(host, port, usuario, clave, de string) (*Remitente, error) {
 
 // Acceso es lo que el aviso necesita saber.
 type Acceso struct {
+	Idioma      string
 	Nombre      string // cómo se llama la persona, o su correo si no dio nombre
 	Herramienta string // «SecretDrop»
 	URL         string // https://secret.kaicorplabs.com
@@ -91,11 +92,21 @@ func (r *Remitente) EnviarAcceso(ctx context.Context, para string, a Acceso) err
 		return fmt.Errorf("destinatario %q: %w", para, err)
 	}
 	var html bytes.Buffer
-	if err := r.acceso.Execute(&html, a); err != nil {
+	lang := a.Idioma
+	switch lang {
+	case "es", "fr", "de":
+	default:
+		lang = "en"
+	}
+	tema := web.CorreoAcceso(lang, a.Nombre, a.Herramienta)
+	if err := r.acceso.Execute(&html, struct {
+		Acceso
+		web.TextoAcceso
+	}{a, tema}); err != nil {
 		return err
 	}
-	texto := fmt.Sprintf("Hi %s,\n\nYour access to %s is ready. Open it here:\n%s\n\nEverything about your account (password, second factor, the tools you are signed in to) lives at %s\n\nKaiCorp Labs", a.Nombre, a.Herramienta, a.URL, a.Cuenta)
-	asunto := fmt.Sprintf("Your access to %s is ready", a.Herramienta)
+	texto := strings.Join([]string{tema.Titulo, tema.Saludo, tema.Abrir + " " + a.URL, tema.Gestion + " " + a.Cuenta, tema.Pie, "KaiCorp Labs"}, "\n\n")
+	asunto := tema.Titulo
 	msg := r.mensaje(para, asunto, texto, html.String())
 	return r.enviar(ctx, para, msg)
 }

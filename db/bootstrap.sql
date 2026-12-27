@@ -101,6 +101,10 @@ do $$ begin
   if pg_catalog.to_regclass('account.solicitudes') is not null then
     grant select, insert, update, delete on account.solicitudes to account;
   end if;
+  if pg_catalog.to_regclass('account.actividad_admin') is not null then
+    -- Solo la app registra acciones, reserva avisos y limpia el rastro al borrar una cuenta.
+    grant select, insert, update (estado,intento), delete on account.actividad_admin to account;
+  end if;
   if pg_catalog.to_regclass('account.sesiones') is not null then
     grant select, insert, delete on account.sesiones to account;
   end if;

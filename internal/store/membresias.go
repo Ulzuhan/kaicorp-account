@@ -163,7 +163,7 @@ func (s *Store) RevocarTodo(ctx context.Context, userID string) ([]string, error
 	if err := avanzarAutoridadAdministrativa(ctx, tx, userID); err != nil {
 		return nil, errors.Join(errProveedor, err)
 	}
-	if err := registrarRetirada(ctx, tx, userID, "", true); err != nil {
+	if err := registrarRetirada(ctx, tx, userID, "", true, ""); err != nil {
 		return nil, errors.Join(errProveedor, err)
 	}
 	if _, err := tx.Exec(ctx, `delete from account.membresias where user_id=$1`, userID); err != nil {
