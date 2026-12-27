@@ -1,5 +1,13 @@
 # Cambios
 
+## 0.15.0 — 2026-12-27
+
+- Renueva el resumen de administración, las solicitudes y las fichas de usuario en cuatro idiomas, con tema claro y oscuro y vistas adaptadas al móvil.
+- Permite buscar personas sin tildes y volver a los mismos filtros y página tras revisar una ficha.
+- Separa los permisos de las herramientas y los roles. Comprueba que la autorización siga vigente al confirmar una decisión.
+- Evita que dos decisiones simultáneas se sobrescriban y permite reintentar el aviso de acceso sin repetir la aprobación.
+- Localiza las invitaciones y añade la migración 0015 de actividad y entrega de avisos. Conserva el historial, las cuentas y las sesiones existentes.
+
 ## 0.14.0 — 2026-12-26
 
 - Distingue las solicitudes nuevas, pendientes, denegadas y retiradas por herramienta. La migración 0014 conserva el historial.

@@ -20,7 +20,14 @@ import (
 
 func servidorMFA(t *testing.T, proveedor http.HandlerFunc) *Server {
 	t.Helper()
-	st, _ := baseConsentimiento(t)
+	st, db := baseConsentimiento(t)
+	// Destinos de los controles positivos de CSRF y de alta de factor.
+	// El panel exige que el permiso recaiga en una cuenta activa real.
+	if _, err := db.Exec(t.Context(), `insert into auth.users(id,email,email_confirmed_at) values
+ ('00000000-0000-4000-8000-000000000042','factor-target@example.test',now()),
+ ('00000000-0000-4000-8000-000000000055','csrf-target@example.test',now())`); err != nil {
+		t.Fatal(err)
+	}
 	falso := httptest.NewServer(proveedor)
 	t.Cleanup(falso.Close)
 	gt := gotrue.New(falso.URL, "anon-test", "")

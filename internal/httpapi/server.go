@@ -67,7 +67,7 @@ type remitenteCorreo interface {
 // Una página que no esté aquí da «plantilla desconocida» al servirse (pasó con
 // salir.html en 0.3.3), así que la prueba TestPlantillasCompilan las recorre.
 var paginas = []string{"home.html", "entrar.html", "registro.html", "registro-password.html", "correo.html", "enlace.html", "confirmar-correo.html", "recuperar.html", "restablecer.html",
-	"factor.html", "consent.html", "sin-acceso.html", "cuenta.html", "admin.html", "admin-cuenta.html", "error.html", "salir.html", "reenviar.html"}
+	"factor.html", "consent.html", "sin-acceso.html", "cuenta.html", "admin.html", "error.html", "salir.html", "reenviar.html"}
 
 // New construye el servidor y compila las plantillas.
 func New(cfg *config.Config, st *store.Store, gt *gotrue.Client, ses *session.Manager, rem *correo.Remitente) (*Server, error) {
@@ -158,6 +158,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /admin", s.admin)
 	mux.HandleFunc("GET /admin/cuenta/{id}", s.adminCuenta)
 	mux.HandleFunc("POST /admin/solicitud", s.adminSolicitud)
+	mux.HandleFunc("POST /admin/reenviar-aviso", s.adminReenviarAviso)
 	mux.HandleFunc("POST /admin/vincular", s.adminVincular)
 	mux.HandleFunc("POST /admin/invitar", s.adminInvitar)
 	mux.HandleFunc("POST /admin/reenviar-invitacion", s.adminReenviarInvitacion)
@@ -416,7 +417,12 @@ func (s *Server) render(w http.ResponseWriter, r *http.Request, pagina, titulo s
 		}
 	}
 	if _, ok := datos["Flash"]; !ok {
-		datos["Flash"] = s.leerFlash(w, r)
+		flash := s.leerFlash(w, r)
+		// Las notificaciones de administración se abren únicamente en su
+		// destino. Una pestaña de cuenta no debe pintar la cookie sellada.
+		if !strings.HasPrefix(flash, "admin.") {
+			datos["Flash"] = flash
+		}
 	}
 	switch pagina {
 	case "entrar.html", "registro.html", "recuperar.html", "reenviar.html", "factor.html", "correo.html":

@@ -1,7 +1,7 @@
 {
   "schema": 2,
   "status": "FULL_SUITE_ENABLED",
-  "selected_count": 214,
+  "selected_count": 225,
   "deferred_count": 0,
   "selected": [
     {
@@ -162,42 +162,42 @@
       "package": "./internal/httpapi",
       "name": "TestInvitacionLimitaGruposAntesDelProveedor",
       "file": "internal/httpapi/admin_authority_test.go",
-      "sha256": "b3dd4ed0dbdd8be837dd6aa0ade958c0f521ea64480881574b933ab2a5afaf7e",
+      "sha256": "a0a84531168ee51d1acda9f1ac0f612f5e31c8950e205d066fee6d1bef607191",
       "review_group": "invitation-input-bound"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestRevocarAdministracionInvalidaSesionesYComandos",
       "file": "internal/httpapi/admin_authority_test.go",
-      "sha256": "b3dd4ed0dbdd8be837dd6aa0ade958c0f521ea64480881574b933ab2a5afaf7e",
+      "sha256": "a0a84531168ee51d1acda9f1ac0f612f5e31c8950e205d066fee6d1bef607191",
       "review_group": "formerly-deferred-revoked-admin-membership"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestAdministracionNoAnunciaExitoSiLaRevocacionFalla",
       "file": "internal/httpapi/admin_session_revocation_test.go",
-      "sha256": "def67cb9f679fca917bd89d4b116ac24e7a6d1565bbf3e4f86c943ccbfbb857e",
+      "sha256": "6e7049e41585da1ca664fc30e631b7360ba28e0d0f441a75791287b833379f22",
       "review_group": "synthetic-session-credential"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestBloqueoDeEmergenciaUsaRevocacionDurable",
       "file": "internal/httpapi/admin_session_revocation_test.go",
-      "sha256": "def67cb9f679fca917bd89d4b116ac24e7a6d1565bbf3e4f86c943ccbfbb857e",
+      "sha256": "6e7049e41585da1ca664fc30e631b7360ba28e0d0f441a75791287b833379f22",
       "review_group": "synthetic-session-credential"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestCierreDeSeguridadMFADevuelveFalloDeLimpieza",
       "file": "internal/httpapi/admin_session_revocation_test.go",
-      "sha256": "def67cb9f679fca917bd89d4b116ac24e7a6d1565bbf3e4f86c943ccbfbb857e",
+      "sha256": "6e7049e41585da1ca664fc30e631b7360ba28e0d0f441a75791287b833379f22",
       "review_group": "synthetic-session-credential"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestRevocacionInvalidaCargaAAL2YEmisionAnterior",
       "file": "internal/httpapi/admin_session_revocation_test.go",
-      "sha256": "def67cb9f679fca917bd89d4b116ac24e7a6d1565bbf3e4f86c943ccbfbb857e",
+      "sha256": "6e7049e41585da1ca664fc30e631b7360ba28e0d0f441a75791287b833379f22",
       "review_group": "synthetic-session-credential"
     },
     {
@@ -596,28 +596,28 @@
       "package": "./internal/httpapi",
       "name": "TestMFAAltaCierraSesionesSinFactor",
       "file": "internal/httpapi/mfa_sessions_test.go",
-      "sha256": "e50fb2fb1c6fb6cbb29708513ce98291f463d867badfc000f03fccb71867a672",
+      "sha256": "c5a54b0d11b477754164ba6ccb468902ad053e100f892bd5340ab983332c70f1",
       "review_group": "synthetic-session-credential"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestMFACargaCompruebaFactoresActuales",
       "file": "internal/httpapi/mfa_sessions_test.go",
-      "sha256": "e50fb2fb1c6fb6cbb29708513ce98291f463d867badfc000f03fccb71867a672",
+      "sha256": "c5a54b0d11b477754164ba6ccb468902ad053e100f892bd5340ab983332c70f1",
       "review_group": "synthetic-session-credential"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestMFACargaDurantePromocion",
       "file": "internal/httpapi/mfa_sessions_test.go",
-      "sha256": "e50fb2fb1c6fb6cbb29708513ce98291f463d867badfc000f03fccb71867a672",
+      "sha256": "c5a54b0d11b477754164ba6ccb468902ad053e100f892bd5340ab983332c70f1",
       "review_group": "synthetic-session-credential"
     },
     {
       "package": "./internal/httpapi",
       "name": "TestMFARefreshDuranteActivacion",
       "file": "internal/httpapi/mfa_sessions_test.go",
-      "sha256": "e50fb2fb1c6fb6cbb29708513ce98291f463d867badfc000f03fccb71867a672",
+      "sha256": "c5a54b0d11b477754164ba6ccb468902ad053e100f892bd5340ab983332c70f1",
       "review_group": "synthetic-session-credential"
     },
     {
@@ -1501,6 +1501,83 @@
       "file": "internal/store/accesos_test.go",
       "sha256": "2471e6759825fd8e3e8257d84e5ad8ede8f4724eb3d6570a7064059b777ef03b",
       "review_group": "account-14-1-access"
+    },
+    {
+      "package": "./internal/httpapi",
+      "name": "TestPanelLeeSinMutarYExigeAdministracion",
+      "file": "internal/httpapi/admin_panel_test.go",
+      "sha256": "2be5f5c073a30c5746a1c4baf4b319773db961affab6f860ac41529834d63cff",
+      "review_group": "account-14-2"
+    },
+    {
+      "package": "./internal/httpapi",
+      "name": "TestPanelHistorialColaYSeleccionFueraDePagina",
+      "file": "internal/httpapi/admin_panel_test.go",
+      "sha256": "2be5f5c073a30c5746a1c4baf4b319773db961affab6f860ac41529834d63cff",
+      "review_group": "account-14-2"
+    },
+    {
+      "package": "./internal/httpapi",
+      "name": "TestPanelAvisoLigadoALaMembresiaYAlDestinatario",
+      "file": "internal/httpapi/admin_panel_test.go",
+      "sha256": "2be5f5c073a30c5746a1c4baf4b319773db961affab6f860ac41529834d63cff",
+      "review_group": "account-14-2"
+    },
+    {
+      "package": "./internal/httpapi",
+      "name": "TestPanelDosDecisionesSimultaneas",
+      "file": "internal/httpapi/admin_panel_test.go",
+      "sha256": "2be5f5c073a30c5746a1c4baf4b319773db961affab6f860ac41529834d63cff",
+      "review_group": "account-14-2"
+    },
+    {
+      "package": "./internal/httpapi",
+      "name": "TestPanelHTTPPrivadoYLocalizado",
+      "file": "internal/httpapi/admin_panel_test.go",
+      "sha256": "2be5f5c073a30c5746a1c4baf4b319773db961affab6f860ac41529834d63cff",
+      "review_group": "account-14-2"
+    },
+    {
+      "package": "./internal/httpapi",
+      "name": "TestPanelSinPermisoVigenteNoPermiteCambios",
+      "file": "internal/httpapi/admin_panel_test.go",
+      "sha256": "2be5f5c073a30c5746a1c4baf4b319773db961affab6f860ac41529834d63cff",
+      "review_group": "account-14-2"
+    },
+    {
+      "package": "./internal/httpapi",
+      "name": "TestPanelInvitacionLocalizadaConElMismoProposito",
+      "file": "internal/httpapi/admin_panel_test.go",
+      "sha256": "2be5f5c073a30c5746a1c4baf4b319773db961affab6f860ac41529834d63cff",
+      "review_group": "account-14-2"
+    },
+    {
+      "package": "./internal/web",
+      "name": "TestPanelTraduccionesYCamposLiterales",
+      "file": "internal/web/admin_test.go",
+      "sha256": "c345553fc43ad5c2603a2f27b5ccb66c6b2ae6b95ec669ce832b36ae315f3189",
+      "review_group": "account-14-2"
+    },
+    {
+      "package": "./internal/web",
+      "name": "TestPanelFiltrosFichaYRetorno",
+      "file": "internal/web/admin_test.go",
+      "sha256": "c345553fc43ad5c2603a2f27b5ccb66c6b2ae6b95ec669ce832b36ae315f3189",
+      "review_group": "account-14-2"
+    },
+    {
+      "package": "./internal/web",
+      "name": "TestPanelNoSustituyeLaSolicitudElegida",
+      "file": "internal/web/admin_test.go",
+      "sha256": "c345553fc43ad5c2603a2f27b5ccb66c6b2ae6b95ec669ce832b36ae315f3189",
+      "review_group": "account-14-2"
+    },
+    {
+      "package": "./internal/web",
+      "name": "TestPanelEstadosYFechas",
+      "file": "internal/web/admin_test.go",
+      "sha256": "c345553fc43ad5c2603a2f27b5ccb66c6b2ae6b95ec669ce832b36ae315f3189",
+      "review_group": "account-14-2"
     }
   ],
   "deferred": []

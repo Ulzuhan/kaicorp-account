@@ -1,111 +1,495 @@
 {{define "content"}}
-<section class="hero short">
-  <div class="wrap">
-    <p class="crumb"><a href="https://kaicorplabs.com/">kaicorplabs.com</a> / account / administration</p>
-    <p class="eyebrow"><span class="n">03</span> Administration</p>
-    <h1 class="page-title">Who asked, who is in.</h1>
-    <p class="lede">Who asked for what, who has an account, and which OAuth client opens for which group.</p>
-    {{if .Flash}}<div class="notice ok" role="status"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><div>{{.Flash}}</div></div>{{end}}
-    {{if .Error}}<div class="notice err" role="alert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4m0 4h.01"/></svg><div>{{.Error}}</div></div>{{end}}
+{{/* Generada por ui/src/render.tsx y ui/src/forms/admin/. */}}
+{{with .Panel}}<div id="surface"><div class="wrap page" data-screen="{{.Screen}}">{{if and .Err (not .Op)}}{{template "error" .}}{{end}}{{if and .Notice (not .Op) (not .Resolved)}}<div class="callout success" role="status">{{template "ico" "check-circle"}}<span>{{.NoticeText}}</span><a class="icon-button" href="{{.Clean}}" aria-label="{{.T "close"}}">{{template "ico" "x"}}</a></div>{{end}}{{if eq .Screen "home"}}{{template "home" .}}{{end}}{{if eq .Screen "requests"}}{{template "queue" .}}{{end}}{{if eq .Screen "people"}}{{template "people" .}}{{end}}{{if eq .Screen "profile"}}{{template "profile" .}}{{end}}{{if eq .Screen "tools"}}{{template "tools" .}}{{end}}{{if eq .Screen "activity"}}{{template "activity" .}}{{end}}</div></div>{{if .Op}}{{template "modal" .}}{{end}}{{end}}
+{{end}}
+{{define "ico"}}<svg aria-hidden="true" class="ico" focusable="false" width="20" height="20"><use href="/static/studio/admin-icons.svg#{{.}}"></use></svg>{{end}}
+{{define "adminBadge"}}<span class="app-mark" data-tool="{{.Icon}}" aria-hidden="true">{{if .Role}}{{template "ico" "shield"}}{{else if eq .Icon "trippanel"}}<span>tp</span>{{else}}<svg class="ico"><use href="/static/studio/icons-v1.svg#{{.Icon}}"></use></svg>{{end}}</span>{{end}}
+{{define "face"}}<span class="face {{.Color}}" aria-hidden="true">{{.Initials}}</span>{{end}}
+{{define "identity"}}<span class="adm-identity">{{template "face" .}}<span><strong>{{.Name}}</strong><small>{{.Email}}</small></span></span>{{end}}
+
+{{define "inviteButton"}}<a class="button primary" data-act="invite" href="{{.Clean "op" "invite"}}">{{template "ico" "add"}}<span>{{.T "invite"}}</span></a>{{end}}
+{{define "error"}}<div class="callout danger" id="error-note" role="alert">{{template "ico" "warning"}}<span>{{.T (printf "err.%s" .Err)}}</span>{{if and (eq .Screen "requests") (or (eq .Err "resolved") (eq .Err "stale"))}}<a class="text-link" href="{{.Go "requests" "tab" "history"}}">{{.T "goHistory"}} {{template "ico" "arrow"}}</a>{{end}}</div>{{end}}
+{{define "empty"}}<div class="empty">
+{{if .Flags}}<div class="spot">{{template "ico" "search"}}</div><h2>{{.T "noMatch"}}</h2><p>{{.T "noMatchDesc"}}</p><a class="button secondary" href="{{.Go .Screen "tab" .Tab}}">{{.T "clear"}}</a>
+{{else if eq .Tab "history"}}<div class="spot">{{template "ico" "history"}}</div><h2>{{.T "history"}}</h2><p>{{.T "noHistory"}}</p>
+{{else}}<div class="spot mint">{{template "ico" "check-circle"}}</div><h2>{{.T "emptyTitle"}}</h2><p>{{.T "emptyDesc"}}</p><a class="text-link" href="{{.Go "requests" "tab" "history"}}">{{.T "goHistory"}} {{template "ico" "arrow"}}</a>{{end}}
+</div>{{end}}
+{{define "pages"}}{{if gt .Total 0}}
+ <footer class="pages"><span>{{.Quantity .Total "oneResult" "results"}}</span>{{if gt .Pages 1}}
+ <nav aria-label="{{.T "page" .PageNo .Pages}}">
+ {{if gt .PageNo 1}}<a class="button secondary square" href="{{.PageLink -1}}" aria-label="{{.T "prev"}}">{{template "ico" "left"}}</a>{{else}}<button disabled class="button secondary square" aria-label="{{.T "prev"}}">{{template "ico" "left"}}</button>{{end}}
+ <span>{{.T "page" .PageNo .Pages}}</span>
+ {{if lt .PageNo .Pages}}<a class="button secondary square" href="{{.PageLink 1}}" aria-label="{{.T "next"}}">{{template "ico" "chevron"}}</a>{{else}}<button disabled class="button secondary square" aria-label="{{.T "next"}}">{{template "ico" "chevron"}}</button>{{end}}</nav>
+ {{end}}</footer>
+{{end}}{{end}}
+{{define "state"}}<span class="state {{.s}}"><i></i>{{.text}}</span>{{end}}
+{{define "inboxArt"}}
+<svg viewBox="0 0 176 134" fill="none" aria-hidden="true">
+<defs>
+ <linearGradient id="slab" x1="0" y1="0" x2=".72" y2="1"><stop stop-color="#87dfff" stop-opacity=".58"/><stop offset=".6" stop-color="#317df5" stop-opacity=".27"/><stop offset="1" stop-color="#2266eb" stop-opacity=".56"/></linearGradient>
+ <linearGradient id="edge" x1=".1" y1=".1" x2=".7" y2="1"><stop stop-color="#bbecff"/><stop offset=".54" stop-color="#72beff"/><stop offset="1" stop-color="#4386ff"/></linearGradient>
+ <linearGradient id="shadow" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#125cb9" stop-opacity=".68"/><stop offset=".48" stop-color="#397bfa" stop-opacity=".6"/><stop offset=".51" stop-color="#0d3980" stop-opacity=".53"/><stop offset="1" stop-color="#5eafff" stop-opacity=".29"/></linearGradient>
+ <g id="plate">
+  <path d="M30 57.5V52h123v5q0 3-4 5L99 86q-7 3-14 0L34 62q-4-2-4-4.5Z" fill="url(#shadow)" stroke="url(#edge)" stroke-width=".85"/>
+  <path d="M34 46.8 84 23q7-3.3 14 0l51 23.8q8 4 0 8L99 79q-7 3.6-14 0L34 55q-8-4 0-8.2Z" fill="url(#slab)" stroke="url(#edge)" stroke-width="1.3"/>
+ </g>
+</defs>
+<g opacity=".44" stroke="currentColor" stroke-dasharray="2 4">
+ <path d="M2 57l88 42 84-40M31 27v68m122-67v66M92 60v65M7 78l85 41 78-38"/>
+</g>
+<use href="#plate" y="27" opacity=".45"/><use href="#plate" y="10" opacity=".78"/>
+<g class="float-slab">
+ <use href="#plate" y="-8"/>
+ <path d="M59 38.8 89 53q3 1.6 6 0l30-14.2M82 50l-9 3.5m28-3.5 9 4" stroke="#bce9ff" stroke-width="1.7" stroke-linecap="round"/>
+</g>
+<circle cx="31" cy="83" r="2" fill="#8bd4ff"/><circle cx="153" cy="37" r="1.8" fill="#a6deff"/>
+</svg>
+{{end}}
+{{define "spark"}}
+<svg viewBox="0 0 174 110" fill="none" aria-hidden="true">
+ <defs><linearGradient id="signal" x1="0" y1="0" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".45"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
+ <path d="M6 24h157M6 50h157M6 76h157M20 10v85m34-85v85m34-85v85m34-85v85m33-85v85" stroke="currentColor" stroke-opacity=".24" stroke-width=".8" stroke-dasharray="2 4"/>
+ <path d="{{.Trend}} L157 105H2Z" fill="url(#signal)"/>
+ <path d="{{.Trend}}" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+ <circle cx="157" cy="{{.LastY}}" r="9" fill="currentColor" fill-opacity=".18"/>
+ <circle cx="157" cy="{{.LastY}}" r="4" fill="currentColor" stroke="var(--surface)" stroke-width="1.3"/>
+</svg>
+{{end}}
+{{define "network"}}
+<svg viewBox="0 0 176 134" fill="none" aria-hidden="true">
+ <defs>
+  <linearGradient id="violet" x1="0" y1=".3" x2=".75" y2="1"><stop stop-color="#c2b4ff" stop-opacity=".8"/><stop offset="1" stop-color="#6f42fc" stop-opacity=".22"/></linearGradient>
+  <g id="node"><circle r="7" fill="var(--surface)" stroke="currentColor" stroke-opacity=".85"/><circle r="3" fill="currentColor"/></g>
+ </defs>
+ <g stroke="currentColor" stroke-width="1">
+ <circle cx="96" cy="66" r="59" stroke-dasharray="1 4" opacity=".4"/>
+ <circle class="orbit" cx="96" cy="66" r="49" stroke-dasharray="4 5" opacity=".36"/>
+ <path d="M53 42 96 17l43 25v49l-43 24-43-24ZM53 42l86 49m-86-1 86-48M96 17v98" opacity=".52"/>
+ </g>
+ <g><use href="#node" x="53" y="42"/><use href="#node" x="96" y="17"/><use href="#node" x="139" y="42"/>
+ <use href="#node" x="139" y="91"/><use href="#node" x="96" y="115"/><use href="#node" x="53" y="91"/></g>
+ <path d="M96 38 120 52v28L96 94 72 80V52Z" stroke="currentColor" stroke-width="1.4" fill="var(--surface)"/>
+ <path d="M96 38 120 52 96 66 72 52Z" fill="url(#violet)" stroke="currentColor" stroke-width="1.4"/>
+ <path d="M72 52 96 66v28L72 80Z" fill="url(#violet)" stroke="currentColor" stroke-width="1.4"/>
+ <path d="M96 66 120 52v28L96 94Z" fill="#7252ec" fill-opacity=".38" stroke="currentColor" stroke-width="1.4"/>
+ <path d="m84 45 24 14v10" stroke="currentColor" stroke-width="1.2"/>
+</svg>
+{{end}}
+{{define "home"}}
+<div class="page-heading">
+ <div><div class="overline"><i></i>{{.T "management"}}</div><h1>{{.T "title"}}</h1></div>
+ <div class="page-actions">
+ <form action="/admin" class="home-search searchbox" method="get" role="search">
+ {{template "prefs" .}}<input type="hidden" name="screen" value="people">
+ <label>{{template "ico" "search"}}<input type="search" name="q" autocomplete="off" aria-label="{{.T "searchAll"}}" placeholder="{{.T "searchPrompt"}}" maxlength="72"></label>
+ <kbd>/</kbd><button type="submit" aria-label="{{.T "search"}}">{{template "ico" "arrow"}}</button>
+ </form>
+ {{template "inviteButton" .}}</div>
+</div>
+<div class="metrics">
+ <a class="metric card sky" href="{{.Go "requests"}}">
+  <span class="metric-title">{{template "ico" "inbox"}}{{.T "waiting"}}</span>
+  <strong>{{.Waiting}}</strong>
+  <span class="metric-hint">{{if .Repeat}}{{.Quantity .Repeat "oneReview" "manyReview"}}{{else}}{{if .Waiting}}{{.T "firstOnly"}}{{else}}{{.T "emptyTitle"}}{{end}}{{end}}</span>
+  <span class="metric-art">{{template "inboxArt" .}}</span>
+ </a>
+ <a class="metric card green" title="{{.T "newChart"}}" href="{{.Go "people"}}">
+  <span class="metric-title">{{template "ico" "people"}}{{.T "accountTotal"}}</span><strong>{{.Accounts}}</strong>
+  <span class="metric-hint">{{.T "numActive" .Active}} <i>·</i> {{.Quantity .Invited "oneInvite" "manyInvites"}}</span>
+  <span class="metric-art chart" title="{{.T "newChart"}}">{{template "spark" .}}</span>
+ </a>
+ <a class="metric card violet" href="{{.Go "tools"}}">
+  <span class="metric-title">{{template "ico" "tools"}}{{.T "tools"}}</span>
+  <strong>{{.Linked}}<em> / {{len .Apps}}</em></strong><span class="metric-hint">{{if eq .Linked (len .Apps)}}{{.T "clientOk"}}{{else}}{{.T "clientCase"}}{{end}}</span>
+  <span class="metric-art">{{template "network" .}}</span>
+ </a>
+</div>
+{{range .Notices}}
+<a class="callout mail-pending" href="{{$.Profile .UserID}}">{{template "ico" "mail"}}<span>{{$.T "mailPending"  .Nombre ($.ToolName .Grupo)}}</span><strong class="text-link">{{$.T "seeProfile"}}{{template "ico" "arrow"}}</strong></a>
+{{end}}
+<div class="overview">
+ <section class="card pending-card">
+  <div class="panel-head"><h2>{{.T "accessQueue"}}</h2><a class="text-link" href="{{.Go "requests"}}">{{.T "allRequests"}} {{template "ico" "arrow"}}</a></div>
+  {{if .Items}}
+  <div class="request-table">
+   <div class="table-title req-grid"><span>{{.T "person"}}</span><span>{{.T "app"}}</span><span>{{.T "kind"}}</span><span>{{.T "when"}}</span></div>
+   {{range .Items}}
+    <a class="row req-grid" href="{{$.Go "requests" "rid" .ID}}" data-row="{{.ID}}">
+     {{template "identity" .User}}
+     <span class="product-name">{{template "adminBadge" ($.Product .Tool)}}{{$.ToolName .Tool}}</span>
+     <span class="reason {{$.ReasonKey .}}">{{if ne .Reason "first"}}{{template "ico" "repeat"}}{{end}}{{$.T ($.ReasonKey .)}}</span>
+     <time title="{{$.Stamp .When}}">{{$.Since .When}}</time>
+     {{template "ico" "chevron"}}
+    </a>
+   {{end}}
   </div>
-</section>
+  {{else}}{{template "empty" .}}{{end}}
+ </section>
+ <section class="card events">
+  <div class="panel-head"><h2>{{.T "recent"}}</h2><a class="text-link icon-button" href="{{.Go "activity"}}" title="{{.T "seeHistory"}}" aria-label="{{.T "seeHistory"}}">{{template "ico" "arrow"}}</a></div>
+  {{template "events" .}}
+ </section>
+</div>
+{{end}}
+{{define "activity"}}
+ <div class="page-heading"><div><a class="back" href="{{.Go "home"}}">{{template "ico" "back"}} {{.T "home"}}</a><h1>{{.T "activity"}}</h1></div></div>
+ <section class="card events full-events">{{template "events" .}}{{template "pages" .}}</section>
+{{end}}
+{{define "events"}}<div class="timeline">
+ {{range .Log}}
+ <a class="event" href="{{if .Who}}{{$.Profile .Who}}{{else}}{{$.Go "tools"}}{{end}}">
+  <span class="event-icon {{.Kind}}">{{template "ico" ($.IconFor .Kind)}}</span>
+  <span class="event-copy"><strong>{{$.T (printf "event.%s" .Kind)}}</strong>
+  <small>{{if .Who}}{{.Name}}{{end}}{{if and .Who .Tool}} · {{end}}{{if .Tool}}{{$.ToolName .Tool}}{{end}}</small></span>
+  {{if eq $.Screen "activity"}}<span class="event-by">{{$.By .By}}</span>{{end}}
+  <time title="{{$.Stamp .At}}">{{if eq $.Screen "activity"}}{{$.Stamp .At}}{{else}}{{$.Since .At}}{{end}}</time>
+ </a>
+ {{end}}</div>{{end}}
+{{define "prefs"}}
+<input type="hidden" name="lang" value="{{.Lang}}">
+{{end}}
+{{define "filters"}}
+<form class="filters" method="get" action="/admin">
+ {{template "prefs" .}}
+ <input type="hidden" name="screen" value="{{.Screen}}">
+ {{if .Tab}}<input type="hidden" name="tab" value="{{.Tab}}">{{end}}
+ <span class="searchbox"><label>{{template "ico" "search"}}<input type="search" name="q" maxlength="72" data-short="{{.T (printf "short.%s" .Screen)}}" autocomplete="off" value="{{.Search}}" aria-label="{{if eq .Screen "people"}}{{.T "searchAll"}}{{else}}{{.T "searchReq"}}{{end}}" placeholder="{{if eq .Screen "people"}}{{.T "searchAll"}}{{else}}{{.T "searchReq"}}{{end}}"></label>
+ <button type="submit" aria-label="{{.T "search"}}">{{template "ico" "arrow"}}</button></span>
+ <span class="picker">
+ <select name="tool" aria-label="{{.T "app"}}"><option value="" data-short="{{.T "tools"}}">{{.T "allTools"}}</option>{{range .Apps}}<option value="{{.ID}}" {{if eq .ID $.Tool}}selected{{end}}>{{.Name}}</option>{{end}}</select>{{template "ico" "down"}}
+ </span>
+ <span class="picker">
+ {{if eq .Screen "people"}}
+ <select name="status" aria-label="{{.T "status"}}"><option value="" data-short="{{.T "status"}}">{{.T "allStatus"}}</option>{{range $.Split "active invited unconfirmed blocked admins"}}<option value="{{.}}" {{if eq . $.Role}}selected{{end}}>{{$.T .}}</option>{{end}}</select>
+ {{else if eq .Tab "history"}}
+ <select name="status" aria-label="{{.T "status"}}"><option value="" data-short="{{.T "status"}}">{{.T "allStatus"}}</option>{{range $.Split "approved rejected withdrawn auto"}}<option value="{{.}}" {{if eq . $.Role}}selected{{end}}>{{$.T .}}</option>{{end}}</select>
+ {{else}}
+ <select name="reason" aria-label="{{.T "kind"}}"><option value="" data-short="{{.T "kind"}}">{{.T "allTypes"}}</option>{{range $.Split "first again"}}<option value="{{.}}" {{if eq . $.Reason}}selected{{end}}>{{$.T .}}</option>{{end}}</select>
+ {{end}}{{template "ico" "down"}}
+ </span>
+ {{if eq .Screen "people"}}
+ <span class="picker sort" title="{{.T "sort"}}">{{template "ico" "chevrons"}}<select name="sort" aria-label="{{.T "sort"}}">{{range $.Split "default az latest"}}<option value="{{.}}" {{if eq . ($.Query "sort")}}selected{{end}}>{{$.T .}}</option>{{end}}</select>{{template "ico" "down"}}</span>{{end}}
+ {{if .Flags}}<a href="{{.Go .Screen "tab" .Tab}}" class="button secondary square clear" title="{{.T "clear"}}" aria-label="{{.T "clear"}}">{{template "ico" "x"}}</a>{{end}}
+ <noscript><button type="submit" class="button secondary">{{.T "filter"}}</button></noscript>
+</form>
+{{end}}
+{{define "queue"}}
+<div class="requests-view {{if and (eq .Tab "pending") (or (and (.Query "rid") .Focus) (and .Resolved .Notice))}}opened{{end}}">
+ <div class="queue-head">
+  <div class="page-heading"><div><div class="overline"><i></i>{{.T "title"}}</div><h1>{{.T "accessQueue"}}</h1></div>
+  <nav class="subtabs">
+  <a href="{{.Go "requests"}}" {{if eq .Tab "pending"}}aria-current="page"{{end}}>{{template "ico" "inbox"}}{{.T "pendingTab"}} <span class="counter">{{.Waiting}}</span></a>
+  <a href="{{.Go "requests" "tab" "history"}}" {{if eq .Tab "history"}}aria-current="page"{{end}}>{{template "ico" "history"}}{{.T "history"}}</a>
+  </nav></div>
+  {{if or .Flags .Items}}{{template "filters" .}}{{end}}
+ </div>
+ {{if eq .Tab "history"}}
+   <div class="card table-card">{{if .Items}}
+   <div class="table-title history-grid"><span>{{.T "person"}}</span><span>{{.T "app"}}</span><span>{{.T "status"}}</span><span>{{.T "decidedBy"}}</span><span>{{.T "date"}}</span></div>
+   {{range .Items}}
+   <a href="{{$.Profile .Who "tab" "history"}}" class="row history-grid">
+    {{template "identity" .User}}
+    <span class="product-name">{{template "adminBadge" ($.Product .Tool)}}{{$.ToolName .Tool}}</span>
+    {{template "state" ($.Estado .Status)}}<span class="by">{{$.By .By}}</span>
+    <time title="{{$.Stamp .Decided}}">{{if .Decided.IsZero}}{{$.T "missing"}}{{else}}{{$.Since .Decided}}{{end}}</time>{{template "ico" "chevron"}}
+   </a>{{end}}{{template "pages" .}}{{else}}{{template "empty" .}}{{end}}</div>
+ {{else}}
+  {{if or .Items (and .Resolved .Notice)}}
+   <div class="queue-grid">
+   <div class="card queue-list" role="region" aria-label="{{.T "pendingTab"}}">
+    {{if .Items}}
+    <div class="panel-head"><h2>{{.T "pendingTab"}} <b class="counter">{{.Total}}</b></h2><span class="subtle">{{.T "oldest"}}</span></div>
+    {{range .Items}}
+     <a href="{{$.Clean "rid" .ID}}" class="queue-row" data-row="{{.ID}}" {{if eq $.Current .ID}}aria-current="true"{{end}}>
+      {{template "face" .User}}
+      <span class="queue-person"><strong>{{.User.Name}}</strong><small class="line"><span class="product-name">{{template "adminBadge" ($.Product .Tool)}}{{$.ToolName .Tool}}</span><span class="sep">·</span><span class="reason {{$.ReasonKey .}}">{{$.T ($.ReasonKey .)}}</span></small></span>
+      <time>{{$.Since .When}}</time>
+      {{template "ico" "chevron"}}
+     </a>
+    {{end}}{{if gt .Pages 1}}{{template "pages" .}}{{end}}{{else}}{{template "empty" .}}{{end}}
+   </div>
+   <div class="detail-wrap">
+   <a href="{{.Clean "rid" "none"}}" class="back mobile-back">{{template "ico" "back"}}{{.T "backQueue"}}</a>
+   <section class="card request-detail">
+    {{if and .Resolved .Notice}}
+     <div class="finished">
+      {{if .PendingMail}}<div class="spot warning">{{template "ico" "mail"}}</div>{{else}}<div class="spot mint">{{template "ico" "check-circle"}}</div>{{end}}
+      <h2>{{.T "requestDone"}}</h2>
+      <p role="status">{{.NoticeText}}</p>
+      {{if .PendingMail}}
+       <form action="/admin/reenviar-aviso" method="post">
+        {{template "postFields" .}}<input type="hidden" name="user_id" value="{{.PendingMail.UserID}}"><input type="hidden" name="aviso" value="{{.PendingMail.ID}}">
+        <button class="button secondary">{{template "ico" "refresh"}} {{.T "resendMail"}}</button>
+       </form>
+      {{end}}
+      <div class="finish-actions">
+      <a class="text-link" href="{{.Profile .Resolved.Who}}">{{.T "seeProfile"}}</a>
+      {{if .Items}}<a class="button primary" href="{{.Next}}">{{.T "reviewNext"}}{{template "ico" "arrow"}}</a>
+      {{else}}<a class="button secondary" href="{{.Go "requests" "tab" "history"}}">{{.T "goHistory"}}</a>{{end}}
+      </div>
+     </div>
+    {{else if .Focus}}
+     {{$r:=.Focus}}{{$u:=.Subject}}
+     <div class="panel-head"><h2>{{.T "detail"}}</h2>{{template "state" ($.Estado "pending")}}</div>
+     <div class="review-body">
+     <div class="who-line">
+      {{template "identity" $u}}
+      <a class="text-link" href="{{.Profile $u.ID "rid" $r.ID}}">{{.T "seeProfile"}} {{template "ico" "diagonal"}}</a>
+     </div>
+     <div class="request-app">
+      {{template "adminBadge" ($.Product $r.Tool)}}
+      <div><small>{{.T "requestsAccess"}}</small><strong>{{.ToolName $r.Tool}}</strong></div>
+      <time title="{{.Stamp $r.When}}"><span>{{.Date $r.When}}</span> <span>{{.Clock $r.When}}</span></time>
+     </div>
+     <div class="why {{if ne $r.Reason "first"}}second{{end}}">
+      {{if eq $r.Reason "first"}}{{template "ico" "shield"}}{{else}}{{template "ico" "repeat"}}{{end}}
+      <div><strong>{{if eq $r.Reason "first"}}{{.T "first"}}{{else}}{{.T "revisit"}}{{end}}</strong>
+      <p>{{.HistNote $r}}</p></div>
+     </div>
+     <div class="already"><h3>{{.T "activeTools"}}</h3>
+      {{if $u.Tools}}<div class="pills">{{range $u.Tools}}<span class="product-name">{{template "adminBadge" ($.Product .Product)}}{{$.ToolName .Product}}</span>{{end}}</div>
+      {{else}}<span class="subtle">{{.T "noAccess"}}</span>{{end}}
+     </div>
+     {{if $u.Self}}<p class="callout">{{.T "self"}}</p>{{else if eq $u.State "blocked"}}<p class="callout danger">{{.T "blockedInfo"}}</p>{{else if not (.Product $r.Tool).Requestable}}<p class="callout danger">{{.T "err.notPossible"}}</p>{{else if not (.Product $r.Tool).Client}}<p class="callout danger">{{.T "err.notLinked"}}</p>{{end}}
+     </div>
+     <div class="review-actions">
+      {{if and (eq $u.State "active") (not $u.Self)}}
+      <a data-act="deny" class="button secondary" href="{{.Clean "op" "deny" "rid" $r.ID}}">{{template "ico" "x"}}{{.T "deny"}}</a>
+      {{if and (.Product $r.Tool).Client (.Product $r.Tool).Requestable}}<a data-act="approve" class="button primary" href="{{.Clean "op" "approve" "rid" $r.ID}}">{{template "ico" "check"}}{{.T "approve"}}</a>{{end}}
+      {{else}}<a class="button secondary" href="{{.Profile $u.ID "tab" "security"}}">{{.T "seeProfile"}}</a>{{end}}
+     </div>
+    {{else}}
+     <div class="empty"><div class="spot">{{template "ico" "inbox"}}</div><h2>{{.T "chooseReq"}}</h2><p>{{.T "chooseHint"}}</p></div>
+    {{end}}
+   </section>
+   </div>
+   </div>
+  {{else}}<div class="card">{{template "empty" .}}</div>{{end}}
+ {{end}}
+</div>
+{{end}}
+{{define "people"}}
+ <div class="page-heading"><div><div class="overline"><i></i>{{.T "title"}}</div><h1>{{.T "people"}} <span class="muted-count">{{.Accounts}}</span></h1></div>{{template "inviteButton" .}}</div>
+ {{template "filters" .}}
+ <section class="card table-card">
+ {{if .People}}
+ <div class="table-title people-grid"><span>{{.T "person"}}</span><span>{{.T "tools"}}</span><span>{{.T "status"}}</span><span>{{.T "lastSeen"}}</span></div>
+ {{range .People}}
+  <a class="row people-grid" href="{{$.Profile .ID}}" data-user="{{.ID}}">
+   <span class="adm-identity">{{template "face" .}}<span><strong>{{.Name}} {{if .Admin}}<span class="admin-label" role="img" aria-label="{{$.T "admin"}}" title="{{$.T "admin"}}">{{template "ico" "shield"}}</span>{{end}}</strong><small>{{.Email}}</small></span></span>
+   <span class="stack">
+    {{range .First}}<span role="img" title="{{$.ToolName .Product}}" aria-label="{{$.ToolName .Product}}">{{template "adminBadge" ($.Product .Product)}}</span>{{else}}<span class="subtle">{{$.T "noTools"}}</span>{{end}}
+    {{if gt (len .Tools) 4}}<small>+{{.More}}</small>{{end}}
+   </span>
+   {{template "state" ($.Estado .State)}}
+   <time title="{{$.Stamp .Last}}">{{$.Since .Last}}</time>
+   {{template "ico" "chevron"}}
+  </a>
+ {{end}}
+ {{template "pages" .}}
+ {{else}}{{template "empty" .}}{{end}}
+ </section>
+{{end}}
 
-<section class="tight">
-  <div class="wrap">
-    <div class="stats mt0">
-      <div class="card"><div class="body"><b{{if .Pendientes}} class="warn"{{end}}>{{len .Pendientes}}</b><span>Waiting for approval</span></div></div>
-      <div class="card"><div class="body"><b>{{len .Usuarios}}</b><span>Accounts shown</span></div></div>
-      <div class="card"><div class="body"><b class="cyan">{{.Vinculados}}<small>/ {{.Herramientas}}</small></b><span>Tools with their client linked</span></div></div>
-    </div>
-
-    <div class="stack">
-      <div class="card"><div class="body">
-        <div class="head"><div><p class="k">Requests</p><h2>Waiting for approval</h2><p>The first tool of every account is approved by hand. Approving adds the membership and tells the person by email.</p></div></div>
-        {{if .Pendientes}}
-          <div class="table-wrap"><table class="table">
-            <thead><tr><th>Who</th><th>Tool</th><th>Asked</th><th></th></tr></thead>
-            <tbody>
-            {{range .Pendientes}}<tr>
-              <td data-label="Who"><strong>{{.Email}}</strong></td>
-              <td data-label="Tool"><span class="pill cyan">{{.Grupo}}</span></td>
-              <td data-label="Asked" class="muted">{{.Creada.Format "2006-01-02 15:04"}}</td>
-              <td class="actions"><form method="post" action="/admin/solicitud"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{.ID}}"><button class="btn btn-primary btn-sm" name="decision" value="aprobar" type="submit">Approve</button><button class="btn btn-ghost btn-sm" name="decision" value="rechazar" type="submit">Reject</button></form></td>
-            </tr>{{end}}
-            </tbody>
-          </table></div>
-        {{else}}
-          <div class="content"><div class="empty">Nothing pending. New requests appear here, and the person is told by email when you decide.</div></div>
-        {{end}}
-      </div></div>
-
-      <div class="card"><div class="body">
-        <div class="head"><div><p class="k">Invitations</p><h2>Bring someone in</h2><p>They get an email with a link to choose a password. Tick the tools they should have on arrival: those open the moment they accept, with nothing to approve. If the link expires before they use it, invite them again from here; it re-sends to the same account.</p></div></div>
-        <form method="post" action="/admin/invitar">
-          <input type="hidden" name="_csrf" value="{{.CSRF}}">
-          <div class="field">
-            <label for="invite-email">Email</label>
-            <input class="input" id="invite-email" name="email" type="email" required placeholder="someone@example.com" autocomplete="off">
-          </div>
-          <div class="field">
-            <span class="lbl" id="invite-tools">Tools on arrival</span>
-            <div class="checks" role="group" aria-labelledby="invite-tools">{{range .Grupos}}<label class="check"><input type="checkbox" name="grupo" value="{{.Nombre}}"> {{.Titulo}}{{if .EsRol}} <span class="pill off">role</span>{{end}}</label>{{end}}</div>
-          </div>
-          <div class="form-actions"><button class="btn btn-primary" type="submit">Send the invitation</button></div>
-        </form>
-      </div></div>
-
-      <div class="card"><div class="body">
-        <div class="head">
-          <div><p class="k">Accounts</p><h2>Who has an account</h2><p>Search by email to manage memberships, close sessions or block an account.</p></div>
-          <form class="inline" method="get" action="/admin" role="search">
-            <input class="input sm" id="q" name="q" type="search" value="{{.Q}}" placeholder="Search by email" aria-label="Search by email">
-            <button class="btn btn-ghost btn-sm" type="submit">Search</button>
-          </form>
-        </div>
-        {{if .Usuarios}}
-          <div class="table-wrap"><table class="table">
-            <thead><tr><th>Email</th><th>Created</th><th>Last sign-in</th><th>State</th><th></th></tr></thead>
-            <tbody>
-            {{range .Usuarios}}<tr>
-              <td data-label="Email"><strong>{{.Email}}</strong>{{if .Nombre}}<span class="sub">{{.Nombre}}</span>{{end}}</td>
-              <td data-label="Created" class="muted">{{.Creada.Format "2006-01-02"}}</td>
-              <td data-label="Last sign-in" class="muted">{{if .UltimaEntr}}{{.UltimaEntr.Format "2006-01-02 15:04"}}{{else}}never{{end}}</td>
-              <td data-label="State">{{if .Bloqueada}}<span class="pill bad">Blocked</span>{{else if .Confirmada}}<span class="pill live">Active</span>{{else}}<span class="pill soon">Unconfirmed</span>{{if .Invitada}}<span class="muted"> · invited {{.Invitada.Format "2006-01-02"}}</span>{{end}}{{end}}</td>
-              <td class="actions"><a class="btn btn-ghost btn-sm" href="/admin/cuenta/{{.ID}}">Manage</a></td>
-            </tr>{{end}}
-            </tbody>
-          </table></div>
-        {{else}}
-          <div class="content"><div class="empty">No account matches{{if .Q}} “{{.Q}}”{{end}}.</div></div>
-        {{end}}
-      </div></div>
-
-      <div class="card"><div class="body">
-        <div class="head"><div><p class="k">Tools and their clients</p><h2>Which client opens each tool</h2><p>Every tool is registered in the identity provider as an <strong>OAuth client</strong>: when it asks to sign someone in, it presents its client. This table says which <strong>group</strong> a person must belong to for that sign-in to go through. It is set once, when a tool is added (<code>tools/kaicorp-oidc-cliente.sh</code>); here you check it, or fix it if a tool was re-registered. Roles are not tools: they open pages of this app and have no client.</p></div></div>
-        <div class="table-wrap"><table class="table">
-          <thead><tr><th>Group</th><th>Opens with</th><th></th></tr></thead>
-          <tbody>
-          {{range .Grupos}}<tr>
-            <td data-label="Group"><strong>{{.Titulo}}</strong><span class="sub">{{.Nombre}}{{if .URL}} · {{.Host}}{{end}}</span></td>
-            {{if .EsRol}}
-              <td data-label="Opens with"><span class="pill off">Role · no client</span></td>
-              <td class="actions"></td>
-            {{else if .ClienteID}}
-              <td data-label="Opens with"><span class="pill live">Linked</span> <strong>{{.ClienteNombre}}</strong><span class="sub mono">{{.ClienteID}}</span></td>
-              <td class="actions"><form method="post" action="/admin/vincular"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><input type="hidden" name="grupo" value="{{.Nombre}}">
-                <select class="input sm" name="cliente_id" aria-label="Client for {{.Titulo}}">{{$actual := .ClienteID}}{{range $.Clientes}}<option value="{{.ID}}"{{if eq .ID $actual}} selected{{end}}>{{.Nombre}}</option>{{end}}<option value="">— unlink: nobody gets in —</option></select>
-                <button class="btn btn-ghost btn-sm" type="submit">Change</button></form></td>
-            {{else}}
-              <td data-label="Opens with"><span class="pill bad">Not linked</span><span class="sub">Nobody can sign in to this tool until a client is linked</span></td>
-              <td class="actions"><form method="post" action="/admin/vincular"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><input type="hidden" name="grupo" value="{{.Nombre}}">
-                <select class="input sm" name="cliente_id" aria-label="Client for {{.Titulo}}"><option value="">— choose the client —</option>{{range $.Clientes}}<option value="{{.ID}}">{{.Nombre}}</option>{{end}}</select>
-                <button class="btn btn-primary btn-sm" type="submit">Link</button></form></td>
-            {{end}}
-          </tr>{{end}}
-          </tbody>
-        </table></div>
-      </div></div>
-    </div>
+{{define "profile"}}
+{{$person:=.Subject}}
+<a class="back" href="{{.Back}}">{{template "ico" "back"}}{{if eq (.Query "from") "requests"}}{{.T "backQueue"}}{{else if eq (.Query "from") "home"}}{{.T "home"}}{{else if eq (.Query "from") "activity"}}{{.T "activity"}}{{else}}{{.T "people"}}{{end}}</a>
+<div class="profile-grid">
+ <aside class="person-card card">
+  <div class="profile-top">
+   {{template "face" $person}}
+   <div><h1>{{$person.Name}}</h1>
+    <p>{{$person.Email}}</p>
+    <div class="pills">{{template "state" ($.Estado $person.State)}}{{if $person.Admin}}<span class="admin-label">{{template "ico" "shield"}} {{.T "admin"}}</span>{{end}}</div>
+   </div>
   </div>
-</section>
+  <dl class="facts">
+   <div><dt>{{template "ico" "calendar"}}{{.T "created"}}</dt><dd>{{.Date $person.Created}}</dd></div>
+   <div><dt>{{template "ico" "clock"}}{{.T "lastSeen"}}</dt><dd title="{{.Stamp $person.Last}}">{{.Since $person.Last}}</dd></div>
+   <div><dt>{{template "ico" "tools"}}{{.T "tools"}}</dt><dd>{{len $person.Tools}}</dd></div>
+  </dl>
+ </aside>
+ <div class="profile-content">
+ {{if $person.Self}}<div class="callout">{{template "ico" "shield"}}<span>{{.T "self"}}</span></div>
+ {{else if or (eq $person.State "invited") (eq $person.State "unconfirmed")}}
+  <div class="callout">{{template "ico" "mail"}}<span>{{if eq $person.State "invited"}}{{.T "waitingInvite"}} {{.T "invitedOn" (.Stamp $person.Invited)}}{{else}}{{.T "waitingConfirm"}}{{end}}</span><a class="text-link" data-act="resend" href="{{.Clean "op" "resend"}}">{{.T "resend"}}{{template "ico" "arrow"}}</a></div>
+ {{else if eq $person.State "blocked"}}<div class="callout danger">{{template "ico" "ban"}}<span>{{.T "blockedInfo"}}</span>{{if ne .Tab "security"}}<a class="text-link" href="{{.Clean "tab" "security"}}">{{.T "security"}}</a>{{end}}</div>
+ {{end}}
+ {{if not $person.Self}}{{range .Notices}}
+ <form class="callout mail-pending" method="post" action="/admin/reenviar-aviso">
+  {{template "postFields" $}}<input type="hidden" name="user_id" value="{{.UserID}}"><input type="hidden" name="aviso" value="{{.ID}}">
+  {{template "ico" "mail"}}<span>{{$.T "mailPending" $person.Name ($.ToolName .Grupo)}}</span>
+  <button type="submit" class="text-link" data-act="retry-mail">{{template "ico" "refresh"}} {{$.T "resendMail"}}</button>
+ </form>
+ {{end}}{{end}}
+ {{range .Pending}}<a class="pending-banner callout" href="{{$.Go "requests" "rid" .ID}}">
+ {{template "adminBadge" ($.Product .Tool)}}<span>{{$.T "pendingFor" ($.ToolName .Tool)}}</span><b class="text-link">{{$.T "openReq"}}{{template "ico" "arrow"}}</b></a>{{end}}
+ <nav class="tabs">
+ {{range $.Split "access history security"}}<a href="{{$.Clean "tab" .}}" data-tab="{{.}}" {{if eq $.Tab .}}aria-current="page"{{end}}>{{$.T .}}</a>{{end}}
+ </nav>
+ {{if eq .Tab "access"}}
+  <section class="card">
+   <div class="panel-head"><h2>{{.T "tools"}} <span class="counter">{{len $person.Tools}}</span></h2>
+   {{if and (eq $person.State "active") (not $person.Self)}}<a class="button secondary small" data-act="select" href="{{.Clean "op" "select"}}">{{template "ico" "plus"}}{{.T "grant"}}</a>{{end}}</div>
+   {{range $person.Tools}}
+   <div class="permission">
+    {{template "adminBadge" ($.Product .Product)}}<div><strong>{{$.ToolName .Product}}</strong><small>{{$.Date .At}} · {{$.By .By}}</small></div>
+    {{if not $person.Self}}<a class="remove-link" href="{{$.Clean "op" "remove" "target" .Product}}" data-remove="{{.Product}}" aria-label="{{$.T "remove"}} · {{$.ToolName .Product}}">{{$.T "remove"}}</a>{{end}}
+   </div>
+   {{else}}<p class="role-note">{{.T "noAccess"}}</p>{{end}}
+  </section>
+  <section class="card">
+   <div class="panel-head"><h2>{{.T "roles"}}</h2>{{if and (eq $person.State "active") (not $person.Self)}}<a class="text-link" href="{{.Clean "op" "select" "choice" "roles"}}">{{template "ico" "plus"}}{{.T "addRole"}}</a>{{end}}</div>
+   {{range $person.Roles}}
+    <div class="permission">
+     {{template "adminBadge" ($.Product .Product)}}<div><strong>{{$.ToolName .Product}}</strong><small>{{$.Date .At}} · {{$.By .By}}</small></div>
+     {{if not $person.Self}}<a class="remove-link" href="{{$.Clean "op" "remove" "target" .Product}}" data-remove="{{.Product}}" aria-label="{{$.T "remove"}} · {{$.ToolName .Product}}">{{$.T "remove"}}</a>{{end}}
+    </div>
+   {{else}}<p class="role-note">{{.T "noRoles"}}</p>{{end}}
+  </section>
+ {{else if eq .Tab "history"}}
+  <section class="card">
+   <div class="panel-head"><h2>{{.T "accessHistory"}}</h2></div>
+   {{range .Items}}
+   <div class="permission history-row">
+    {{template "adminBadge" ($.Product .Tool)}}<div><strong>{{$.ToolName .Tool}}</strong><small>{{if .Decided.IsZero}}{{$.T "missing"}}{{else}}{{$.Stamp .Decided}}{{end}} · {{$.By .By}}</small></div>
+    {{template "state" ($.Estado .Status)}}
+   </div>{{else}}<p class="role-note">{{.T "noHistory"}}</p>{{end}}
+   {{if gt .Pages 1}}{{template "pages" .}}{{end}}
+  </section>
+  {{with .Log}}
+  <section class="card">
+   <div class="panel-head"><h2>{{$.T "adminActions"}}</h2></div>
+   {{range .}}<div class="permission admin-change">
+    <span class="event-icon {{.Kind}}">{{template "ico" ($.IconFor .Kind)}}</span>
+    <div><strong>{{$.T (printf "event.%s" .Kind)}}{{if .Tool}} · {{$.ToolName .Tool}}{{end}}</strong><small>{{$.Stamp .At}} · {{$.By .By}}</small></div>
+   </div>{{end}}
+  </section>
+  {{end}}
+ {{else}}
+  <section class="card">
+   <div class="action-line"><span class="spot">{{template "ico" "desktop"}}</span><div><h2>{{.T "sessions"}}</h2><p>{{if $person.Sessions}}{{.Quantity $person.Sessions "oneSession" "manySessions"}}{{else}}{{.T "noSessions"}}{{end}}</p></div>
+    {{if and (not $person.Self) (or $person.Sessions (eq $person.State "active" "blocked"))}}<a class="button secondary small" data-act="logout" href="{{.Clean "op" "logout"}}">{{.T "logout"}}</a>{{end}}
+   </div>
+   {{if and (not $person.Self) (or (eq $person.State "blocked") (eq $person.State "active"))}}
+   <div class="action-line"><span class="spot red">{{if eq $person.State "blocked"}}{{template "ico" "unlock"}}{{else}}{{template "ico" "ban"}}{{end}}</span><div>
+    {{if eq $person.State "blocked"}}<h2>{{.T "unblock"}}</h2><p>{{.T "unblockInfo"}}</p></div><a data-act="unblock" class="button secondary small" href="{{.Clean "op" "unblock"}}">{{.T "unblock"}}</a>
+    {{else}}<h2>{{.T "block"}}</h2><p>{{.T "blockInfo"}}</p></div><a data-act="block" class="button secondary small negative" href="{{.Clean "op" "block"}}">{{.T "block"}}</a>{{end}}
+   </div>{{end}}
+  </section>
+  <p class="safe-note">{{template "ico" "info"}}{{.T "deleteInfo"}}</p>
+ {{end}}
+ </div>
+</div>
+{{end}}
+
+{{define "tools"}}
+ <div class="page-heading"><div><div class="overline"><i></i>{{.T "title"}}</div><h1>{{.T "tools"}}</h1></div><span class="tool-count">{{template "ico" "link"}} {{.T "linkedCount" .Linked (len .Apps)}}</span></div>
+ <p class="lead">{{.T "clientIntro"}}</p>
+ <section class="card table-card">
+  <div class="table-title tools-grid"><span>{{.T "app"}}</span><span>{{.T "client"}}</span><span>{{.T "accountTotal"}}</span><span>{{.T "status"}}</span></div>
+  {{range .Apps}}
+   <a class="row tools-grid" data-tool-link="{{.ID}}" href="{{$.Clean "op" "client" "target" .ID}}">
+    <span class="product-name">{{template "adminBadge" ($.Product .ID)}}{{.Name}}</span>
+    {{if .Client}}<code title="{{.Client}}">{{.ClientName}}</code>{{else}}<span class="subtle">—</span>{{end}}
+    <span class="user-count">{{template "ico" "people"}} {{.Count}}</span>
+    {{if .Client}}{{template "state" ($.Estado "linked")}}{{else}}{{template "state" ($.Estado "unlinked")}}{{end}}
+    <span class="text-link">{{if .Client}}{{$.T "manage"}}{{else}}{{$.T "linkAction"}}{{end}} {{template "ico" "chevron"}}</span>
+   </a>
+  {{end}}
+ </section>
+{{end}}
+{{define "postFields"}}<input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="context" value="{{.Context}}">{{end}}
+{{define "operationFields"}}
+ {{template "postFields" .}}
+ {{if eq .Op "approve" "deny"}}
+  <input type="hidden" name="id" value="{{.Focus.ID}}">
+  <input type="hidden" name="decision" value="{{if eq .Op "approve"}}aprobar{{else}}rechazar{{end}}">
+ {{else if eq .Op "link" "unlink"}}
+  <input type="hidden" name="grupo" value="{{.App.ID}}">
+  <input type="hidden" name="anterior" value="{{.App.Client}}">
+  <input type="hidden" name="cliente_id" value="{{if eq .Op "link"}}{{.Query "choice"}}{{end}}">
+ {{else}}
+  <input type="hidden" name="user_id" value="{{.Subject.ID}}">
+  {{if eq .Op "grant" "remove"}}<input type="hidden" name="grupo" value="{{.App.ID}}">{{end}}
+  {{if eq .Op "remove"}}<input type="hidden" name="desde" value="{{.Subject.Desde .App.ID}}">{{end}}
+  {{if eq .Op "block" "unblock"}}<input type="hidden" name="accion" value="{{if eq .Op "block"}}bloquear{{else}}desbloquear{{end}}">{{end}}
+ {{end}}
+{{end}}
+{{define "modal"}}
+{{$bad:=or (eq .Op "deny") (eq .Op "block") (eq .Op "remove") (eq .Op "unlink")}}
+<dialog class="modal {{if $bad}}careful{{end}} {{.Op}}" id="action-dialog" aria-labelledby="dialog-title" open>
+ <div class="modal-content">
+  <div class="dialog-head">
+   {{if and (ne .Op "invite") (ne .Op "select") (ne .Op "client")}}
+   <span class="spot">{{if $bad}}{{template "ico" "alert"}}{{else if eq .Op "resend"}}{{template "ico" "mail"}}{{else}}{{template "ico" "shield"}}{{end}}</span>
+   {{end}}
+   <h2 id="dialog-title" tabindex="-1" {{if ne .Op "invite"}}autofocus{{end}}>{{.T (printf "head.%s" .Op)}}</h2>
+   <a class="icon-button cancel" href="{{.CloseURL}}" title="{{.T "close"}}" aria-label="{{.T "close"}}">{{template "ico" "x"}}</a>
+  </div>
+  {{if .Err}}{{template "error" .}}{{end}}
+  {{if eq .Op "invite"}}
+   <p class="modal-desc">{{.T "inviteDesc"}}</p>
+   <form method="post" action="/admin/invitar" id="invitation">
+    {{template "postFields" .}}
+    <label class="field"><span>{{.T "email"}}</span><input type="email" name="email" {{if or (eq .Err "invalidEmail") (eq .Err "duplicate")}}aria-invalid="true" aria-describedby="error-note"{{end}} placeholder="{{.T "sampleEmail"}}" value="{{.Email}}" maxlength="254" autocomplete="off" autofocus required></label>
+    <fieldset><legend>{{.T "onArrival"}} <span>{{.T "optional"}}</span></legend>
+     <div class="adm-choices">{{range .Apps}}<label class="tool-check">
+      <input type="checkbox" name="grupo" value="{{.ID}}" {{if and .Client ($.HasPicked .ID)}}checked{{end}} {{if not .Client}}disabled{{end}}>
+      {{template "adminBadge" ($.Product .ID)}}<span>{{.Name}}</span>
+     </label>{{end}}</div>
+    </fieldset>
+    <p class="safe-note">{{template "ico" "info"}}{{.T "inviteHint"}}</p>
+   </form>
+  {{else if eq .Op "select"}}
+   {{template "identity" .Subject}}
+   {{if eq (.Query "choice") "roles"}}
+   <p class="modal-desc">{{.T "chooseRole"}}</p>
+   <div class="action-options">
+    {{range .Roles}}
+     {{if $.Subject.Has .ID}}<span>{{template "adminBadge" ($.Product .ID)}}{{.Name}}{{template "ico" "check"}}</span>{{else}}
+     <a href="{{$.Clean "op" "grant" "target" .ID}}">{{template "adminBadge" ($.Product .ID)}}{{.Name}}{{template "ico" "chevron"}}</a>
+     {{end}}
+    {{end}}
+   </div>
+   {{else}}
+   <p class="modal-desc">{{.T "chooseTool"}}</p>
+   <div class="action-options">
+    {{range .Apps}}
+    {{if $.Subject.Has .ID}}<span>{{template "adminBadge" ($.Product .ID)}}{{.Name}}{{template "ico" "check"}}</span>
+    {{else if not .Client}}<span>{{template "adminBadge" ($.Product .ID)}}{{.Name}}<small>{{$.T "unlinked"}}</small></span>
+    {{else if $.PendingTool .ID}}<a href="{{$.Go "requests" "rid" ($.PendingTool .ID).ID}}">{{template "adminBadge" ($.Product .ID)}}{{.Name}} <small>{{$.T "openReq"}}</small>{{template "ico" "chevron"}}</a>
+    {{else}}<a href="{{$.Clean "op" "grant" "target" .ID}}" data-grant="{{.ID}}">{{template "adminBadge" ($.Product .ID)}}{{.Name}}{{template "ico" "chevron"}}</a>{{end}}
+    {{end}}
+   </div>
+   {{end}}
+  {{else if eq .Op "client"}}
+    {{$c:=.App}}
+    <div class="client-id">{{template "adminBadge" ($.Product $c.ID)}}<strong>{{$c.Name}}</strong><small>{{.Quantity $c.Count "oneAccount" "manyAccounts"}}</small></div>
+    <p class="modal-desc">{{.T "chooseClient"}}</p>
+    <div class="action-options">
+     {{range .Clients}}
+     {{if eq .ID $c.Client}}<span>{{template "ico" "link"}}<span class="client-option">{{.Nombre}}<code>{{.ID}}</code></span><small>{{$.T "linked"}}</small>{{template "ico" "check"}}</span>
+     {{else}}<a data-client="{{.ID}}" href="{{$.Clean "op" "link" "target" $c.ID "choice" .ID}}">{{template "ico" "link"}}<span class="client-option">{{.Nombre}}<code>{{.ID}}</code></span>{{template "ico" "chevron"}}</a>{{end}}
+     {{else}}<p class="role-note">{{.T "noClients"}}</p>{{end}}
+    </div>
+    {{if $c.Client}}<a class="remove-link danger-link" href="{{.Clean "op" "unlink" "target" $c.ID}}" data-act="unlink">{{template "ico" "unplug"}}{{.T "unlink"}}</a>{{end}}
+  {{else}}
+    {{if and (or (eq .Op "approve") (eq .Op "deny")) .Focus}}
+     <div class="confirm-subject">{{template "identity" .Focus.User}}{{template "adminBadge" ($.Product .Focus.Tool)}}</div>
+    {{else if .Subject}}<div class="confirm-subject">{{template "identity" .Subject}}{{if .Query "target"}}{{template "adminBadge" ($.Product (.Query "target"))}}{{end}}</div>
+    {{else if .App}}<div class="client-id">{{template "adminBadge" ($.Product .App.ID)}}<strong>{{.App.Name}}</strong>{{if eq .Op "link"}}<code>{{.Query "choice"}}</code>{{else}}<code>{{.App.Client}}</code>{{end}}</div>
+    {{end}}
+    <p class="modal-desc">{{.Description}}</p>
+    <form id="decision" method="post" action="{{.Action}}">{{template "operationFields" .}}</form>
+  {{end}}
+ </div>
+ {{if and (ne .Op "select") (ne .Op "client")}}
+ <div class="dialog-actions">
+  <a class="button secondary" href="{{.CloseURL}}" data-act="cancel">{{.T "cancel"}}</a>
+  <button class="button {{if $bad}}destructive{{else}}primary{{end}}" type="submit" form="{{if eq .Op "invite"}}invitation{{else}}decision{{end}}" data-act="confirm">
+  {{if eq .Err "saveError"}}{{.T "retry"}}{{else if eq .Op "invite"}}{{template "ico" "send"}}{{.T "sendInvite"}}{{else}}{{.T .Op}}{{end}}</button>
+ </div>
+ {{end}}
+</dialog>
 {{end}}

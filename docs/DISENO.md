@@ -227,9 +227,47 @@
     grupos. La interfaz tampoco permite autoconcederse administración, limita
     a 32 los grupos de una invitación y elimina duplicados antes de consultarlos.
 
+## Administración de cuentas
+
+El panel consulta cada vista en una transacción de solo lectura con aislamiento
+`REPEATABLE READ`. Comprueba el rol dentro de esa misma lectura. Los filtros,
+la posición en el directorio y la pestaña de retorno se validan al construir
+las rutas. Las decisiones se envían por formulario POST con CSRF. Al guardar,
+la redirección lleva al resultado y el mensaje se vincula a la sesión y a la
+ruta. Tanto la navegación como la confirmación funcionan sin JavaScript.
+`static/js/admin.js` añade el diálogo modal nativo, la gestión del foco,
+los atajos y la aplicación automática de filtros bajo la CSP existente.
+
+La ficha propia es de consulta. Una invitación admite herramientas vinculadas.
+Los roles se conceden desde la ficha de una cuenta confirmada. La retirada
+desde el panel compara la fecha de la membresía y el cambio de cliente compara
+la asociación previa para evitar sobrescribir cambios de otro administrador.
+Una solicitud pendiente se decide en su bandeja, también cuando se llega desde
+la ficha. Las decisiones conservan su política anterior.
+
+La migración `0015_actividad_admin.sql` añade la tabla de actividad y sus
+índices sin recalcular datos ni invalidar sesiones. El historial muestra las
+decisiones que ya constaban y las acciones nuevas registradas por el panel.
+No se reconstruyen autores de retiradas antiguas. Una acción externa y su
+anotación posterior pueden fallar por separado. La actividad reciente ayuda
+al operador a revisar cambios y no sustituye un registro de auditoría completo.
+
+Si falla un aviso de acceso, se ofrece otro envío para esa misma concesión.
+El servidor comprueba de nuevo persona, herramienta, estado y fecha del permiso.
+El reintento reserva el aviso antes de llamar al SMTP. Si un proceso desaparece
+durante la entrega, la reserva caduca a los diez minutos. Una entrega aceptada
+por SMTP justo antes de la interrupción puede repetirse al reintentar. La
+autorización se conserva independientemente del resultado del correo. Los
+avisos e invitaciones del panel usan el idioma del operador. Las invitaciones
+de la CLI conservan el formato anterior y el idioma por defecto.
+
+Las vistas del panel se generan a partir de `ui/src/forms/admin/` con
+`npm --prefix ui run build`. Los datos, las rutas y la validación corresponden
+a Go. Los catálogos de idioma comparten las claves `Adm_`.
+
 ## Lo que no está (todavía)
 
-- Los avisos de aprobación y la eliminación completa de una cuenta quedan a cargo del operador. La eliminación requiere coordinar los datos de las herramientas vinculadas.
+- La eliminación completa de una cuenta queda a cargo del operador y requiere coordinar los datos de las herramientas vinculadas.
 
 ## Rutas
 

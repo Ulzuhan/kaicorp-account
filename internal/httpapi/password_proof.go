@@ -85,6 +85,10 @@ type intencionInvitacion struct {
 // el correo del proveedor. También la usa la CLI: todas las invitaciones deben
 // llegar a /verificar con el mismo sobre, con independencia de quién las emita.
 func RedireccionInvitacion(publicURL *url.URL, ses *session.Manager, email string) (string, error) {
+	return redireccionInvitacion(publicURL, ses, email, "")
+}
+
+func redireccionInvitacion(publicURL *url.URL, ses *session.Manager, email, idioma string) (string, error) {
 	email, valida := correoValido(email)
 	if publicURL == nil || ses == nil || !valida {
 		return "", errors.New("intención de invitación incompleta")
@@ -104,6 +108,13 @@ func RedireccionInvitacion(publicURL *url.URL, ses *session.Manager, email strin
 	u := *publicURL
 	u.Path = "/verificar"
 	u.RawQuery = url.Values{"invite": {intent}}.Encode()
+	// Igual que en el registro, la plantilla sólo mira el prefijo de idioma.
+	// El sobre y la capacidad no dependen de la preferencia visual. La CLI
+	// mantiene exactamente el formato anterior.
+	switch idioma {
+	case "en", "es", "fr", "de":
+		u.RawQuery = "lang=" + idioma + "&" + u.RawQuery
+	}
 	u.Fragment = ""
 	return u.String(), nil
 }

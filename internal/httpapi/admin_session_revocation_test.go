@@ -35,6 +35,9 @@ func flashDeRespuesta(t *testing.T, w *httptest.ResponseRecorder) string {
 
 func peticionAdminRevocacion(ruta, userID string, admin *session.Actual) *http.Request {
 	form := url.Values{"user_id": {userID}}
+	if ruta == "/admin/bloquear" {
+		form.Set("accion", "bloquear")
+	}
 	r := httptest.NewRequest(http.MethodPost, ruta, strings.NewReader(form.Encode()))
 	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	return r.WithContext(context.WithValue(r.Context(), claveSesion, admin))
@@ -48,6 +51,9 @@ func TestAdministracionNoAnunciaExitoSiLaRevocacionFalla(t *testing.T) {
 	}
 	if _, err := db.Exec(t.Context(), `insert into account.membresias(user_id,grupo,por)
 		values ($1,'account-admin','test')`, administradorRevocacion); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(t.Context(), `insert into auth.users(id,email,email_confirmed_at) values($1,'sesiones@example.test',now())`, consentPersona); err != nil {
 		t.Fatal(err)
 	}
 	var fallaBloqueo atomic.Bool

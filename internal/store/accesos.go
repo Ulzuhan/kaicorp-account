@@ -128,14 +128,16 @@ func concederTx(ctx context.Context, tx pgx.Tx, userID, grupo, por string) error
 // Una revocación manual (también desde la CLI) invalida las decisiones
 // pendientes. La retirada explícita se registra sólo al quitar una membresía
 // de herramienta. Repetir la baja no agrega filas al historial.
-func registrarRetirada(ctx context.Context, tx pgx.Tx, userID, grupo string, todas bool) error {
-	if _, err := tx.Exec(ctx, `update account.solicitudes set estado='retirada',resuelta=clock_timestamp()
-   where user_id=$1 and ($3 or grupo=$2) and estado='pendiente'`, userID, grupo, todas); err != nil {
+// Se registra al responsable de la sesión web, igual que en las aprobaciones.
+// Las operaciones sin actor web y las decisiones antiguas no se atribuyen.
+func registrarRetirada(ctx context.Context, tx pgx.Tx, userID, grupo string, todas bool, por string) error {
+	if _, err := tx.Exec(ctx, `update account.solicitudes set estado='retirada',resuelta=clock_timestamp(),por=coalesce(nullif($4,''),por)
+   where user_id=$1 and ($3 or grupo=$2) and estado='pendiente'`, userID, grupo, todas, por); err != nil {
 		return err
 	}
-	_, err := tx.Exec(ctx, `insert into account.solicitudes(user_id,grupo,estado,creada,resuelta)
-   select m.user_id,m.grupo,'retirada',clock_timestamp(),clock_timestamp()
+	_, err := tx.Exec(ctx, `insert into account.solicitudes(user_id,grupo,estado,creada,resuelta,por)
+   select m.user_id,m.grupo,'retirada',clock_timestamp(),clock_timestamp(),nullif($4,'')
    from account.membresias m join account.grupos g on g.nombre=m.grupo
-   where m.user_id=$1 and ($3 or m.grupo=$2) and g.tipo='herramienta'`, userID, grupo, todas)
+   where m.user_id=$1 and ($3 or m.grupo=$2) and g.tipo='herramienta'`, userID, grupo, todas, por)
 	return err
 }

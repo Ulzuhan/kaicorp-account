@@ -49,7 +49,11 @@ func TestRevocarAdministracionInvalidaSesionesYComandos(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	form := url.Values{"user_id": {adminRevocado}, "grupo": {"account-admin"}}
+	ms, err := st.MembresiasDe(t.Context(), adminRevocado)
+	if err != nil || len(ms) != 1 {
+		t.Fatal(ms, err)
+	}
+	form := url.Values{"user_id": {adminRevocado}, "grupo": {"account-admin"}, "desde": {ms[0].Desde.Format(time.RFC3339Nano)}}
 	r := httptest.NewRequest(http.MethodPost, "/admin/revocar", strings.NewReader(form.Encode()))
 	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	r = r.WithContext(context.WithValue(r.Context(), claveSesion, &session.Actual{UserID: adminAutoridad, Email: "admin@example.com", AAL: "aal2"}))

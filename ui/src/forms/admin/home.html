@@ -1,0 +1,73 @@
+{{define "home"}}
+<div class="page-heading">
+ <div><div class="overline"><i></i>{{.T "management"}}</div><h1>{{.T "title"}}</h1></div>
+ <div class="page-actions">
+ <form action="/admin" class="home-search searchbox" method="get" role="search">
+ {{template "prefs" .}}<input type="hidden" name="screen" value="people">
+ <label>{{template "ico" "search"}}<input type="search" name="q" autocomplete="off" aria-label="{{.T "searchAll"}}" placeholder="{{.T "searchPrompt"}}" maxlength="72"></label>
+ <kbd>/</kbd><button type="submit" aria-label="{{.T "search"}}">{{template "ico" "arrow"}}</button>
+ </form>
+ {{template "inviteButton" .}}</div>
+</div>
+<div class="metrics">
+ <a class="metric card sky" href="{{.Go "requests"}}">
+  <span class="metric-title">{{template "ico" "inbox"}}{{.T "waiting"}}</span>
+  <strong>{{.Waiting}}</strong>
+  <span class="metric-hint">{{if .Repeat}}{{.Quantity .Repeat "oneReview" "manyReview"}}{{else}}{{if .Waiting}}{{.T "firstOnly"}}{{else}}{{.T "emptyTitle"}}{{end}}{{end}}</span>
+  <span class="metric-art">{{template "inboxArt" .}}</span>
+ </a>
+ <a class="metric card green" title="{{.T "newChart"}}" href="{{.Go "people"}}">
+  <span class="metric-title">{{template "ico" "people"}}{{.T "accountTotal"}}</span><strong>{{.Accounts}}</strong>
+  <span class="metric-hint">{{.T "numActive" .Active}} <i>·</i> {{.Quantity .Invited "oneInvite" "manyInvites"}}</span>
+  <span class="metric-art chart" title="{{.T "newChart"}}">{{template "spark" .}}</span>
+ </a>
+ <a class="metric card violet" href="{{.Go "tools"}}">
+  <span class="metric-title">{{template "ico" "tools"}}{{.T "tools"}}</span>
+  <strong>{{.Linked}}<em> / {{len .Apps}}</em></strong><span class="metric-hint">{{if eq .Linked (len .Apps)}}{{.T "clientOk"}}{{else}}{{.T "clientCase"}}{{end}}</span>
+  <span class="metric-art">{{template "network" .}}</span>
+ </a>
+</div>
+{{range .Notices}}
+<a class="callout mail-pending" href="{{$.Profile .UserID}}">{{template "ico" "mail"}}<span>{{$.T "mailPending"  .Nombre ($.ToolName .Grupo)}}</span><strong class="text-link">{{$.T "seeProfile"}}{{template "ico" "arrow"}}</strong></a>
+{{end}}
+<div class="overview">
+ <section class="card pending-card">
+  <div class="panel-head"><h2>{{.T "accessQueue"}}</h2><a class="text-link" href="{{.Go "requests"}}">{{.T "allRequests"}} {{template "ico" "arrow"}}</a></div>
+  {{if .Items}}
+  <div class="request-table">
+   <div class="table-title req-grid"><span>{{.T "person"}}</span><span>{{.T "app"}}</span><span>{{.T "kind"}}</span><span>{{.T "when"}}</span></div>
+   {{range .Items}}
+    <a class="row req-grid" href="{{$.Go "requests" "rid" .ID}}" data-row="{{.ID}}">
+     {{template "identity" .User}}
+     <span class="product-name">{{template "adminBadge" ($.Product .Tool)}}{{$.ToolName .Tool}}</span>
+     <span class="reason {{$.ReasonKey .}}">{{if ne .Reason "first"}}{{template "ico" "repeat"}}{{end}}{{$.T ($.ReasonKey .)}}</span>
+     <time title="{{$.Stamp .When}}">{{$.Since .When}}</time>
+     {{template "ico" "chevron"}}
+    </a>
+   {{end}}
+  </div>
+  {{else}}{{template "empty" .}}{{end}}
+ </section>
+ <section class="card events">
+  <div class="panel-head"><h2>{{.T "recent"}}</h2><a class="text-link icon-button" href="{{.Go "activity"}}" title="{{.T "seeHistory"}}" aria-label="{{.T "seeHistory"}}">{{template "ico" "arrow"}}</a></div>
+  {{template "events" .}}
+ </section>
+</div>
+{{end}}
+{{define "activity"}}
+ <div class="page-heading"><div><a class="back" href="{{.Go "home"}}">{{template "ico" "back"}} {{.T "home"}}</a><h1>{{.T "activity"}}</h1></div></div>
+ <section class="card events full-events">{{template "events" .}}{{template "pages" .}}</section>
+{{end}}
+{{define "events"}}<div class="timeline">
+ {{range .Log}}
+ <a class="event" href="{{if .Who}}{{$.Profile .Who}}{{else}}{{$.Go "tools"}}{{end}}">
+  <span class="event-icon {{.Kind}}">{{template "ico" ($.IconFor .Kind)}}</span>
+  <span class="event-copy"><strong>{{$.T (printf "event.%s" .Kind)}}</strong>
+  <small>{{if .Who}}{{.Name}}{{end}}{{if and .Who .Tool}} · {{end}}{{if .Tool}}{{$.ToolName .Tool}}{{end}}</small></span>
+  {{if eq $.Screen "activity"}}<span class="event-by">{{$.By .By}}</span>{{end}}
+  <time title="{{$.Stamp .At}}">{{if eq $.Screen "activity"}}{{$.Stamp .At}}{{else}}{{$.Since .At}}{{end}}</time>
+ </a>
+ {{end}}</div>{{end}}
+{{define "prefs"}}
+<input type="hidden" name="lang" value="{{.Lang}}">
+{{end}}

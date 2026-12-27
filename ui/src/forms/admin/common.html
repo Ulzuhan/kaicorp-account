@@ -1,0 +1,21 @@
+{{define "ico"}}<svg aria-hidden="true" class="ico" focusable="false" width="20" height="20"><use href="/static/studio/admin-icons.svg#{{.}}"></use></svg>{{end}}
+{{define "adminBadge"}}<span class="app-mark" data-tool="{{.Icon}}" aria-hidden="true">{{if .Role}}{{template "ico" "shield"}}{{else if eq .Icon "trippanel"}}<span>tp</span>{{else}}<svg class="ico"><use href="/static/studio/icons-v1.svg#{{.Icon}}"></use></svg>{{end}}</span>{{end}}
+{{define "face"}}<span class="face {{.Color}}" aria-hidden="true">{{.Initials}}</span>{{end}}
+{{define "identity"}}<span class="adm-identity">{{template "face" .}}<span><strong>{{.Name}}</strong><small>{{.Email}}</small></span></span>{{end}}
+
+{{define "inviteButton"}}<a class="button primary" data-act="invite" href="{{.Clean "op" "invite"}}">{{template "ico" "add"}}<span>{{.T "invite"}}</span></a>{{end}}
+{{define "error"}}<div class="callout danger" id="error-note" role="alert">{{template "ico" "warning"}}<span>{{.T (printf "err.%s" .Err)}}</span>{{if and (eq .Screen "requests") (or (eq .Err "resolved") (eq .Err "stale"))}}<a class="text-link" href="{{.Go "requests" "tab" "history"}}">{{.T "goHistory"}} {{template "ico" "arrow"}}</a>{{end}}</div>{{end}}
+{{define "empty"}}<div class="empty">
+{{if .Flags}}<div class="spot">{{template "ico" "search"}}</div><h2>{{.T "noMatch"}}</h2><p>{{.T "noMatchDesc"}}</p><a class="button secondary" href="{{.Go .Screen "tab" .Tab}}">{{.T "clear"}}</a>
+{{else if eq .Tab "history"}}<div class="spot">{{template "ico" "history"}}</div><h2>{{.T "history"}}</h2><p>{{.T "noHistory"}}</p>
+{{else}}<div class="spot mint">{{template "ico" "check-circle"}}</div><h2>{{.T "emptyTitle"}}</h2><p>{{.T "emptyDesc"}}</p><a class="text-link" href="{{.Go "requests" "tab" "history"}}">{{.T "goHistory"}} {{template "ico" "arrow"}}</a>{{end}}
+</div>{{end}}
+{{define "pages"}}{{if gt .Total 0}}
+ <footer class="pages"><span>{{.Quantity .Total "oneResult" "results"}}</span>{{if gt .Pages 1}}
+ <nav aria-label="{{.T "page" .PageNo .Pages}}">
+ {{if gt .PageNo 1}}<a class="button secondary square" href="{{.PageLink -1}}" aria-label="{{.T "prev"}}">{{template "ico" "left"}}</a>{{else}}<button disabled class="button secondary square" aria-label="{{.T "prev"}}">{{template "ico" "left"}}</button>{{end}}
+ <span>{{.T "page" .PageNo .Pages}}</span>
+ {{if lt .PageNo .Pages}}<a class="button secondary square" href="{{.PageLink 1}}" aria-label="{{.T "next"}}">{{template "ico" "chevron"}}</a>{{else}}<button disabled class="button secondary square" aria-label="{{.T "next"}}">{{template "ico" "chevron"}}</button>{{end}}</nav>
+ {{end}}</footer>
+{{end}}{{end}}
+{{define "state"}}<span class="state {{.s}}"><i></i>{{.text}}</span>{{end}}
