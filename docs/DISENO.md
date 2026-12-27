@@ -267,6 +267,7 @@ a Go. Los catálogos de idioma comparten las claves `Adm_`.
 
 ## Lo que no está (todavía)
 
+- La navegación reconoce el nombre de producto (`slug`) y el identificador de catálogo (`account_id`). Si ambos existen como grupos, el nombre de producto tiene prioridad. La cabecera y la proyección de sesión utilizan el cliente, las solicitudes y los permisos del grupo seleccionado. Los nombres alternativos nunca otorgan permisos entre grupos.
 - La eliminación completa de una cuenta queda a cargo del operador y requiere coordinar los datos de las herramientas vinculadas.
 
 ## Rutas

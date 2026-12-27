@@ -47,11 +47,12 @@ func (s *Server) home(w http.ResponseWriter, r *http.Request) {
 		s.errorPagina(w, r, http.StatusServiceUnavailable, "Temporarily unavailable", "Could not read the list of tools.")
 		return
 	}
+	visibles := s.gruposPublicados(grupos)
 	var hs []herramientaVista
 	concedidas, revisiones, disponibles := 0, 0, 0
 	for _, g := range grupos {
 		esRol := g.Tipo == store.TipoGrupoRol
-		if !esRol && !s.grupoPublicado(g) {
+		if !esRol && !visibles[g.Nombre] {
 			continue
 		}
 		estado := accesos.PorGrupo[g.Nombre]

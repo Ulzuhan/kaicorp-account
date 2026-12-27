@@ -31,9 +31,16 @@ func init() {
 	}
 }
 func Catalogo() []Servicio { return append([]Servicio(nil), catalogo.Services...) }
+
+// Corresponde admite el nombre del producto y el identificador de Account
+// del catálogo. Un permiso siempre se consulta por el grupo almacenado.
+func (s Servicio) Corresponde(grupo string) bool {
+	return grupo != "" && (grupo == s.Slug || grupo == s.ID)
+}
+
 func SlugPublico(id string) string {
 	for _, s := range catalogo.Services {
-		if s.ID == id {
+		if s.Corresponde(id) {
 			return s.Slug
 		}
 	}
