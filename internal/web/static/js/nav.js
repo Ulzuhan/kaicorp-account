@@ -5,6 +5,89 @@
     function valid(value) { return typeof value === "string" && modes.includes(value); }
     const root = document.documentElement;
     const host = root.dataset.kcHost;
+    // The same disclosure behaviour is used by full and embedded headers.
+    // Embedded products own their preference state and first paint.
+    function bindMenus(update, choose) {
+        function close(keep) {
+            document.querySelectorAll(".kn details[open]").forEach(d => { if (!(keep instanceof Node && d.contains(keep)))
+                d.open = false; });
+        }
+        document.addEventListener("toggle", e => {
+            if (e.target instanceof Element && e.target.matches(".kn details[open]")) {
+                close(e.target);
+                update();
+            }
+        }, true);
+        document.addEventListener("focusin", e => close(e.target));
+        document.addEventListener("click", e => {
+            const target = e.target;
+            close(target);
+            if (!(target instanceof Element))
+                return;
+            // A browser can expose an opened <details> one task before its toggle
+            // event. Prepare the URLs in the initiating gesture as well.
+            if (target.closest(".kn details:not([open]) > summary"))
+                update();
+            const choice = target.closest(".kn [data-kn-mode], .kn [data-kn-close]");
+            if (choice) {
+                if (choice.dataset.knMode)
+                    choose(choice.dataset.knMode);
+                const box = choice.closest("details");
+                if (!box)
+                    return;
+                box.open = false;
+                box.querySelector("summary")?.focus({ preventScroll: true });
+            }
+        });
+        document.addEventListener("keydown", e => {
+            if (e.defaultPrevented || e.isComposing)
+                return;
+            if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k" && !e.altKey && !e.shiftKey && !e.repeat) {
+                const menu = document.querySelector("details.kn-switch");
+                if (!menu || !(e.target instanceof Element) || e.target.closest("input,textarea,select,[contenteditable],[role=textbox]") || document.querySelector('dialog[open], [aria-modal=true]:not([hidden])'))
+                    return;
+                e.preventDefault();
+                if (!menu.open)
+                    update();
+                menu.open = !menu.open;
+                menu.querySelector("summary")?.focus({ preventScroll: true });
+            }
+            if (e.target instanceof Element && !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey) {
+                const box = e.target.closest("details.kn-switch");
+                const key = e.key;
+                if (box && ["ArrowDown", "ArrowUp", "ArrowRight", "ArrowLeft", "Home", "End"].includes(key)) {
+                    if (!box.open && key !== "ArrowDown" && key !== "ArrowUp")
+                        return;
+                    const list = [...box.querySelectorAll(".kc-switcher-link")];
+                    const index = list.findIndex(a => a.contains(e.target));
+                    if (!list.length || (index < 0 && !e.target.closest("summary")))
+                        return;
+                    e.preventDefault();
+                    if (!box.open)
+                        update();
+                    box.open = true;
+                    const columns = list[1] && list[0].offsetTop === list[1].offsetTop ? 2 : 1;
+                    const delta = key === "ArrowDown" ? columns : key === "ArrowUp" ? -columns : key === "ArrowRight" ? 1 : -1;
+                    const next = key === "Home" ? 0 : key === "End" ? list.length - 1 :
+                        index < 0 ? (delta > 0 ? 0 : list.length - 1) : Math.min(list.length - 1, Math.max(0, index + delta));
+                    list[next].focus();
+                    return;
+                }
+            }
+            if (e.key === "Escape") {
+                const active = document.querySelector(".kn details[open]");
+                if (active) {
+                    e.preventDefault();
+                    active.open = false;
+                    active.querySelector("summary")?.focus({ preventScroll: true });
+                }
+            }
+        });
+    }
+    if (host === "oneleft" || host === "games") {
+        bindMenus(() => { }, () => { });
+        return;
+    }
     const docdrop = host === "linkup" || (!host && !!document.getElementById("app"));
     const tabup = host === "tabup";
     const key = docdrop ? "theme" : "color-scheme";
@@ -37,7 +120,7 @@
     // OAuth URLs, signed links and self-hosted installations are independent.
     const suiteHosts = ["kaicorplabs.com", ...["account", "docdrop", "secret", "link", "qr", "pixel", "tabup", "trippanel", "oneleft"]
             .map(name => name + ".kaicorplabs.com")];
-    const hosted = url.protocol === "https:" && suiteHosts.includes(url.hostname);
+    const hosted = url.protocol === "https:" && !url.port && !url.username && !url.password && suiteHosts.includes(url.hostname);
     const review = url.hostname === "127.0.0.1" && /^436[0-8]$/.test(url.port);
     const labs = url.hostname === "kaicorplabs.com" || (review && url.port === "4360");
     const languages = ["en", "es", "fr", "de"];
@@ -61,7 +144,12 @@
     }
     const savedLang = uiPreference("lang");
     const explicitLang = url.searchParams.get("lang");
-    const publicRoot = url.pathname === "/" && !url.hash && !url.searchParams.has("viaje");
+    const displayOnly = !url.hash && !url.username && !url.password &&
+        (!url.searchParams.has("sso") || url.searchParams.get("sso") === "1") &&
+        [...url.searchParams.keys()].every(k => ["lang", "kc_theme", "theme", "sso"].includes(k) && url.searchParams.getAll(k).length === 1);
+    const publicRoot = url.pathname === "/" && displayOnly;
+    const accountEntry = (url.hostname === "account.kaicorplabs.com" || dev && url.port === "4174" || review && url.port === "4361")
+        && ["/", "/entrar", "/cuenta", "/registro"].includes(url.pathname) && displayOnly;
     if (labs) {
         // Localized URLs have priority. Reopen the bare homepage in the last
         // chosen language. The English picker records "en" before navigation.
@@ -72,8 +160,8 @@
         uiPreference("lang", root.lang);
     }
     else if (explicitLang && languages.includes(explicitLang) &&
-        (publicRoot || host === "trippanel" && url.pathname === "/demo" ||
-            url.hostname === "account.kaicorplabs.com" || review && url.port === "4361")) {
+        (publicRoot || host === "trippanel" && url.pathname === "/demo" && displayOnly ||
+            accountEntry)) {
         uiPreference("lang", explicitLang);
     }
     else if (savedLang && (host || docdrop)) {
@@ -101,9 +189,11 @@
             uiPreference("theme", selected);
         }
     }, true);
-    const entry = !host || publicRoot || (host === "trippanel" && url.pathname === "/demo" && !url.hash);
+    const localPage = !host && !docdrop && !hosted &&
+        (/^\/(?:es\/|fr\/|de\/)?$/.test(url.pathname) || ["/entrar", "/registro", "/cuenta"].includes(url.pathname));
+    const entry = publicRoot || accountEntry || displayOnly && (labs || host === "trippanel" && url.pathname === "/demo" || localPage);
     const incoming = entry && url.searchParams.get("kc_theme");
-    const forced = host === "linkup" && url.searchParams.get("theme");
+    const forced = host === "linkup" && displayOnly && ["/", "/settings"].includes(url.pathname) && url.searchParams.get("theme");
     const stored = tabup ? root.dataset.theme : get(key);
     const preference = uiPreference("theme") || localChoice("kc_pilot_theme") || stored;
     let selected = valid(incoming) ? incoming : valid(forced) ? forced :
@@ -166,6 +256,7 @@
         const lang = document.querySelector(".kn-languages [aria-current=page]")?.lang;
         if (lang)
             share("kc_pilot_lang", lang);
+        document.querySelectorAll(".kn-switch a[href]").forEach(decorate);
     }
     document.addEventListener("DOMContentLoaded", update);
     window.addEventListener("pageshow", e => {
@@ -173,78 +264,63 @@
             const pref = uiPreference("theme") || localChoice("kc_pilot_theme") || (tabup ? selected : get(key));
             if (valid(pref))
                 selected = pref;
-            sync();
-        }
-    });
-    function close(keep) {
-        document.querySelectorAll(".kn details[open]").forEach(d => { if (!(keep instanceof Node && d.contains(keep)))
-            d.open = false; });
-    }
-    document.addEventListener("toggle", e => {
-        if (e.target instanceof Element && e.target.matches(".kn details[open]")) {
-            close(e.target);
             update();
         }
-    }, true);
-    document.addEventListener("focusin", e => close(e.target));
-    document.addEventListener("click", e => {
-        const target = e.target;
-        close(target);
-        if (!(target instanceof Element))
+    });
+    bindMenus(update, mode => { if (valid(mode))
+        apply(mode); });
+    // Prepare links on open as well as on activation. Copy link, middle click
+    // and the browser context menu must all get the same destination.
+    function decorate(a) {
+        let dest;
+        try {
+            dest = new URL(a.href);
+        }
+        catch {
             return;
-        const choice = target.closest(".kn [data-kn-mode], .kn [data-kn-close]");
-        if (choice) {
-            if (valid(choice.dataset.knMode))
-                apply(choice.dataset.knMode);
-            const box = choice.closest("details");
-            if (!box)
-                return;
-            box.open = false;
-            box.querySelector("summary")?.focus({ preventScroll: true });
         }
-    });
-    document.addEventListener("keydown", e => {
-        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k" && !e.defaultPrevented && !e.repeat) {
-            const menu = document.querySelector("details.kn-switch");
-            if (!menu || !(e.target instanceof Element) || e.target.closest("input,textarea,[contenteditable]"))
-                return;
-            e.preventDefault();
-            menu.open = !menu.open;
-            menu.querySelector("summary")?.focus({ preventScroll: true });
+        const switcher = !!a.closest(".kn-switch");
+        const local = location.hostname === "127.0.0.1" && dest.hostname === "127.0.0.1" &&
+            dest.protocol === "http:" && switcher;
+        if (dest.origin === location.origin || dest.username || dest.password || dest.hash ||
+            (!local && (dest.protocol !== "https:" || dest.port)))
+            return;
+        const home = dest.hostname === "kaicorplabs.com" || local && ["4173", "4360"].includes(dest.port);
+        const status = dest.hostname === "status.kaicorplabs.com" || local && dest.port === "4186";
+        const tool = (local && ["4175", "4181", "4182", "4183", "4184", "4185", "4188", "4362", "4363", "4364", "4365", "4366", "4367", "4368"].includes(dest.port))
+            || ["trippanel", "docdrop", "secret", "qr", "pixel", "tabup", "link", "oneleft", "games"].some(sub => dest.hostname === sub + ".kaicorplabs.com");
+        const account = dest.hostname === "account.kaicorplabs.com" || local && ["4174", "4361"].includes(dest.port);
+        // Do not decorate handoffs, signed links, shared resources or arbitrary
+        // product content. Preserve the product's intentional SSO flag as-is.
+        if (home ? !/^\/(?:es\/|fr\/|de\/)?$/.test(dest.pathname) :
+            status ? !["/", "/app"].includes(dest.pathname) :
+                account ? !["/", "/entrar", "/cuenta", "/registro"].includes(dest.pathname) :
+                    !tool || dest.pathname !== "/" || !switcher)
+            return;
+        if ([...dest.searchParams.keys()].some(k => !["lang", "kc_theme", "sso"].includes(k) || dest.searchParams.getAll(k).length !== 1) ||
+            (dest.searchParams.has("sso") && (!tool || dest.searchParams.get("sso") !== "1" ||
+                ["games.kaicorplabs.com", "oneleft.kaicorplabs.com"].includes(dest.hostname))))
+            return;
+        const lang = document.querySelector(".kn-languages [aria-current=page]")?.lang
+            || document.querySelector("header.kn")?.lang;
+        if (lang && languages.includes(lang)) {
+            if (home && switcher)
+                dest.pathname = lang === "en" ? "/" : "/" + lang + "/";
+            if (!home && (switcher || !dest.searchParams.has("lang")))
+                dest.searchParams.set("lang", lang);
         }
-        if (e.key === "Escape") {
-            const active = document.querySelector(".kn details[open]");
-            if (active) {
-                active.open = false;
-                active.querySelector("summary")?.focus({ preventScroll: true });
-            }
-        }
-    });
+        dest.searchParams.set("kc_theme", selected);
+        if (dest.href !== a.href)
+            a.href = dest.href;
+    }
     function transfer(e) {
         if (!(e.target instanceof Element))
             return;
         const a = e.target.closest("a[href]");
-        if (!a || !document.querySelector(".kn"))
-            return;
-        const dest = new URL(a.href);
-        // The review harness rewrites only suite origins to loopback.
-        const local = location.hostname === "127.0.0.1" && dest.hostname === "127.0.0.1" &&
-            dest.protocol === "http:" && a.closest(".kn-switch");
-        const home = dest.hostname === "kaicorplabs.com" || (local && ["4173", "4360"].includes(dest.port));
-        const tool = (local && ["4175", "4181", "4182", "4183", "4184", "4185", "4186", "4188", "4362", "4363", "4364", "4365", "4366", "4367", "4368"].includes(dest.port)) || ["trippanel", "docdrop", "secret", "qr", "pixel", "tabup", "link", "status", "games"].some(sub => dest.hostname === sub + ".kaicorplabs.com");
-        const account = dest.hostname === "account.kaicorplabs.com" || (local && ["4174", "4361"].includes(dest.port));
-        if (dest.origin === location.origin || (!local && dest.protocol !== "https:") || (!home && !tool && !account))
-            return;
-        // Public availability and the monitoring dashboard both carry display preferences only.
-        const status = dest.origin === "https://status.kaicorplabs.com" && ["/", "/app"].includes(dest.pathname);
-        if (dest.hash || (tool && (!status && (dest.pathname !== "/" || !a.closest(".kn")) || [...dest.searchParams.keys()].some(k => !["lang", "kc_theme", "sso"].includes(k)))) || (account && !["/", "/entrar", "/cuenta", "/registro"].includes(dest.pathname)))
-            return;
-        const lang = document.querySelector(".kn-languages [aria-current=page]")?.lang;
-        if (lang && !home && (a.closest(".kn-switch") || !dest.searchParams.has("lang")))
-            dest.searchParams.set("lang", lang);
-        dest.searchParams.set("kc_theme", selected);
-        a.href = dest.href;
+        if (a && document.querySelector(".kn"))
+            decorate(a);
     }
     document.addEventListener("click", transfer, true);
     document.addEventListener("auxclick", transfer, true);
+    document.addEventListener("contextmenu", transfer, true);
 })();

@@ -18,7 +18,6 @@ import (
 	"github.com/Ulzuhan/kaicorp-account/internal/policy"
 	"github.com/Ulzuhan/kaicorp-account/internal/session"
 	"github.com/Ulzuhan/kaicorp-account/internal/store"
-	"github.com/Ulzuhan/kaicorp-account/internal/web"
 )
 
 // ── Portada: tus herramientas ──────────────────────────────────────────────
@@ -52,7 +51,7 @@ func (s *Server) home(w http.ResponseWriter, r *http.Request) {
 	concedidas, revisiones, disponibles := 0, 0, 0
 	for _, g := range grupos {
 		esRol := g.Tipo == store.TipoGrupoRol
-		if !esRol && web.SlugPublico(g.Nombre) == "" {
+		if !esRol && !s.grupoPublicado(g) {
 			continue
 		}
 		estado := accesos.PorGrupo[g.Nombre]
@@ -69,7 +68,7 @@ func (s *Server) home(w http.ResponseWriter, r *http.Request) {
 		}
 		hs = append(hs, h)
 	}
-	s.render(w, r, "home.html", "Your tools", map[string]any{"Herramientas": hs, "Concedidas": concedidas, "Revisiones": revisiones, "Disponibles": disponibles, "TieneHerramienta": accesos.TieneHerramienta}, http.StatusOK)
+	s.render(w, r, "home.html", "Your tools", map[string]any{"Herramientas": hs, "HerramientasNav": s.catalogoNav(grupos), "Concedidas": concedidas, "Revisiones": revisiones, "Disponibles": disponibles, "TieneHerramienta": accesos.TieneHerramienta}, http.StatusOK)
 }
 
 // ── Solicitar acceso ───────────────────────────────────────────────────────

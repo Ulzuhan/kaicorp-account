@@ -35,6 +35,7 @@ func proyectarSesionAPI(nombre string, admin bool) respuestaSesionAPI {
 
 type almacenSesion interface {
 	Grupos(ctx context.Context) ([]store.Grupo, error)
+	MembresiasDe(ctx context.Context, userID string) ([]store.Membresia, error)
 	AccesosDe(ctx context.Context, userID string) (store.Accesos, error)
 	EsMiembro(ctx context.Context, userID, grupo string) (bool, error)
 }
@@ -71,7 +72,7 @@ func (s *Server) apiSesion(w http.ResponseWriter, r *http.Request) {
 		h.Set("Access-Control-Allow-Credentials", "true")
 	}
 	a := sesionDe(r)
-	if a == nil {
+	if a == nil || (origen != "" && !origenAutorizado) {
 		_ = json.NewEncoder(w).Encode(respuestaSesionAPI{SignedIn: false})
 		return
 	}
@@ -100,6 +101,9 @@ func (s *Server) rellenarPermisosSesion(ctx context.Context, userID, origen stri
 
 	if originHost := hostDeOrigin(origen); originHost != "" {
 		for _, g := range grupos {
+			if s.alojado() && !s.grupoPublicado(g) {
+				continue
+			}
 			if gHost := strings.ToLower(g.Host()); g.Tipo == store.TipoGrupoHerramienta && gHost != "" && gHost == originHost {
 				var estado string
 				switch {
@@ -136,7 +140,7 @@ func (s *Server) rellenarPermisosSesion(ctx context.Context, userID, origen stri
 	vistosPendientes := map[string]bool{}
 	for _, g := range grupos {
 		host := strings.ToLower(g.Host())
-		if g.Tipo != store.TipoGrupoHerramienta || host == "" {
+		if !s.grupoPublicado(g) || host == "" {
 			continue
 		}
 		if accesos.PorGrupo[g.Nombre].Miembro {
@@ -176,6 +180,9 @@ func (s *Server) origenDeCasa(ctx context.Context, origen string) bool {
 		}
 	}
 	for _, g := range s.herramientasStore(ctx) {
+		if s.alojado() && !s.grupoPublicado(g) {
+			continue
+		}
 		u, err := url.Parse(strings.TrimSpace(g.URL))
 		if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil {
 			continue

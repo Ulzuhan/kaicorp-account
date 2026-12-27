@@ -36,23 +36,31 @@ html[data-theme=light] .kn .kn-theme summary .kn-icon:last-child {display:block}
 .kn .kn-pop {position:absolute;top:calc(100% + 5px);left:auto;margin:0;max-height:calc(100dvh - 72px);overflow:auto;overscroll-behavior:contain;
   background:var(--kn-bg);color:var(--kn-fg);border:1px solid var(--kn-line);border-radius:16px;
   box-shadow:0 17px 48px #01081535,0 3px 10px #01081515;animation:kn-open 140ms ease-out}
-.kn .kn-switch .kn-pop {left:0;width:min(504px,92vw);padding:0 10px 6px}
+.kn .kn-switch .kn-pop {left:0;width:min(504px,92vw);padding:0 10px 6px;max-height:calc(100dvh - 76px - env(safe-area-inset-bottom,0px));scroll-padding-block:54px 8px;scrollbar-width:thin;isolation:isolate}
+.kn .kn-switch .kn-caption {position:sticky;top:0;z-index:1;background:var(--kn-bg);border-bottom:1px solid var(--kn-line)}
+.kn .kn-switch .kn-pop :is(a,button):focus-visible {outline-offset:-2px}
+.kn .kn-trigger[aria-keyshortcuts] {touch-action:manipulation}
 .kn .kn-caption {display:flex;align-items:center;gap:11px;padding:4px 0 4px 10px;min-height:50px}
 .kn .kn-caption strong {font:700 17px/1.15 "Space Grotesk",sans-serif;letter-spacing:-.059em;color:var(--kn-fg)}
 .kn .kn-caption span {font-size:14px;font-weight:520;color:var(--kn-sub);border-left:1px solid var(--kn-line);padding-left:11px}
 .kn .kn-caption button {margin-left:auto;font:400 21px/1 "Sofia Sans",sans-serif;color:var(--kn-sub)}
-.kn .kc-switcher-list {margin:0;padding:9px 0;list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 5px;border-block:1px solid var(--kn-line)}
+.kn .kc-switcher-list {margin:0;padding:9px 0;list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 5px;border-bottom:1px solid var(--kn-line)}
 .kn .kc-switcher-list li {margin:0;padding:0;display:flex;min-width:0}
 .kn .kn-pop :is(a,button[data-kn-mode]) {display:flex;gap:10px;align-items:center;justify-content:start;border-radius:9px;padding:9px 10px;min-height:40px;text-align:left;font-weight:630}
 .kn .kn-pop :is(a,button):hover,.kn .kn-pop :is(a[aria-current],button[aria-pressed=true]) {color:var(--kn-blue);background:var(--kn-hover)}
 .kn .kn-pop button[data-kn-mode]{width:100%;text-transform:none}
 .kn .kn-pop :is(button[aria-pressed=true],.kn-locale[aria-current])::after,.kn .kn-languages a[aria-current]::after {content:"✓";margin-left:auto}
 .kn .kn-pop a.kc-switcher-link {min-height:62px;width:100%;padding:9px;gap:10px;line-height:1.2;border:1px solid transparent;border-radius:11px}
-.kn .kn-pop .kc-switcher-link[aria-current] {background:color-mix(in srgb,var(--kn-active,#ffad55) 11%,transparent);border-color:color-mix(in srgb,var(--kn-active,#ffad55) 32%,transparent);color:var(--kn-fg)}
+.kn .kn-pop .kc-switcher-link[aria-current] {background:color-mix(in srgb,var(--kn-active,var(--kn-blue)) 11%,transparent);border-color:color-mix(in srgb,var(--kn-active,var(--kn-blue)) 32%,transparent);color:var(--kn-fg)}
 .kn .kn-pop .kc-switcher-link:hover {color:var(--kn-fg)}
 .kn .kn-label {font-size:16px;font-weight:720;letter-spacing:-.02em;display:grid;gap:3px;overflow-wrap:anywhere}
 .kn .kc-switcher-desc {color:var(--kn-sub);font:490 13.5px/1.25 "Sofia Sans",sans-serif;letter-spacing:0}
-.kn .kn-check {color:light-dark(#964300,#ffad55);margin-left:auto}
+.kn .kn-check {color:var(--kn-active,var(--kn-blue));margin-left:auto;font-weight:750}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .kn .kc-switcher-link, .kn .kn-foot a, .kn .kn-trigger {transition:color .14s,background-color .14s,border-color .14s}
+  .kn .kc-switcher-link .kn-badge {transition:transform .14s ease-out}
+  .kn .kc-switcher-link:hover .kn-badge {transform:translateY(-1px)}
+}
 .kn .kn-badge {display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:11px;color:var(--kn-blue);background:color-mix(in srgb,currentColor 14%,transparent)}
 .kn .kn-badge .kn-icon {width:20px;height:20px}
 .kn .kn-brand .kn-badge {width:31px;height:31px;border-radius:9px}
@@ -95,15 +103,23 @@ html[data-theme=light] .kn .kn-theme summary .kn-icon:last-child {display:block}
  .kn .gauge{display:none}
 }
 @media(max-width:560px){
- .kn .kc-switcher-list{grid-template-columns:1fr;gap:1px;padding:5px 0}
+ .kn .kc-switcher-list{gap:3px;padding:6px 0}
  .kn .kn-switch,.kn .kn-local{position:static}
  .kn .kn-switch .kn-pop,.kn .kn-local .kn-pop{width:100%;top:57px;padding-inline:7px}
  .kn .kn-local nav{grid-template-columns:repeat(2,minmax(0,1fr))}
  .kn .kn-local nav a{font-size:14px;overflow-wrap:anywhere}
- .kn .kn-pop a.kc-switcher-link{min-height:54px;padding:6px 9px}
- .kn .kn-label{gap:1px}
- .kn .kn-foot{justify-content:space-between;gap:0}
- .kn .kn-foot a{padding:6px;font-size:13.5px}
+ .kn .kn-pop a.kc-switcher-link{display:grid;position:relative;min-height:68px;padding:7px;gap:4px 7px;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto 1fr;align-items:center}
+ .kn .kc-switcher-link .kn-badge{width:27px;height:27px;border-radius:8px;font-size:18px}
+ .kn .kc-switcher-link .kn-icon{width:17px;height:17px}
+ .kn .kn-label{display:contents}
+ .kn .kn-label>span:first-child{font-size:15px;font-weight:720;letter-spacing:-.02em}
+ .kn .kc-switcher-desc{grid-column:1/-1;align-self:start;font-size:13px;line-height:1.18}
+ .kn .kn-check{position:absolute;top:11px;right:8px;font-size:13px}
+ .kn .kn-caption{padding-left:6px}
+ .kn .kn-caption strong{font-size:16px}
+ .kn .kn-foot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px}
+ .kn .kn-foot a {text-align:center;line-height:1.15;justify-content:center;overflow-wrap:anywhere}
+ .kn .kn-pop .kn-foot a{padding:6px 2px;font-size:13.5px;text-align:center;justify-content:center}
  .kn .kn-foot a:last-child{margin:0}
  .kn .kn-foot .kn-icon,.kn .kn-controls .kn-login span,.kn .kn-controls .sign-in span,.kn .kn-prefix,.kn .kn-languages summary .kn-icon{display:none}
  .kn .kn-controls a:is(.kn-login,.sign-in,.top-action) {padding:5px;width:40px;min-height:40px}
@@ -128,9 +144,26 @@ html[data-theme=light] .kn .kn-theme summary .kn-icon:last-child {display:block}
  .kn .kn-brand>span:last-child,.kn .kn-caption span{display:none}
  .kn .kn-foot a{padding-inline:4px}
 }
+@media(max-width:365px) {
+ .kn .kn-check {display:none}
+ .kn .kn-pop a.kc-switcher-link {padding:6px;column-gap:5px}
+ .kn .kn-label>span:first-child {font-size:14px}
+ .kn .kn-pop .kn-foot a {font-size:13px}
+}
+@media(max-width:299px) {
+ .kn .kc-switcher-list,.kn .kn-foot {grid-template-columns:minmax(0,1fr)}
+}
 @media(pointer:coarse){
  .kn .kn-bar .kn-controls :is(a,summary,button),.kn .kn-bar .kn-pop :is(a,button),.kn .kn-bar summary,.kn .kn-brand {min-width:44px;min-height:44px}
+ .kn .kn-switch .kn-pop a.kc-switcher-link {min-height:62px}
  .kn .kn-brand {justify-content:center}
+}
+
+/* The summary still opens and closes server-rendered menus without JS.
+   Native popovers and link/radio appearance controls remain operable. */
+@media (scripting:none) {
+  .kn details.kn-switch .kn-caption button[data-kn-close],
+  .kn .kn-theme:has([data-kn-mode]) {display:none}
 }
 
 .kc-ribbon {

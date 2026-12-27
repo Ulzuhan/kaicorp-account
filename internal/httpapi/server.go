@@ -431,18 +431,28 @@ func (s *Server) render(w http.ResponseWriter, r *http.Request, pagina, titulo s
 	web.Localizar(w, r, pagina, datos, s.ses.Secure())
 	nav := datos["Nav"].(web.Navegacion)
 	if grupos, ok := datos["HerramientasNav"].([]store.Grupo); ok {
+		var directos map[string]bool
+		if a != nil && status < 400 {
+			directos = s.accesosNav(r.Context(), a.UserID, datos)
+		}
 		for _, g := range grupos {
-			destino := g.URL
-			if slug := web.SlugPublico(g.Nombre); a != nil && slug != "oneleft" && slug != "games" {
-				destino = g.SSOURL()
-			}
-			if web.SlugPublico(g.Nombre) == "statusdrop" {
+			slug := web.SlugPublico(g.Nombre)
+			switch slug {
+			case "":
+				continue
+			case "statusdrop":
 				nav.StatusDrop(g.URL)
-				datos["Nav"] = nav
-			} else {
-				nav.Destino(web.SlugPublico(g.Nombre), destino)
+			case "oneleft", "games":
+				nav.Destino(slug, g.URL)
+			default:
+				destino := g.URL
+				if g.ClienteID != "" && directos[g.Nombre] {
+					destino = g.SSOURL()
+				}
+				nav.Destino(slug, destino)
 			}
 		}
+		datos["Nav"] = nav
 	}
 	t := s.paginas[pagina]
 	if t == nil {
@@ -512,6 +522,50 @@ func (s *Server) membresias(ctx context.Context, userID string) []string {
 
 // ── Catálogo dinámico de navegación ────────────────────────────────────────
 
+// Solo los destinos son comunes. Nunca guardar en la caché de la cabecera
+// los accesos de una persona ni deducirlos de una sesión o una solicitud.
+func (s *Server) accesosNav(ctx context.Context, usuario string, datos map[string]any) map[string]bool {
+	directos := make(map[string]bool)
+	if lista, ok := datos["Herramientas"].([]herramientaVista); ok {
+		for _, h := range lista {
+			if h.Miembro && !h.EsRol {
+				directos[h.Nombre] = true
+			}
+		}
+		return directos
+	}
+	st := s.almacenDeSesion()
+	if st == nil {
+		return nil
+	}
+	ms, err := st.MembresiasDe(ctx, usuario)
+	if err != nil {
+		return nil
+	}
+	for _, m := range ms {
+		directos[m.Grupo] = true
+	}
+	return directos
+}
+
+// Las instalaciones independientes pueden tener sus propios dominios. En el
+// servicio alojado, el identificador y el origen publicado deben coincidir.
+func (s *Server) alojado() bool {
+	return s.cfg.PublicURL != nil && strings.EqualFold(s.cfg.PublicURL.Hostname(), "account.kaicorplabs.com")
+}
+
+func (s *Server) grupoPublicado(g store.Grupo) bool {
+	if g.Tipo != store.TipoGrupoHerramienta {
+		return false
+	}
+	for _, item := range web.Catalogo() {
+		if item.ID == g.Nombre && item.Switcher && item.Path != "" {
+			return !s.alojado() || strings.EqualFold(strings.TrimSuffix(g.URL, "/"), item.URL)
+		}
+	}
+	return false
+}
+
 const ttlCatalogoNav = 60 * time.Second
 
 func (s *Server) herramientasStore(ctx context.Context) []store.Grupo {
@@ -527,16 +581,12 @@ func (s *Server) herramientasStore(ctx context.Context) []store.Grupo {
 		s.herramientasMu.Unlock()
 		return out
 	}
-	rancia := s.herramientasCache
 	s.herramientasMu.Unlock()
 
 	grupos, err := st.Grupos(ctx)
 	if err != nil {
-		if rancia != nil {
-			out := make([]store.Grupo, len(rancia))
-			copy(out, rancia)
-			return out
-		}
+		// Ante un fallo, el menú sigue disponible con las URL públicas.
+		// Una entrada caducada no acredita el origen ni el cliente OAuth.
 		return nil
 	}
 	herramientas := make([]store.Grupo, 0, len(grupos))
@@ -554,16 +604,20 @@ func (s *Server) herramientasStore(ctx context.Context) []store.Grupo {
 	return out
 }
 
-// Orden y visibilidad del catálogo publicado, también con caché obsoleta.
+// Orden y visibilidad del catálogo publicado, incluso sin datos del servidor.
 // Los grupos privados mantienen sus permisos y su administración.
 func catalogoVisible(grupos []store.Grupo) []store.Grupo {
 	out := make([]store.Grupo, 0, len(web.Catalogo()))
 	for _, item := range web.Catalogo() {
+		if !item.Switcher {
+			continue
+		}
 		g := store.Grupo{Nombre: item.ID, Titulo: item.Name, URL: item.URL, Tipo: store.TipoGrupoHerramienta}
 		for _, actual := range grupos {
 			if actual.Tipo == store.TipoGrupoHerramienta && actual.Nombre == item.ID && actual.URL != "" {
 				g.URL = actual.URL
 				g.Descripcion = actual.Descripcion
+				g.ClienteID = actual.ClienteID
 				break
 			}
 		}
@@ -572,8 +626,18 @@ func catalogoVisible(grupos []store.Grupo) []store.Grupo {
 	return out
 }
 
+func (s *Server) catalogoNav(grupos []store.Grupo) []store.Grupo {
+	publicas := make([]store.Grupo, 0, len(grupos))
+	for _, g := range grupos {
+		if s.grupoPublicado(g) {
+			publicas = append(publicas, g)
+		}
+	}
+	return catalogoVisible(publicas)
+}
+
 func (s *Server) herramientasNav(ctx context.Context) []store.Grupo {
-	return catalogoVisible(s.herramientasStore(ctx))
+	return s.catalogoNav(s.herramientasStore(ctx))
 }
 
 // ── Flash ──────────────────────────────────────────────────────────────────
