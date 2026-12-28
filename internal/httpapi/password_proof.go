@@ -125,7 +125,7 @@ func (s *Server) leerIntencionInvitacion(sellada string) (*intencionInvitacion, 
 		return nil, false
 	}
 	var i intencionInvitacion
-	if json.Unmarshal([]byte(txt), &i) != nil || i.Proposito != propositoIntencionInvitacion || i.Email == "" || time.Now().Unix() > i.Hasta {
+	if json.Unmarshal([]byte(txt), &i) != nil || i.Proposito != propositoIntencionInvitacion || i.Email == "" || time.Now().Unix() >= i.Hasta {
 		return nil, false
 	}
 	return &i, true
@@ -167,7 +167,7 @@ func (s *Server) leerIntencionRegistro(sellada string) (*intencionRegistro, bool
 		return nil, false
 	}
 	var i intencionRegistro
-	if json.Unmarshal([]byte(txt), &i) != nil || i.Proposito != propositoIntencionRegistro || i.Email == "" || len(i.Password) < 52 || time.Now().Unix() > i.Hasta {
+	if json.Unmarshal([]byte(txt), &i) != nil || i.Proposito != propositoIntencionRegistro || i.Email == "" || len(i.Password) < 52 || time.Now().Unix() >= i.Hasta {
 		return nil, false
 	}
 	return &i, true
@@ -224,7 +224,7 @@ func (s *Server) leerIntencionRecuperacion(sellada string) (*intencionRecuperaci
 	}
 	var i intencionRecuperacion
 	if json.Unmarshal([]byte(txt), &i) != nil || i.Proposito != propositoIntencionRecuperacion || i.Email == "" ||
-		(i.GeneracionLigada && i.UserID == "") || time.Now().Unix() > i.Hasta {
+		(i.GeneracionLigada && i.UserID == "") || time.Now().Unix() >= i.Hasta {
 		return nil, false
 	}
 	return &i, true
