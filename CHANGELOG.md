@@ -1,5 +1,10 @@
 # Cambios
 
+## 0.15.2 — 2026-12-28
+
+- Limita la recuperación a una hora desde el envío. Mantiene las 24 horas del registro y la invitación, respetando un plazo más breve si así se configura.
+- Rechaza los enlaces al alcanzar el instante de caducidad, aunque el formulario se haya abierto antes. Se mantienen las cuentas, las sesiones y los permisos existentes.
+
 ## 0.15.1 — 2026-12-27
 
 - Unifica la navegación con las herramientas. Limita el inicio directo a los accesos vigentes y conserva los destinos públicos cuando no se puede leer el catálogo. Los grupos privados quedan fuera de las listas de la portada.
