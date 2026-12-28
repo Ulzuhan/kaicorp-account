@@ -162,7 +162,11 @@
    usuario y al buzón normalizado que la persona escribió. La fecha `*_sent_at` debe seguir dentro de
    `ACCOUNT_EMAIL_LINK_TTL_SECONDS`, copia obligatoria y no mayor de un día de
    `GOTRUE_MAILER_OTP_EXP`; ambos valores deben estar en el entorno de la app y
-   el arranque exige que coincidan. Para el cambio seguro distingue
+   el arranque exige que coincidan. Se aplica el menor plazo entre esa
+   configuración y el del trámite. En la recuperación, tanto la solicitud
+   como la emisión guardada en la base caducan a la hora como máximo.
+   El segundo de vencimiento queda fuera del período válido.
+   Para el cambio seguro distingue
    el enlace del buzón antiguo del del nuevo y conserva también el correo final
    esperado. Un bloqueo asesor por usuario, conservado durante `/verify`,
    serializa ambas mitades entre réplicas; tras la primera sólo admite el registro

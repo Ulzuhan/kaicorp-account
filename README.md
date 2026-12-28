@@ -132,7 +132,10 @@ GOTRUE_MAILER_TEMPLATE_RELOADING_ENABLED=true
 Expose that same `GOTRUE_MAILER_OTP_EXP` value to the account service and set
 `ACCOUNT_EMAIL_LINK_TTL_SECONDS` to it. The account service compares both at
 startup, accepts at most 86400 seconds, and rejects expired pending hashes
-before asking GoTrue to redeem them.
+before asking GoTrue to redeem them. Registration, invitations and final
+email confirmations use that limit. For password recovery both the request
+and the recorded email timestamp must also be less than one hour old.
+After confirmation, password setup is available for five minutes.
 
 Migration 0014 adds the withdrawn state (`retirada`) and an index for the last
 decision per person and tool. It leaves the existing requests, memberships

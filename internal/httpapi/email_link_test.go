@@ -15,6 +15,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	texttemplate "text/template"
 	"time"
 
@@ -529,6 +530,58 @@ func TestConfirmarEnlaceRechazaCorreoDistintoAntesDeCanjear(t *testing.T) {
 }
 
 func TestConfirmarEnlaceCaducadoNoSeCanjea(t *testing.T) {
+	// Reloj aislado. Un formulario abierto un segundo antes tampoco prolonga el plazo.
+	for _, tc := range []struct {
+		tipo  string
+		plazo time.Duration
+	}{{"recovery", time.Hour}, {"signup", 24 * time.Hour}, {"invite", 24 * time.Hour}} {
+		t.Run(tc.tipo, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				gt := gotrue.New("https://issuer.invalid", "anon-test", "")
+				m, err := session.New(make([]byte, 32), true, time.Hour, time.Hour, nil, gt)
+				if err != nil {
+					t.Fatal(err)
+				}
+				site, _ := url.Parse("https://account.example.com")
+				s, err := New(&config.Config{PublicURL: site, EmailLinkTTL: 24 * time.Hour}, nil, gt, m, nil)
+				if err != nil {
+					t.Fatal(err)
+				}
+				mail := "prueba@example.com"
+				var ruta string
+				switch tc.tipo {
+				case "recovery":
+					ruta = rutaRecuperacionPrueba(t, s, "hash-recovery", mail)
+				case "invite":
+					ruta = rutaInvitacionPrueba(t, s, "hash-invite", mail)
+				case "signup":
+					ruta = rutaRegistroPrueba(t, s, "hash-signup", mail, strings.Repeat("t", 60))
+				}
+				if tc.plazo != vidaEnlaceCorreo(tc.tipo) {
+					t.Fatal("plazo incorrecto")
+				}
+				estado := func() int {
+					w := httptest.NewRecorder()
+					s.Handler().ServeHTTP(w, peticionEnlace(t, http.MethodGet, ruta))
+					return w.Code
+				}
+				time.Sleep(tc.plazo - time.Second)
+				if estado() != http.StatusOK {
+					t.Fatal("caducidad prematura")
+				}
+				form, cookies := abrirConfirmacion(t, s, ruta)
+				form.Set("email", mail)
+				time.Sleep(time.Second)
+				if estado() != http.StatusBadRequest {
+					t.Fatal("se aceptó la intención en el instante de caducidad")
+				}
+				if w := enviarConfirmacion(s, form, cookies, true); w.Code != http.StatusBadRequest {
+					t.Fatalf("formulario abierto antes del vencimiento, POST al vencer = %d", w.Code)
+				}
+			})
+		})
+	}
+
 	var canjes atomic.Int32
 	s := servidorEnlaceSinStore(t, func(http.ResponseWriter, *http.Request) { canjes.Add(1) })
 	s.resolverEnlaceCorreo = func(context.Context, string, string) (*store.EnlaceCorreoPendiente, error) {
@@ -773,6 +826,41 @@ func TestResolverEnlaceCorreoLigaPropositoBuzonYUsuario(t *testing.T) {
 			}
 			if err != nil || enlace.UserID != tc.id || enlace.Destinatario != tc.destinatario || enlace.EmailFinal != tc.final || !time.Now().Before(enlace.Hasta) {
 				t.Fatalf("vínculo incorrecto: %+v %v", enlace, err)
+			}
+		})
+	}
+
+	// Recorre el resolver real de Account. Un plazo global amplio no debe
+	// alargar una recuperación ni un plazo local ampliar el del proveedor.
+	for _, tc := range []struct {
+		nombre  string
+		maximo  time.Duration
+		minutos int
+		vigente bool
+	}{
+		{"recuperación antes del límite", 24 * time.Hour, 59, true},
+		{"recuperación con token aún presente", 24 * time.Hour, 120, false},
+		{"proveedor más estricto", 15 * time.Minute, 30, false},
+		{"dentro de ambos plazos", 15 * time.Minute, 10, true},
+	} {
+		t.Run(tc.nombre, func(t *testing.T) {
+			if _, err := db.Exec(t.Context(), `update auth.users set recovery_sent_at=now()-make_interval(mins => $2) where id=$1`, recID, tc.minutos); err != nil {
+				t.Fatal(err)
+			}
+			s, err := New(&config.Config{EmailLinkTTL: tc.maximo}, st, nil, nil, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			enlace, err := s.resolverEnlaceCorreo(t.Context(), "recovery", "hash-recovery")
+			if enlace != nil {
+				defer enlace.Cerrar()
+			}
+			if tc.vigente {
+				if err != nil || enlace == nil || enlace.UserID != recID {
+					t.Fatalf("recuperación vigente rechazada: %v", err)
+				}
+			} else if err != store.ErrNoExiste || enlace != nil {
+				t.Fatalf("recuperación caducada, error obtenido: %v", err)
 			}
 		})
 	}

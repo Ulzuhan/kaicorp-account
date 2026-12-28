@@ -81,7 +81,9 @@ func New(cfg *config.Config, st *store.Store, gt *gotrue.Client, ses *session.Ma
 	}
 	if st != nil {
 		s.resolverEnlaceCorreo = func(ctx context.Context, tipo, hash string) (*store.EnlaceCorreoPendiente, error) {
-			return st.ResolverEnlaceCorreo(ctx, tipo, hash, cfg.EmailLinkTTL)
+			// El plazo global del proveedor es un máximo. También se aplica el
+			// límite del trámite a la fecha de emisión guardada en la base.
+			return st.ResolverEnlaceCorreo(ctx, tipo, hash, min(cfg.EmailLinkTTL, vidaEnlaceCorreo(tipo)))
 		}
 	}
 	for _, p := range paginas {
