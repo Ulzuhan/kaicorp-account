@@ -140,13 +140,17 @@ func (s *Server) notificarPermiso(ctx context.Context, a *store.AutoridadAdmin, 
 		}
 		return exito
 	}
-	if s.enviarAviso(ctx, a, user, g, lang) == nil {
+	errEnvio := s.enviarAviso(ctx, a, user, g, lang)
+	if errEnvio == nil {
 		return exito
 	}
 	guardar, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer cancel()
 	if _, err := a.GuardarAviso(guardar, user, grupo); err != nil {
 		log.Printf("guardar aviso de acceso pendiente: %v", err)
+		return "mailUnavailable"
+	}
+	if errors.Is(errEnvio, correo.ErrSinConfirmacion) {
 		return "mailUnavailable"
 	}
 	if exito == "grantOK" {
@@ -200,6 +204,10 @@ func (s *Server) adminReenviarAviso(w http.ResponseWriter, r *http.Request) {
 		err = s.enviarAviso(ctx, a, uid, g, web.Idioma(r, s.ses.Secure()))
 	}
 	if e := a.FinalizarAviso(ctx, uid, id, err == nil); e != nil {
+		desdeFicha("err.mailUnknown")
+		return
+	}
+	if errors.Is(err, correo.ErrSinConfirmacion) {
 		desdeFicha("err.mailUnknown")
 		return
 	}

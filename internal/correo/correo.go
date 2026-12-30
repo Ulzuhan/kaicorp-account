@@ -14,9 +14,11 @@ import (
 	"errors"
 	"fmt"
 	"html/template"
+	"io"
 	"net"
 	"net/mail"
 	"net/smtp"
+	"net/textproto"
 	"strings"
 	"time"
 
@@ -25,6 +27,10 @@ import (
 
 // ErrSinRemitente: no hay SMTP configurado.
 var ErrSinRemitente = errors.New("correo: sin remitente configurado")
+
+// ErrSinConfirmacion indica que DATA pudo aceptarse sin respuesta legible.
+// No se debe interpretar como un rechazo ni reintentar automáticamente.
+var ErrSinConfirmacion = errors.New("correo: no consta la aceptación SMTP")
 
 // Remitente es una cuenta SMTP con STARTTLS (587) y la plantilla del aviso.
 type Remitente struct {
@@ -219,8 +225,19 @@ func (r *Remitente) enviar(ctx context.Context, para string, msg []byte) error {
 	if _, err := w.Write(msg); err != nil {
 		return err
 	}
+	return finalizarDatos(w, c.Quit)
+}
+
+// El cierre de DATA espera la respuesta 250. Tras ella el servidor ya
+// aceptó el mensaje, aunque no llegue la despedida (RFC 5321, apartado 6.1).
+func finalizarDatos(w io.Closer, quit func() error) error {
 	if err := w.Close(); err != nil {
-		return fmt.Errorf("smtp: %w", err)
+		var rechazo *textproto.Error
+		if errors.As(err, &rechazo) && rechazo.Code >= 400 && rechazo.Code < 600 {
+			return fmt.Errorf("smtp: %w", err)
+		}
+		return fmt.Errorf("%w: %w", ErrSinConfirmacion, err)
 	}
-	return c.Quit()
+	_ = quit()
+	return nil
 }

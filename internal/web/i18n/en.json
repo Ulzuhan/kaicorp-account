@@ -530,7 +530,7 @@
   "Adm_err.notLinked": "Link a client under Tools before granting access.",
   "Adm_desc.removeAdmin": "{1} will lose the “{2}” role. Their Account sessions will close and other permissions will be kept.",
   "Adm_desc.removeRole": "{1} will lose the “{2}” role and keep their other permissions.",
-  "Adm_mailPending": "The {2} access notification for {1} is still pending.",
+  "Adm_mailPending": "Access to {2} for {1} is active. Check whether the email arrived before resending.",
   "Adm_event.resent": "Notification resent",
   "Adm_adminActions": "Other account changes",
   "Adm_system": "System",
