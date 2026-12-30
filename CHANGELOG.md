@@ -1,5 +1,11 @@
 # Cambios
 
+## 0.16.1 — 2026-12-30
+
+- Evita sugerir otro envío si el servidor de correo aceptó el aviso de acceso antes de un corte al cerrar la conexión.
+- Pide comprobar la recepción antes de reenviar un aviso sin confirmación. El panel muestra el mensaje en español, inglés, francés y alemán.
+- La consola omite los avisos a cuentas bloqueadas o sin confirmar. Se mantienen los permisos, las sesiones y el esquema de datos.
+
 ## 0.16.0 — 2026-12-30
 
 - Permite a cada herramienta comprobar por un canal local la sesión concreta de Account y los permisos vigentes antes de atender una petición privada.
