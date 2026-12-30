@@ -1,5 +1,10 @@
 # Cambios
 
+## 0.16.0 — 2026-12-30
+
+- Permite a cada herramienta comprobar por un canal local la sesión concreta de Account y los permisos vigentes antes de atender una petición privada.
+- Si la comprobación no está disponible, la herramienta puede reintentarlo. Sin migraciones, cambios de permisos ni una nueva ruta pública.
+
 ## 0.15.2 — 2026-12-28
 
 - Limita la recuperación a una hora desde el envío. Mantiene las 24 horas del registro y la invitación, respetando un plazo más breve si así se configura.
