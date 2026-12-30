@@ -1,7 +1,7 @@
 {
   "schema": 2,
   "status": "FULL_SUITE_ENABLED",
-  "selected_count": 225,
+  "selected_count": 232,
   "deferred_count": 0,
   "selected": [
     {
@@ -1578,6 +1578,55 @@
       "file": "internal/web/admin_test.go",
       "sha256": "c345553fc43ad5c2603a2f27b5ccb66c6b2ae6b95ec669ce832b36ae315f3189",
       "review_group": "account-14-2"
+    },
+    {
+      "package": "./internal/store",
+      "name": "TestSesionHerramientaActiva",
+      "file": "internal/store/tool_session_test.go",
+      "sha256": "f035d5bb3ef9465016393b416f20e78820805566fe571a65f7e957ef24094bb6",
+      "review_group": "tool-sessions"
+    },
+    {
+      "package": "./internal/toolsession",
+      "name": "TestConsultaMinima",
+      "file": "internal/toolsession/server_test.go",
+      "sha256": "c72784ef910381c32fb8c80c76c84396cbd4f1166a39a9b600146fe46efbb0c3",
+      "review_group": "tool-sessions"
+    },
+    {
+      "package": "./internal/toolsession",
+      "name": "TestCanalesSeparados",
+      "file": "internal/toolsession/server_test.go",
+      "sha256": "c72784ef910381c32fb8c80c76c84396cbd4f1166a39a9b600146fe46efbb0c3",
+      "review_group": "tool-sessions"
+    },
+    {
+      "package": "./internal/toolsession",
+      "name": "TestDirectorioPrivado",
+      "file": "internal/toolsession/server_test.go",
+      "sha256": "c72784ef910381c32fb8c80c76c84396cbd4f1166a39a9b600146fe46efbb0c3",
+      "review_group": "tool-sessions"
+    },
+    {
+      "package": "./internal/toolsession",
+      "name": "TestPresionConsulta",
+      "file": "internal/toolsession/server_test.go",
+      "sha256": "c72784ef910381c32fb8c80c76c84396cbd4f1166a39a9b600146fe46efbb0c3",
+      "review_group": "tool-sessions"
+    },
+    {
+      "package": "./internal/toolsession",
+      "name": "TestGruposExplicitos",
+      "file": "internal/toolsession/server_test.go",
+      "sha256": "c72784ef910381c32fb8c80c76c84396cbd4f1166a39a9b600146fe46efbb0c3",
+      "review_group": "tool-sessions"
+    },
+    {
+      "package": "./internal/toolsession",
+      "name": "TestSocketGrupoHeredado",
+      "file": "internal/toolsession/server_test.go",
+      "sha256": "c72784ef910381c32fb8c80c76c84396cbd4f1166a39a9b600146fe46efbb0c3",
+      "review_group": "tool-sessions"
     }
   ],
   "deferred": []

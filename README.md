@@ -279,3 +279,22 @@ instance with `psql` installed and a role allowed to create databases:
 ```bash
 ACCOUNT_CONSENT_TEST_DATABASE_URL='postgres://test_admin@localhost/test?sslmode=disable' go test -race ./internal/httpapi -run TestConsentimiento
 ```
+
+## Optional session checks for local tools
+
+Set `ACCOUNT_SESSION_SOCKET_DIR` to a private absolute directory owned by
+the Account process (mode `0700`). Account creates one `check.sock` below
+each of `docdrop`, `secretdrop`, `pixelforge`, `tabup` and `trippanel`. Mount
+only the corresponding subdirectory read-only into each tool. Clients must
+already have authenticated the user with OpenID Connect.
+
+By default the socket is private to the owner. To grant a different container
+group access, pre-create that tool's subdirectory with the Account owner,
+the mapped group and mode `2710`, then set `ACCOUNT_SESSION_SOCKET_GROUPS` to
+a comma-separated list of `tool=gid` pairs as seen by the Account process.
+A group socket uses mode `0620`. Keep the socket directory out of data backups.
+
+The check reads the exact provider session, client, user, membership and
+credential cutoffs. It does not issue tokens or change membership. Private
+requests fail temporarily if the check is unavailable. Unset both variables
+to run Account without the local listeners.
