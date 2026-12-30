@@ -40,6 +40,7 @@ import (
 	"github.com/Ulzuhan/kaicorp-account/internal/httpapi"
 	"github.com/Ulzuhan/kaicorp-account/internal/session"
 	"github.com/Ulzuhan/kaicorp-account/internal/store"
+	"github.com/Ulzuhan/kaicorp-account/internal/toolsession"
 )
 
 func main() {
@@ -150,6 +151,10 @@ func main() {
 		}()
 	}
 
+	checks, err := toolsession.Start(st, os.Getenv("ACCOUNT_SESSION_SOCKET_DIR"), os.Getenv("ACCOUNT_SESSION_SOCKET_GROUPS"), func(err error) { log.Fatalf("consulta privada de sesiones: %v", err) })
+	if err != nil {
+		log.Fatalf("consulta privada de sesiones: %v", err)
+	}
 	h := &http.Server{
 		Addr:              cfg.Addr,
 		Handler:           srv.Handler(),
@@ -171,6 +176,7 @@ func main() {
 	ctx, cancel = context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	_ = h.Shutdown(ctx)
+	checks.Shutdown(ctx)
 	log.Print("account parado")
 }
 
