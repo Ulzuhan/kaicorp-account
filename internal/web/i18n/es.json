@@ -530,7 +530,7 @@
   "Adm_err.notLinked": "Vincula un cliente en Herramientas antes de conceder acceso.",
   "Adm_desc.removeAdmin": "{1} perderá el rol «{2}». Se cerrarán sus sesiones de Account y conservará el resto de sus permisos.",
   "Adm_desc.removeRole": "{1} perderá el rol «{2}» y mantendrá los demás permisos.",
-  "Adm_mailPending": "El aviso de acceso a {2} para {1} está pendiente de envío.",
+  "Adm_mailPending": "{1} ya tiene acceso a {2}. Comprueba si recibió el aviso antes de reenviarlo.",
   "Adm_event.resent": "Aviso reenviado",
   "Adm_adminActions": "Otros cambios en la cuenta",
   "Adm_system": "Sistema",

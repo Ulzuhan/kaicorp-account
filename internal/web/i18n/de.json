@@ -530,7 +530,7 @@
   "Adm_err.notLinked": "Verknüpfe unter Tools einen Client, bevor du Zugriff erteilst.",
   "Adm_desc.removeAdmin": "{1} verliert die Rolle „{2}“. Account-Sitzungen werden beendet, andere Rechte bleiben erhalten.",
   "Adm_desc.removeRole": "{1} verliert die Rolle „{2}“. Andere Rechte bleiben erhalten.",
-  "Adm_mailPending": "Die Nachricht an {1} zum Zugriff auf {2} steht noch aus.",
+  "Adm_mailPending": "{1} hat bereits Zugriff auf {2}. Prüfe vor dem erneuten Senden, ob die E-Mail angekommen ist.",
   "Adm_event.resent": "Nachricht erneut gesendet",
   "Adm_adminActions": "Weitere Kontoänderungen",
   "Adm_system": "System",

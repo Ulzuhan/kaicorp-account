@@ -530,7 +530,7 @@
   "Adm_err.notLinked": "Associez un client dans Outils avant d’accorder l’accès.",
   "Adm_desc.removeAdmin": "{1} perdra le rôle « {2} ». Ses sessions Account seront fermées et ses autres droits seront conservés.",
   "Adm_desc.removeRole": "{1} perdra le rôle « {2} » et conservera ses autres droits.",
-  "Adm_mailPending": "L’avis d’accès à {2} pour {1} reste à envoyer.",
+  "Adm_mailPending": "{1} a déjà accès à {2}. Vérifiez la réception du message avant de le renvoyer.",
   "Adm_event.resent": "Avis renvoyé",
   "Adm_adminActions": "Autres modifications du compte",
   "Adm_system": "Système",

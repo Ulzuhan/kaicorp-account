@@ -233,7 +233,7 @@ func (p *Panel) seleccion(d *store.PanelAdmin) {
 			if a.UserID == p.Resolved.Who && a.Grupo == p.Resolved.Tool && p.Resolved.Status == "approved" {
 				p.PendingMail = &p.Notices[i]
 				if p.Notice == "recorded" {
-					p.Notice = "mailError"
+					p.Notice = "mailUnavailable"
 				}
 			}
 		}

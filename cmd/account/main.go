@@ -270,6 +270,10 @@ func orden(ctx context.Context, cfg *config.Config, st *store.Store, gt *gotrue.
 		if err := st.Conceder(ctx, u.ID, g.Nombre, "cli"); err != nil {
 			return err
 		}
+		if g.Tipo == store.TipoGrupoHerramienta && (u.Bloqueada || !u.Confirmada) {
+			fmt.Println("membresía guardada, sin aviso por correo: cuenta bloqueada o sin confirmar")
+			return nil
+		}
 		fmt.Printf("%s puede usar %s\n", u.Email, g.Nombre)
 		if g.Tipo == store.TipoGrupoHerramienta && g.URL != "" {
 			if rem, err := correo.Nuevo(cfg.SMTPHost, cfg.SMTPPort, cfg.SMTPUser, cfg.SMTPPass, cfg.SMTPFrom); err == nil && rem != nil {
@@ -278,7 +282,11 @@ func orden(ctx context.Context, cfg *config.Config, st *store.Store, gt *gotrue.
 					nombre = u.Email
 				}
 				if err := rem.EnviarAcceso(ctx, u.Email, correo.Acceso{Nombre: nombre, Herramienta: g.Titulo, URL: g.URL, Cuenta: cfg.PublicURL.String() + "/"}); err != nil {
-					fmt.Printf("  (el aviso por correo no salió: %v)\n", err)
+					if errors.Is(err, correo.ErrSinConfirmacion) {
+						fmt.Println("  (aceptación SMTP incierta, comprueba la recepción antes de reintentar)")
+					} else {
+						fmt.Printf("  (el aviso por correo no salió: %v)\n", err)
+					}
 				} else {
 					fmt.Println("  avisada por correo")
 				}

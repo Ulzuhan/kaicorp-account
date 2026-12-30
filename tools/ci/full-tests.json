@@ -1,7 +1,7 @@
 {
   "schema": 2,
   "status": "FULL_SUITE_ENABLED",
-  "selected_count": 232,
+  "selected_count": 233,
   "deferred_count": 0,
   "selected": [
     {
@@ -52,6 +52,13 @@
       "file": "internal/config/config_test.go",
       "sha256": "0dfe4933b30b576cdd83ac27a74f772aab8d8c0774ba08f39263121eeb805ea1",
       "review_group": "previously-validated-unit"
+    },
+    {
+      "package": "./internal/correo",
+      "name": "TestAceptacionSMTP",
+      "file": "internal/correo/aceptacion_test.go",
+      "sha256": "7b0438a4f9272e0ee49baf284b7d3b191eb45fd24634133c04ef48c5ce9e0b79",
+      "review_group": "confirmacion-smtp"
     },
     {
       "package": "./internal/correo",
