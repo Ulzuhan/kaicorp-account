@@ -7,8 +7,9 @@
 //   - Cada cliente OAuth exige EXACTAMENTE un grupo. Sin membresía, la
 //     autorización se deniega antes de que GoTrue emita nada.
 //   - La PRIMERA herramienta la aprueba una persona: la solicitud queda
-//     pendiente. Una cuenta que YA pertenece a algún grupo de herramienta es
-//     una persona ya juzgada: la siguiente se le concede sola.
+//     pendiente. Una cuenta que YA pertenece a una herramienta puede pedir
+//     otra nueva automáticamente. Antes de conceder, SolicitarAcceso valida
+//     el historial del destino bajo el mismo bloqueo que la membresía.
 //   - Los roles (linkup-admins, account-admin, chorus) no se piden: se dan.
 package policy
 

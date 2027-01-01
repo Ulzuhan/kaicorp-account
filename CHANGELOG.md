@@ -1,5 +1,51 @@
 # Cambios
 
+## 0.16.1 — 2026-12-30
+
+- Evita sugerir otro envío si el servidor de correo aceptó el aviso de acceso antes de un corte al cerrar la conexión.
+- Pide comprobar la recepción antes de reenviar un aviso sin confirmación. El panel muestra el mensaje en español, inglés, francés y alemán.
+- La consola omite los avisos a cuentas bloqueadas o sin confirmar. Se mantienen los permisos, las sesiones y el esquema de datos.
+
+## 0.16.0 — 2026-12-30
+
+- Permite a cada herramienta comprobar por un canal local la sesión concreta de Account y los permisos vigentes antes de atender una petición privada.
+- Si la comprobación no está disponible, la herramienta puede reintentarlo. Sin migraciones, cambios de permisos ni una nueva ruta pública.
+
+## 0.15.2 — 2026-12-28
+
+- Limita la recuperación a una hora desde el envío. Mantiene las 24 horas del registro y la invitación, respetando un plazo más breve si así se configura.
+- Rechaza los enlaces al alcanzar el instante de caducidad, aunque el formulario se haya abierto antes. Se mantienen las cuentas, las sesiones y los permisos existentes.
+
+## 0.15.1 — 2026-12-27
+
+- Unifica la navegación con las herramientas. Limita el inicio directo a los accesos vigentes y conserva los destinos públicos cuando no se puede leer el catálogo. Los grupos privados quedan fuera de las listas de la portada.
+
+- Reconoce los nombres completos y los identificadores históricos de SecretDrop y QR-Forge. Si ambos existen, usa los permisos y el cliente del nombre completo.
+
+## 0.15.0 — 2026-12-27
+
+- Renueva el resumen de administración, las solicitudes y las fichas de usuario en cuatro idiomas, con tema claro y oscuro y vistas adaptadas al móvil.
+- Permite buscar personas sin tildes y volver a los mismos filtros y página tras revisar una ficha.
+- Separa los permisos de las herramientas y los roles. Comprueba que la autorización siga vigente al confirmar una decisión.
+- Evita que dos decisiones simultáneas se sobrescriban y permite reintentar el aviso de acceso sin repetir la aprobación.
+- Localiza las invitaciones y añade la migración 0015 de actividad y entrega de avisos. Conserva el historial, las cuentas y las sesiones existentes.
+
+## 0.14.0 — 2026-12-26
+
+- Distingue las solicitudes nuevas, pendientes, denegadas y retiradas por herramienta. La migración 0014 conserva el historial.
+- Solicita revisión para accesos anteriores sin solicitud si falta la membresía y el mismo cliente tiene un consentimiento revocado. No altera el historial.
+- Separa la desconexión voluntaria de la retirada administrativa y evita resolver dos veces una solicitud.
+- Conserva el origen al entrar y recuperar la cuenta, aclara los permisos y las sesiones y localiza los correos de alta y recuperación en cuatro idiomas.
+- Permite volver a entrar justo después de confirmar un cambio de contraseña o segundo factor.
+
+## 0.13.4 — 2026-12-21
+
+- Añade Games al selector de aplicaciones en los cuatro idiomas.
+
+## 0.13.3 — 2026-12-21
+
+- Añade OneLeft al selector de aplicaciones en los cuatro idiomas.
+
 ## 0.13.2 — 2026-12-16
 
 - Abrir el panel de StatusDrop desde el selector. Mantener el estado del

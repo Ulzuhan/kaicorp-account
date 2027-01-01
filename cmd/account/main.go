@@ -40,6 +40,7 @@ import (
 	"github.com/Ulzuhan/kaicorp-account/internal/httpapi"
 	"github.com/Ulzuhan/kaicorp-account/internal/session"
 	"github.com/Ulzuhan/kaicorp-account/internal/store"
+	"github.com/Ulzuhan/kaicorp-account/internal/toolsession"
 )
 
 func main() {
@@ -150,6 +151,10 @@ func main() {
 		}()
 	}
 
+	checks, err := toolsession.Start(st, os.Getenv("ACCOUNT_SESSION_SOCKET_DIR"), os.Getenv("ACCOUNT_SESSION_SOCKET_GROUPS"), func(err error) { log.Fatalf("consulta privada de sesiones: %v", err) })
+	if err != nil {
+		log.Fatalf("consulta privada de sesiones: %v", err)
+	}
 	h := &http.Server{
 		Addr:              cfg.Addr,
 		Handler:           srv.Handler(),
@@ -171,6 +176,7 @@ func main() {
 	ctx, cancel = context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	_ = h.Shutdown(ctx)
+	checks.Shutdown(ctx)
 	log.Print("account parado")
 }
 
@@ -264,13 +270,9 @@ func orden(ctx context.Context, cfg *config.Config, st *store.Store, gt *gotrue.
 		if err := st.Conceder(ctx, u.ID, g.Nombre, "cli"); err != nil {
 			return err
 		}
-		// Si había solicitud pendiente, queda cerrada como aprobada.
-		if xs, err := st.SolicitudesDe(ctx, u.ID); err == nil {
-			for _, x := range xs {
-				if x.Grupo == g.Nombre && x.Estado == "pendiente" {
-					_ = st.ResolverSolicitud(ctx, x.ID, "aprobada", "cli")
-				}
-			}
+		if g.Tipo == store.TipoGrupoHerramienta && (u.Bloqueada || !u.Confirmada) {
+			fmt.Println("membresía guardada, sin aviso por correo: cuenta bloqueada o sin confirmar")
+			return nil
 		}
 		fmt.Printf("%s puede usar %s\n", u.Email, g.Nombre)
 		if g.Tipo == store.TipoGrupoHerramienta && g.URL != "" {
@@ -280,7 +282,11 @@ func orden(ctx context.Context, cfg *config.Config, st *store.Store, gt *gotrue.
 					nombre = u.Email
 				}
 				if err := rem.EnviarAcceso(ctx, u.Email, correo.Acceso{Nombre: nombre, Herramienta: g.Titulo, URL: g.URL, Cuenta: cfg.PublicURL.String() + "/"}); err != nil {
-					fmt.Printf("  (el aviso por correo no salió: %v)\n", err)
+					if errors.Is(err, correo.ErrSinConfirmacion) {
+						fmt.Println("  (aceptación SMTP incierta, comprueba la recepción antes de reintentar)")
+					} else {
+						fmt.Printf("  (el aviso por correo no salió: %v)\n", err)
+					}
 				} else {
 					fmt.Println("  avisada por correo")
 				}
@@ -432,8 +438,8 @@ func ver(ctx context.Context, st *store.Store, correo string) error {
 	if err != nil {
 		return err
 	}
-	fmt.Printf("sesiones-app\t%d\nintentos-password\t%d\nsesiones-proveedor\t%d\ngrants-vivos\t%d\n",
-		r.Sesiones, r.IntentosPassword, r.SesionesProveedor, r.Grants)
+	fmt.Printf("sesiones-app\t%d\nintentos-password\t%d\nsesiones-proveedor\t%d\ngrants-vivos\t%d\nactividad-admin\t%d\n",
+		r.Sesiones, r.IntentosPassword, r.SesionesProveedor, r.Grants, r.ActividadAdmin)
 	return nil
 }
 
@@ -449,8 +455,8 @@ func borrar(ctx context.Context, st *store.Store, gt *gotrue.Client, correo stri
 	if err != nil {
 		return err
 	}
-	fmt.Printf("id\t%s\ncorreo\t%s\nmembresias\t%d\nsolicitudes\t%d\nsesiones-app\t%d\nintentos-password\t%d\nsesiones-proveedor\t%d\ngrants-vivos\t%d\n",
-		u.ID, u.Email, r.Membresias, r.Solicitudes, r.Sesiones, r.IntentosPassword, r.SesionesProveedor, r.Grants)
+	fmt.Printf("id\t%s\ncorreo\t%s\nmembresias\t%d\nsolicitudes\t%d\nsesiones-app\t%d\nintentos-password\t%d\nsesiones-proveedor\t%d\ngrants-vivos\t%d\nactividad-admin\t%d\n",
+		u.ID, u.Email, r.Membresias, r.Solicitudes, r.Sesiones, r.IntentosPassword, r.SesionesProveedor, r.Grants, r.ActividadAdmin)
 	if !deVerdad {
 		fmt.Println("en-seco\tnada borrado; añade --de-verdad")
 		return nil

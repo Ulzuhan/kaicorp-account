@@ -302,9 +302,9 @@ func (s *Store) Grupo(ctx context.Context, nombre string) (*Grupo, error) {
 	return scanGrupo(s.pool.QueryRow(ctx, `select `+grupoCols+` from account.grupos where nombre=$1`, nombre))
 }
 
-// GrupoDeCliente devuelve el grupo que exige un cliente OAuth.
+// GrupoDeCliente sólo acepta herramientas. Un rol no es un destino OAuth.
 func (s *Store) GrupoDeCliente(ctx context.Context, clienteID string) (*Grupo, error) {
-	return scanGrupo(s.pool.QueryRow(ctx, `select `+grupoCols+` from account.grupos where cliente_id=$1`, clienteID))
+	return scanGrupo(s.pool.QueryRow(ctx, `select `+grupoCols+` from account.grupos where cliente_id=$1 and tipo='herramienta'`, clienteID))
 }
 
 // ValidarGrupoAdministrador cierra el arranque si la membresía que abre /admin
@@ -332,6 +332,10 @@ func (s *Store) ValidarGrupoAdministrador(ctx context.Context, nombre string) er
 
 // VincularCliente ata un cliente OAuth a su grupo (o lo desata con "").
 func (s *Store) VincularCliente(ctx context.Context, grupo, clienteID string) error {
+	return s.cambiarCliente(ctx, grupo, clienteID, nil)
+}
+
+func (s *Store) cambiarCliente(ctx context.Context, grupo, clienteID string, esperado *string) error {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return err
@@ -374,6 +378,21 @@ func (s *Store) VincularCliente(ctx context.Context, grupo, clienteID string) er
 	}
 	if tipo != TipoGrupoHerramienta {
 		return errors.New("vincular: los roles no admiten clientes OAuth")
+	}
+	if esperado != nil {
+		if *esperado != anterior || clienteID == anterior {
+			return ErrNoExiste
+		}
+		if clienteID != "" {
+			var disponible bool
+			if err := tx.QueryRow(ctx, `select exists(select 1 from auth.oauth_clients where id=$1 and deleted_at is null)
+     and not exists(select 1 from account.grupos where cliente_id=$1)`, clienteID).Scan(&disponible); err != nil {
+				return err
+			}
+			if !disponible {
+				return ErrNoExiste
+			}
+		}
 	}
 	var cid *string
 	if clienteID != "" {
@@ -469,8 +488,12 @@ func (s *Store) Conceder(ctx context.Context, userID, grupo, por string) error {
 		return err
 	}
 	defer tx.Rollback(ctx)
-	if _, err := tx.Exec(ctx, `insert into account.membresias(user_id, grupo, por) values ($1,$2,$3)
-		on conflict (user_id, grupo) do nothing`, userID, grupo, por); err != nil {
+	if err := concederTx(ctx, tx, userID, grupo, por); err != nil {
+		return err
+	}
+	// La concesión directa también resuelve solicitudes antiguas, sin límite de historial.
+	if _, err := tx.Exec(ctx, `update account.solicitudes set estado='aprobada',resuelta=clock_timestamp(),por=$3
+   where user_id=$1 and grupo=$2 and estado='pendiente'`, userID, grupo, por); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)
@@ -491,15 +514,31 @@ func (s *Store) Revocar(ctx context.Context, userID, grupo string) error {
 // autoridad del objetivo. Al retirar administración, avanza la generación en
 // la misma transacción para invalidar cualquier orden que estuviera parada.
 func (s *Store) revocarBajoAutoridad(ctx context.Context, userID, grupo string, invalidarAdmin bool) error {
+	return s.revocarMembresia(ctx, userID, grupo, invalidarAdmin, nil, "")
+}
+
+func (s *Store) revocarMembresia(ctx context.Context, userID, grupo string, invalidarAdmin bool, desde *time.Time, por string) error {
 	tx, err := s.transaccionMembresias(ctx, userID)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback(ctx)
+	if desde != nil {
+		var vigente bool
+		if err := tx.QueryRow(ctx, `select exists(select 1 from account.membresias where user_id=$1 and grupo=$2 and desde=$3)`, userID, grupo, *desde).Scan(&vigente); err != nil {
+			return err
+		}
+		if !vigente {
+			return ErrNoExiste
+		}
+	}
 	if invalidarAdmin {
 		if err := avanzarAutoridadAdministrativa(ctx, tx, userID); err != nil {
 			return err
 		}
+	}
+	if err := registrarRetirada(ctx, tx, userID, grupo, false, por); err != nil {
+		return err
 	}
 	// Las sesiones OAuth del cliente se cierran antes de borrar la membresía.
 	// Al renovar, GoTrue bloquea primero la sesión y después, en su UPDATE, el
@@ -630,19 +669,6 @@ func (s *Store) Solicitud(ctx context.Context, id string) (*Solicitud, error) {
 	return &xs[0], nil
 }
 
-// ResolverSolicitud la marca aprobada o rechazada.
-func (s *Store) ResolverSolicitud(ctx context.Context, id, estado, por string) error {
-	tag, err := s.pool.Exec(ctx, `update account.solicitudes set estado=$2, resuelta=now(), por=$3
-		where id=$1 and estado='pendiente'`, id, estado, por)
-	if err != nil {
-		return err
-	}
-	if tag.RowsAffected() == 0 {
-		return ErrNoExiste
-	}
-	return nil
-}
-
 // ── Sesiones de esta app ───────────────────────────────────────────────────
 
 // Sesion es una sesión de la app: envuelve los tokens de GoTrue, cifrados.
@@ -759,6 +785,26 @@ func esperarEmisionPosterior(ctx context.Context, espera time.Duration) error {
 	case <-t.C:
 		return nil
 	}
+}
+
+// EsperarInicioPosterior evita anunciar la finalización de un cambio mientras
+// un token nuevo tendría todavía el mismo segundo de emisión que el corte.
+// Al llegar aquí ya se confirmaron los cambios y se cerraron las demás sesiones.
+// No se retienen una conexión ni un bloqueo de base de datos durante la espera.
+// Una fecha futura anómala nunca debe bloquear el controlador indefinidamente.
+func (s *Store) EsperarInicioPosterior(ctx context.Context, userID string) error {
+	var corte int64
+	var reloj time.Time
+	err := s.pool.QueryRow(ctx, `select no_antes, clock_timestamp()
+		from account.cortes_credencial where user_id=$1`, userID).Scan(&corte, &reloj)
+	if err != nil {
+		return err
+	}
+	espera := time.Unix(corte+1, 0).Sub(reloj)
+	if espera > 2*time.Second {
+		return errors.New("corte de credencial por delante del reloj de la base")
+	}
+	return esperarEmisionPosterior(ctx, espera)
 }
 
 func avanzarCorteCredencial(ctx context.Context, tx pgx.Tx, userID string) error {
@@ -1434,7 +1480,7 @@ func (s *Store) SinConfirmar(ctx context.Context, antes time.Time) ([]Usuario, e
 // app y, aparte, lo del proveedor que el borrado de la cuenta se lleva.
 type Rastro struct {
 	Membresias, Solicitudes, Sesiones, IntentosPassword int64
-	Grants, SesionesProveedor                           int64
+	Grants, SesionesProveedor, ActividadAdmin           int64
 }
 
 // RastroDe cuenta el rastro de una persona.
@@ -1446,8 +1492,9 @@ func (s *Store) RastroDe(ctx context.Context, userID string) (Rastro, error) {
 		(select count(*) from account.sesiones where user_id=$1::uuid),
 		(select count(*) from account.intentos_password where tipo='usuario' and sujeto=$1::text),
 		(select count(*) from auth.oauth_consents where user_id=$1::uuid and revoked_at is null),
-		(select count(*) from auth.sessions where user_id=$1::uuid)`, userID).
-		Scan(&r.Membresias, &r.Solicitudes, &r.Sesiones, &r.IntentosPassword, &r.Grants, &r.SesionesProveedor)
+		(select count(*) from auth.sessions where user_id=$1::uuid),
+        (select count(*) from account.actividad_admin where user_id=$1::uuid or actor_id=$1::uuid)`, userID).
+		Scan(&r.Membresias, &r.Solicitudes, &r.Sesiones, &r.IntentosPassword, &r.Grants, &r.SesionesProveedor, &r.ActividadAdmin)
 	return r, err
 }
 
@@ -1471,6 +1518,7 @@ func (s *Store) BorrarRastro(ctx context.Context, userID string) error {
 	for _, q := range []string{
 		`delete from account.intentos_password where tipo='usuario' and sujeto=$1`,
 		`delete from account.sesiones where user_id=$1`,
+		`delete from account.actividad_admin where user_id=$1 or actor_id=$1`,
 		`delete from account.solicitudes where user_id=$1`,
 		`delete from account.membresias where user_id=$1`,
 	} {
@@ -1487,6 +1535,13 @@ func (s *Store) PurgarHuerfanos(ctx context.Context) (int64, error) {
 	var total int64
 	ct, err := s.pool.Exec(ctx, `delete from account.intentos_password i
 		where i.tipo='usuario' and not exists(select 1 from auth.users u where u.id::text=i.sujeto)`)
+	if err != nil {
+		return total, err
+	}
+	total += ct.RowsAffected()
+	ct, err = s.pool.Exec(ctx, `delete from account.actividad_admin a where
+      (a.user_id is not null and not exists(select 1 from auth.users u where u.id=a.user_id))
+      or (a.actor_id is not null and not exists(select 1 from auth.users u where u.id=a.actor_id))`)
 	if err != nil {
 		return total, err
 	}

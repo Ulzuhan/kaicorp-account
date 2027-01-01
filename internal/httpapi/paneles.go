@@ -6,12 +6,10 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"html/template"
 	"log"
 	"net/http"
 	"net/url"
-	"sort"
 	"strings"
 	"time"
 
@@ -20,24 +18,17 @@ import (
 	"github.com/Ulzuhan/kaicorp-account/internal/policy"
 	"github.com/Ulzuhan/kaicorp-account/internal/session"
 	"github.com/Ulzuhan/kaicorp-account/internal/store"
-	"github.com/Ulzuhan/kaicorp-account/internal/web"
 )
 
 // ── Portada: tus herramientas ──────────────────────────────────────────────
 
 type herramientaVista struct {
 	store.Grupo
-	Miembro   bool
-	Pendiente bool
-	EsRol     bool
-}
-
-// grupoVista es un grupo tal y como lo enseña la administración: los roles no
-// abren ninguna herramienta y no llevan cliente.
-type grupoVista struct {
-	store.Grupo
-	EsRol         bool
-	ClienteNombre string
+	Miembro    bool
+	Pendiente  bool
+	Estado     string
+	Automatica bool
+	EsRol      bool
 }
 
 func (s *Server) home(w http.ResponseWriter, r *http.Request) {
@@ -51,37 +42,34 @@ func (s *Server) home(w http.ResponseWriter, r *http.Request) {
 		s.errorPagina(w, r, http.StatusServiceUnavailable, "Temporarily unavailable", "Could not read the list of tools.")
 		return
 	}
-	miembro := map[string]bool{}
-	for _, g := range s.membresias(r.Context(), a.UserID) {
-		miembro[g] = true
+	accesos, err := s.st.AccesosDe(r.Context(), a.UserID)
+	if err != nil {
+		s.errorPagina(w, r, http.StatusServiceUnavailable, "Temporarily unavailable", "Could not read the list of tools.")
+		return
 	}
-	pendiente := map[string]bool{}
-	if sols, err := s.st.SolicitudesDe(r.Context(), a.UserID); err == nil {
-		for _, x := range sols {
-			if x.Estado == "pendiente" {
-				pendiente[x.Grupo] = true
-			}
-		}
-	}
+	visibles := s.gruposPublicados(grupos)
 	var hs []herramientaVista
-	concedidas, esperando := 0, 0
+	concedidas, revisiones, disponibles := 0, 0, 0
 	for _, g := range grupos {
 		esRol := g.Tipo == store.TipoGrupoRol
-		if !esRol && web.SlugPublico(g.Nombre) == "" {
+		if !esRol && !visibles[g.Nombre] {
 			continue
 		}
-		if esRol && !miembro[g.Nombre] {
+		estado := accesos.PorGrupo[g.Nombre]
+		if esRol && !estado.Miembro {
 			continue // los roles sólo se enseñan a quien los tiene
 		}
-		h := herramientaVista{Grupo: g, Miembro: miembro[g.Nombre], Pendiente: pendiente[g.Nombre], EsRol: esRol}
+		h := herramientaVista{Grupo: g, Miembro: estado.Miembro, Pendiente: estado.Estado == "pendiente", Estado: estado.Estado, EsRol: esRol, Automatica: accesos.ActivacionInmediata(g)}
 		if h.Miembro {
 			concedidas++
-		} else if h.Pendiente {
-			esperando++
+		} else if h.Estado != "" {
+			revisiones++
+		} else {
+			disponibles++
 		}
 		hs = append(hs, h)
 	}
-	s.render(w, r, "home.html", "Your tools", map[string]any{"Herramientas": hs, "Concedidas": concedidas, "Esperando": esperando}, http.StatusOK)
+	s.render(w, r, "home.html", "Your tools", map[string]any{"Herramientas": hs, "HerramientasNav": s.catalogoNav(grupos), "Concedidas": concedidas, "Revisiones": revisiones, "Disponibles": disponibles, "TieneHerramienta": accesos.TieneHerramienta}, http.StatusOK)
 }
 
 // ── Solicitar acceso ───────────────────────────────────────────────────────
@@ -104,9 +92,9 @@ func (s *Server) solicitar(w http.ResponseWriter, r *http.Request) {
 	next := s.nextSeguro(r.PostFormValue("next"))
 	switch decision {
 	case policy.Automatica:
-		s.ponerFlash(w, g.Titulo+": access granted. You already had an approved account, so no one needs to read this one.")
+		s.ponerFlash(w, g.Titulo+": access granted.")
 	case policy.Pendiente:
-		s.ponerFlash(w, g.Titulo+": request sent. A person reads the first one; you will get access once it is approved.")
+		s.ponerFlash(w, g.Titulo+": request pending review.")
 	default:
 		s.ponerFlash(w, g.Titulo+" is by invitation only.")
 	}
@@ -144,16 +132,18 @@ func (s *Server) consentGET(w http.ResponseWriter, r *http.Request) {
 		s.errorPagina(w, r, http.StatusForbidden, "Not available", "This tool is not open to anyone yet.")
 		return
 	}
-	if !policy.PuedeEntrar(g.Nombre, s.membresias(r.Context(), a.UserID)) {
-		pendiente := false
-		if sols, err := s.st.SolicitudesDe(r.Context(), a.UserID); err == nil {
-			for _, x := range sols {
-				if x.Grupo == g.Nombre && x.Estado == "pendiente" {
-					pendiente = true
-				}
-			}
-		}
-		s.render(w, r, "sin-acceso.html", g.Titulo, map[string]any{"Grupo": g, "Pendiente": pendiente, "Next": r.URL.RequestURI()}, http.StatusForbidden)
+	accesos, err := s.st.AccesosDe(r.Context(), a.UserID)
+	if err != nil {
+		s.errorPagina(w, r, http.StatusServiceUnavailable, "Temporarily unavailable", "Could not read the list of tools.")
+		return
+	}
+	estado := accesos.PorGrupo[g.Nombre]
+	if !estado.Miembro {
+		destino := "/oauth/consent?authorization_id=" + url.QueryEscape(aid)
+		s.render(w, r, "sin-acceso.html", g.Titulo, map[string]any{
+			"Grupo": g, "Pendiente": estado.Estado == "pendiente", "Estado": estado.Estado,
+			"Automatica": accesos.ActivacionInmediata(*g), "Next": destino,
+		}, http.StatusForbidden)
 		return
 	}
 	auth, err := s.gt.GetAuthorization(r.Context(), a.Token(), aid)
@@ -169,7 +159,7 @@ func (s *Server) consentGET(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.render(w, r, "consent.html", "Sign in to "+auth.Client.Name, map[string]any{
-		"Client": auth.Client, "Scopes": describirScopes(auth.Scopes()), "AuthorizationID": aid,
+		"Client": auth.Client, "Scopes": describirScopes(auth.Scopes()), "AuthorizationID": aid, "Next": "/oauth/consent?authorization_id=" + url.QueryEscape(aid),
 	}, http.StatusOK)
 }
 
@@ -295,9 +285,13 @@ func (s *Server) cuenta(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		datos["Grants"] = gs
+	} else {
+		datos["FalloGrants"] = true
 	}
 	if ss, err := s.st.SesionesDe(r.Context(), a.UserID); err == nil {
-		datos["Sesiones"] = ss
+		datos["Sesiones"] = dispositivos(ss, a.ID)
+	} else {
+		datos["FalloSesiones"] = true
 	}
 	if mfa := s.vistaMFA(r, a); mfa != nil {
 		datos["MFA"] = mfa
@@ -542,7 +536,7 @@ func (s *Server) cuentaPassword(w http.ResponseWriter, r *http.Request) {
 		s.errorPagina(w, r, http.StatusBadGateway, "Password", "The password changed, but every provider session could not be closed. Sign in with the new password and try closing other sessions again.")
 		return
 	}
-	s.ponerFlash(w, "Password changed.")
+	s.avisarCambioCredencial(w, r, a.UserID, "Password changed.")
 	http.Redirect(w, r, "/cuenta", http.StatusSeeOther)
 }
 
@@ -676,7 +670,7 @@ func (s *Server) factorVerificar(w http.ResponseWriter, r *http.Request) {
 		s.errorCierreCambioMFA(w, r, a, http.StatusBadGateway, "Sign in again", "The factor was added, but closing the other provider sessions failed, so every session was revoked locally. Sign in again.")
 		return
 	}
-	s.ponerFlash(w, "Second factor active. From now on, signing in asks for a code.")
+	s.avisarCambioCredencial(w, r, a.UserID, "Second factor active. From now on, signing in asks for a code.")
 	http.Redirect(w, r, "/cuenta", http.StatusSeeOther)
 }
 
@@ -831,7 +825,7 @@ func (s *Server) passkeyVerificar(w http.ResponseWriter, r *http.Request) {
 		s.errorCierreCambioMFA(w, r, a, http.StatusBadGateway, "Sign in again", "The passkey was added, but closing the other provider sessions failed, so every session was revoked locally. Sign in again.")
 		return
 	}
-	s.ponerFlash(w, "Passkey added. From now on, signing in asks for it.")
+	s.avisarCambioCredencial(w, r, a.UserID, "Passkey added. From now on, signing in asks for it.")
 	http.Redirect(w, r, "/cuenta", http.StatusSeeOther)
 }
 
@@ -934,7 +928,7 @@ func (s *Server) factorBorrar(w http.ResponseWriter, r *http.Request) {
 			s.errorCierreCambioMFA(w, r, a, http.StatusBadGateway, "Sign in again", "The factor was removed, but closing the other provider sessions failed, so every session was revoked locally. Sign in again.")
 			return
 		}
-		s.ponerFlash(w, "Factor removed.")
+		s.avisarCambioCredencial(w, r, a.UserID, "Factor removed.")
 	}
 	http.Redirect(w, r, "/cuenta", http.StatusSeeOther)
 }
@@ -944,12 +938,17 @@ func (s *Server) grantRevocar(w http.ResponseWriter, r *http.Request) {
 	if a == nil {
 		return
 	}
-	if err := s.gt.RevokeGrant(r.Context(), a.Token(), r.PostFormValue("client_id")); err != nil {
-		s.ponerFlash(w, mensajeGoTrue(err))
-	} else {
-		s.ponerFlash(w, "Signed out of that tool. It will ask you again next time.")
+	id, ok := campoPostUnico(r, "client_id")
+	if !ok || strings.TrimSpace(id) == "" || len(id) > 128 {
+		s.errorPagina(w, r, http.StatusBadRequest, "Connected tools", "Select a connection from your account.")
+		return
 	}
-	http.Redirect(w, r, "/cuenta", http.StatusSeeOther)
+	if err := s.gt.RevokeGrant(r.Context(), a.Token(), id); err != nil {
+		s.ponerFlash(w, "Could not disconnect this tool. Check the list and try again.")
+	} else {
+		s.ponerFlash(w, "Connection removed. Your permission to use the tool is unchanged.")
+	}
+	http.Redirect(w, r, "/cuenta?tab=connected", http.StatusSeeOther)
 }
 
 func (s *Server) sesionesCerrar(w http.ResponseWriter, r *http.Request) {
@@ -962,315 +961,7 @@ func (s *Server) sesionesCerrar(w http.ResponseWriter, r *http.Request) {
 	} else {
 		s.ponerFlash(w, "Every other session is closed.")
 	}
-	http.Redirect(w, r, "/cuenta", http.StatusSeeOther)
-}
-
-// ── Administración ─────────────────────────────────────────────────────────
-
-func (s *Server) admin(w http.ResponseWriter, r *http.Request) {
-	a := s.requiereAdmin(w, r)
-	if a == nil {
-		return
-	}
-	datos := map[string]any{"IsAdmin": true, "Q": strings.TrimSpace(r.URL.Query().Get("q"))}
-	if xs, err := s.st.SolicitudesPendientes(r.Context()); err == nil {
-		datos["Pendientes"] = xs
-	} else {
-		datos["Error"] = "Could not read the requests."
-	}
-	if us, err := s.st.Usuarios(r.Context(), datos["Q"].(string), 50); err == nil {
-		datos["Usuarios"] = us
-	}
-	// Los clientes por nombre: la tabla de grupos enseña «Pixelforge», no un
-	// UUID, y sabe si a un grupo le falta el cliente que abre su herramienta.
-	nombres := map[string]string{}
-	if cs, err := s.st.Clientes(r.Context()); err == nil {
-		datos["Clientes"] = cs
-		for _, c := range cs {
-			nombres[c.ID] = c.Nombre
-		}
-	}
-	vinculados, herramientas := 0, 0
-	if gs, err := s.st.Grupos(r.Context()); err == nil {
-		var vistas []grupoVista
-		for _, g := range gs {
-			v := grupoVista{Grupo: g, EsRol: g.Tipo == store.TipoGrupoRol, ClienteNombre: nombres[g.ClienteID]}
-			if !v.EsRol {
-				herramientas++
-				if g.ClienteID != "" {
-					vinculados++
-				}
-			}
-			vistas = append(vistas, v)
-		}
-		datos["Grupos"] = vistas
-	}
-	datos["Vinculados"] = vinculados
-	datos["Herramientas"] = herramientas
-	s.render(w, r, "admin.html", "Administration", datos, http.StatusOK)
-}
-
-func (s *Server) adminCuenta(w http.ResponseWriter, r *http.Request) {
-	a := s.requiereAdmin(w, r)
-	if a == nil {
-		return
-	}
-	u, err := s.st.UsuarioPorID(r.Context(), r.PathValue("id"))
-	if err != nil {
-		s.errorPagina(w, r, http.StatusNotFound, "No such account", "There is no account with that id.")
-		return
-	}
-	datos := map[string]any{"IsAdmin": true, "Cuenta": u}
-	// Cuánto hace que se le invitó, en palabras. La plantilla no sabe restar
-	// fechas y el dato en crudo no dice nada: lo que quien administra necesita
-	// saber de un vistazo es si el enlace que esa persona tiene es de esta
-	// semana o de hace un mes. No se afirma si ha caducado —el plazo lo fija
-	// GoTrue con GOTRUE_MAILER_OTP_EXP y esta app sólo exige una copia exacta
-	// para comprobarlo al canjear; una etiqueta que se
-	// desincronizara mentiría—; reenviar es inofensivo en cualquier caso.
-	if !u.Confirmada && u.Invitada != nil {
-		datos["InvitadaHace"] = enPalabras(time.Since(*u.Invitada))
-	}
-	datos["Membresias"], _ = s.st.MembresiasDe(r.Context(), u.ID)
-	datos["Solicitudes"], _ = s.st.SolicitudesDe(r.Context(), u.ID)
-	datos["Grupos"], _ = s.st.Grupos(r.Context())
-	s.render(w, r, "admin-cuenta.html", u.Email, datos, http.StatusOK)
-}
-
-func (s *Server) adminSolicitud(w http.ResponseWriter, r *http.Request) {
-	// La lectura inicial evita enseñar solicitudes a una sesión ordinaria; la
-	// autoridad efectiva se vuelve a decidir bajo actor+destino después.
-	if s.requiereAdmin(w, r) == nil {
-		return
-	}
-	x, err := s.st.Solicitud(r.Context(), r.PostFormValue("id"))
-	if err != nil {
-		s.ponerFlash(w, "That request no longer exists.")
-		http.Redirect(w, r, "/admin", http.StatusSeeOther)
-		return
-	}
-	a, autoridad := s.requiereAutoridadAdmin(w, r, x.UserID)
-	if autoridad == nil {
-		return
-	}
-	defer autoridad.Cerrar()
-	switch r.PostFormValue("decision") {
-	case "aprobar":
-		if err := autoridad.Conceder(r.Context(), x.UserID, x.Grupo, a.Email); err == nil {
-			if err := autoridad.ResolverSolicitud(r.Context(), x.UserID, x.ID, "aprobada", a.Email); err != nil {
-				log.Printf("resolver aprobación %s: %v", x.ID, err)
-				s.ponerFlash(w, "Access was granted, but the request could not be closed. Retry it.")
-			} else if err := autoridad.Verificar(r.Context()); err != nil {
-				s.ponerFlash(w, x.Email+" can now use "+x.Grupo+". The notification was not sent.")
-			} else {
-				s.ponerFlash(w, x.Email+" can now use "+x.Grupo+"."+s.avisarAcceso(r.Context(), x.UserID, x.Grupo))
-			}
-		} else {
-			log.Printf("aprobar %s/%s: %v", x.UserID, x.Grupo, err)
-			s.ponerFlash(w, "Could not grant the access.")
-		}
-	case "rechazar":
-		if err := autoridad.ResolverSolicitud(r.Context(), x.UserID, x.ID, "rechazada", a.Email); err != nil {
-			log.Printf("rechazar solicitud %s: %v", x.ID, err)
-			s.ponerFlash(w, "Could not reject the request.")
-		} else {
-			s.ponerFlash(w, "Request from "+x.Email+" rejected.")
-		}
-	}
-	http.Redirect(w, r, "/admin", http.StatusSeeOther)
-}
-
-func (s *Server) adminVincular(w http.ResponseWriter, r *http.Request) {
-	_, autoridad := s.requiereAutoridadAdmin(w, r)
-	if autoridad == nil {
-		return
-	}
-	defer autoridad.Cerrar()
-	grupo, cliente := r.PostFormValue("grupo"), r.PostFormValue("cliente_id")
-	if err := autoridad.VincularCliente(r.Context(), grupo, cliente); err != nil {
-		log.Printf("vincular: %v", err)
-		s.ponerFlash(w, "Could not change the client.")
-	} else if cliente == "" {
-		s.ponerFlash(w, grupo+": client unlinked. Nobody can sign in to that tool until one is linked again.")
-	} else {
-		s.ponerFlash(w, grupo+": client linked. Members of the group can sign in to the tool.")
-	}
-	http.Redirect(w, r, "/admin", http.StatusSeeOther)
-}
-
-func (s *Server) adminConceder(w http.ResponseWriter, r *http.Request) {
-	uid, grupo := r.PostFormValue("user_id"), r.PostFormValue("grupo")
-	a, autoridad := s.requiereAutoridadAdmin(w, r, uid)
-	if autoridad == nil {
-		return
-	}
-	defer autoridad.Cerrar()
-	if err := autoridad.Conceder(r.Context(), uid, grupo, a.Email); errors.Is(err, store.ErrAutoconcesionAdmin) {
-		s.ponerFlash(w, "You cannot grant administration to yourself.")
-	} else if err != nil {
-		log.Printf("conceder %s/%s: %v", uid, grupo, err)
-		s.ponerFlash(w, "Could not grant the membership.")
-	} else if err := autoridad.Verificar(r.Context()); err != nil {
-		s.ponerFlash(w, "Granted "+grupo+". The notification was not sent.")
-	} else {
-		s.ponerFlash(w, "Granted "+grupo+"."+s.avisarAcceso(r.Context(), uid, grupo))
-	}
-	http.Redirect(w, r, "/admin/cuenta/"+url.PathEscape(uid), http.StatusSeeOther)
-}
-
-func (s *Server) adminRevocar(w http.ResponseWriter, r *http.Request) {
-	uid, grupo := r.PostFormValue("user_id"), r.PostFormValue("grupo")
-	_, autoridad := s.requiereAutoridadAdmin(w, r, uid)
-	if autoridad == nil {
-		return
-	}
-	defer autoridad.Cerrar()
-	if autoridad.EsActor(r.Context(), uid) && grupo == s.cfg.AdminGroup {
-		s.ponerFlash(w, "You cannot remove your own administration.")
-		http.Redirect(w, r, "/admin/cuenta/"+url.PathEscape(uid), http.StatusSeeOther)
-		return
-	}
-	if err := autoridad.Revocar(r.Context(), uid, grupo); err != nil {
-		log.Printf("revocar %s/%s: %v", uid, grupo, err)
-		s.ponerFlash(w, "Could not revoke.")
-	} else {
-		if grupo == s.cfg.AdminGroup {
-			s.ponerFlash(w, "Revoked "+grupo+" and closed every session of that administrator.")
-		} else {
-			s.ponerFlash(w, "Revoked "+grupo+". The tool's sessions end within its cookie lifetime.")
-		}
-	}
-	http.Redirect(w, r, "/admin/cuenta/"+url.PathEscape(uid), http.StatusSeeOther)
-}
-
-func (s *Server) adminCerrarSesiones(w http.ResponseWriter, r *http.Request) {
-	uid := r.PostFormValue("user_id")
-	_, autoridad := s.requiereAutoridadAdmin(w, r, uid)
-	if autoridad == nil {
-		return
-	}
-	defer autoridad.Cerrar()
-	if err := autoridad.RevocarSesiones(r.Context(), uid); err != nil {
-		log.Printf("cerrar sesiones %s: %v", uid, err)
-		s.ponerFlash(w, "Could not close every session. Retry the operation.")
-	} else {
-		s.ponerFlash(w, "Every session of that account is closed.")
-	}
-	http.Redirect(w, r, "/admin/cuenta/"+url.PathEscape(uid), http.StatusSeeOther)
-}
-
-// adminReenviarInvitacion vuelve a mandar el correo de invitación a quien no lo
-// ha aceptado. GoTrue conserva su id, su fecha de alta y las membresías ya
-// concedidas: sólo cambia el enlace, que vuelve a valer lo que diga
-// GOTRUE_MAILER_OTP_EXP y su copia comprobada ACCOUNT_EMAIL_LINK_TTL_SECONDS.
-//
-// POR QUÉ EXISTE: esto ya se podía hacer —escribir otra vez la misma dirección
-// en el formulario de invitar reenvía—, pero nada en el panel lo decía, así que
-// en la práctica no existía: el 12-09 hubo cuatro personas con la invitación
-// caducada y quien administra no tenía forma de saber que repetirla bastaba. Una
-// capacidad que no se puede descubrir no es una capacidad.
-// enPalabras redondea una duración a lo que diría una persona: «today»,
-// «2 days ago», «3 weeks ago». Sin minutos ni segundos, que para una invitación
-// no significan nada.
-func enPalabras(d time.Duration) string {
-	switch dias := int(d.Hours() / 24); {
-	case d < 24*time.Hour:
-		return "today"
-	case dias == 1:
-		return "yesterday"
-	case dias < 14:
-		return fmt.Sprintf("%d days ago", dias)
-	case dias < 60:
-		return fmt.Sprintf("%d weeks ago", dias/7)
-	default:
-		return fmt.Sprintf("%d months ago", dias/30)
-	}
-}
-
-func (s *Server) adminReenviarInvitacion(w http.ResponseWriter, r *http.Request) {
-	uid := r.PostFormValue("user_id")
-	_, autoridad := s.requiereAutoridadAdmin(w, r, uid)
-	if autoridad == nil {
-		return
-	}
-	defer autoridad.Cerrar()
-	volver := func(msg string) {
-		s.ponerFlash(w, msg)
-		http.Redirect(w, r, "/admin/cuenta/"+url.PathEscape(uid), http.StatusSeeOther)
-	}
-	u, err := s.st.UsuarioPorID(r.Context(), uid)
-	if err != nil {
-		volver("That account no longer exists.")
-		return
-	}
-	// Reenviar a quien ya entró no tiene sentido y GoTrue lo rechazaría: su
-	// invitación se consumió al confirmar. Se para aquí para poder decir por qué.
-	if u.Confirmada {
-		volver(u.Email + " has already accepted. There is nothing to resend.")
-		return
-	}
-	if err := autoridad.VerificarEfecto(r.Context(), uid); err != nil {
-		volver("Your administration changed before the invitation could be sent. Try again.")
-		return
-	}
-	redirectTo, err := RedireccionInvitacion(s.cfg.PublicURL, s.ses, u.Email)
-	if err != nil {
-		log.Printf("preparar reenvío de invitación a %s: %v", u.Email, err)
-		volver("The invitation could not be prepared. Try again.")
-		return
-	}
-	if _, err := s.gt.AdminInvite(r.Context(), u.Email, redirectTo); err != nil {
-		log.Printf("reenviar invitación a %s: %v", u.Email, err)
-		volver(mensajeGoTrue(err))
-		return
-	}
-	volver("Invitation sent again to " + u.Email + ". Their memberships are untouched.")
-}
-
-func (s *Server) adminBloquear(w http.ResponseWriter, r *http.Request) {
-	uid := r.PostFormValue("user_id")
-	_, autoridad := s.requiereAutoridadAdmin(w, r, uid)
-	if autoridad == nil {
-		return
-	}
-	defer autoridad.Cerrar()
-	if autoridad.EsActor(r.Context(), uid) {
-		s.ponerFlash(w, "You cannot block yourself.")
-		http.Redirect(w, r, "/admin/cuenta/"+url.PathEscape(uid), http.StatusSeeOther)
-		return
-	}
-	duracion := "876000h"
-	if r.PostFormValue("accion") == "desbloquear" {
-		duracion = "none"
-	}
-	if duracion == "none" {
-		if err := autoridad.VerificarEfecto(r.Context(), uid); err != nil {
-			s.ponerFlash(w, "Your administration changed before the account could be unblocked.")
-		} else if err := s.gt.AdminBanUser(r.Context(), uid, duracion); err != nil {
-			s.ponerFlash(w, mensajeGoTrue(err))
-		} else {
-			s.ponerFlash(w, "Account unblocked.")
-		}
-		http.Redirect(w, r, "/admin/cuenta/"+url.PathEscape(uid), http.StatusSeeOther)
-		return
-	}
-	errAutoridad := autoridad.VerificarEfecto(r.Context(), uid)
-	var errBloqueo, errSesiones error
-	if errAutoridad == nil {
-		errBloqueo = s.gt.AdminBanUser(r.Context(), uid, duracion)
-		if err := autoridad.VerificarEfecto(r.Context(), uid); err != nil {
-			errAutoridad = err
-		} else {
-			errSesiones = autoridad.RevocarSesiones(r.Context(), uid)
-		}
-	}
-	if err := errors.Join(errAutoridad, errBloqueo, errSesiones); err != nil {
-		log.Printf("bloquear y cerrar sesiones %s: %v", uid, err)
-		s.ponerFlash(w, "The account could not be fully blocked and signed out. Retry the operation.")
-	} else {
-		s.ponerFlash(w, "Account blocked and signed out everywhere.")
-	}
-	http.Redirect(w, r, "/admin/cuenta/"+url.PathEscape(uid), http.StatusSeeOther)
+	http.Redirect(w, r, "/cuenta?tab=sessions", http.StatusSeeOther)
 }
 
 // ── Plantillas de correo para GoTrue y salud ───────────────────────────────
@@ -1320,139 +1011,4 @@ func (s *Server) health(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(code)
 	_ = json.NewEncoder(w).Encode(estado)
-}
-
-// avisarAcceso manda el correo de «tu acceso está listo» tras conceder una
-// herramienta a mano (aprobar una solicitud o conceder desde la ficha). Los
-// roles no llevan aviso (no abren nada), las concesiones automáticas tampoco
-// (la persona está delante y lo ve). Devuelve el remate para el aviso del
-// panel: quien aprueba sabe si el correo salió.
-func (s *Server) avisarAcceso(ctx context.Context, userID, grupo string) string {
-	g, err := s.st.Grupo(ctx, grupo)
-	if err != nil || g.Tipo != store.TipoGrupoHerramienta || g.URL == "" {
-		return ""
-	}
-	if s.correo == nil {
-		return " (no email: sending is not configured)"
-	}
-	u, err := s.st.UsuarioPorID(ctx, userID)
-	if err != nil {
-		return " (no email: could not read the account)"
-	}
-	if err := s.correo.EnviarAcceso(ctx, u.Email, correo.Acceso{Nombre: nombreDe(u), Herramienta: g.Titulo, URL: g.URL, Cuenta: s.cfg.PublicURL.String() + "/"}); err != nil {
-		log.Printf("aviso de acceso a %s (%s): %v", u.Email, grupo, err)
-		return " The email could not be sent; tell them yourself."
-	}
-	return " They have been told by email."
-}
-
-func nombreDe(u *store.Usuario) string {
-	if u.Nombre != "" {
-		return u.Nombre
-	}
-	return u.Email
-}
-
-// ── Invitar ────────────────────────────────────────────────────────────────
-
-// adminInvitar trae a alguien por invitación: GoTrue crea la cuenta y manda el
-// correo con el enlace para elegir contraseña; las herramientas marcadas se
-// conceden ya, para que al llegar no tenga que pedir nada ni esperar a nadie.
-// Invitar otra vez a quien aún no ha aceptado reenvía el enlace sobre la misma
-// cuenta (mismo id, así que el remapeo de datos que hubiera sigue valiendo).
-func (s *Server) adminInvitar(w http.ResponseWriter, r *http.Request) {
-	a, autoridad := s.requiereAutoridadAdmin(w, r)
-	if autoridad == nil {
-		return
-	}
-	defer autoridad.Cerrar()
-	volver := func(msg string) {
-		s.ponerFlash(w, msg)
-		http.Redirect(w, r, "/admin", http.StatusSeeOther)
-	}
-	email, ok := correoValido(r.PostFormValue("email"))
-	if !ok {
-		volver("That does not look like an email address.")
-		return
-	}
-	const maxGruposInvitacion = 32
-	seleccionados := r.Form["grupo"]
-	if len(seleccionados) > maxGruposInvitacion {
-		volver("Choose at most 32 groups.")
-		return
-	}
-	unicos := make(map[string]bool, len(seleccionados))
-	nombres := make([]string, 0, len(seleccionados))
-	for _, nombre := range seleccionados {
-		if !unicos[nombre] {
-			unicos[nombre] = true
-			nombres = append(nombres, nombre)
-		}
-	}
-	if len(nombres) > maxGruposInvitacion {
-		volver("Choose at most 32 groups.")
-		return
-	}
-	sort.Strings(nombres)
-	var grupos []*store.Grupo
-	for _, nombre := range nombres {
-		g, err := s.st.Grupo(r.Context(), nombre)
-		if err != nil {
-			volver("Unknown group: " + nombre + ".")
-			return
-		}
-		grupos = append(grupos, g)
-	}
-	if err := autoridad.Verificar(r.Context()); err != nil {
-		volver("Your administration changed before the invitation could be sent. Try again.")
-		return
-	}
-	generacion := autoridad.Generacion()
-	redirectTo, err := RedireccionInvitacion(s.cfg.PublicURL, s.ses, email)
-	if err != nil {
-		log.Printf("preparar invitación a %s: %v", email, err)
-		volver("The invitation could not be prepared. Try again.")
-		return
-	}
-	u, err := s.gt.AdminInvite(r.Context(), email, redirectTo)
-	if err != nil {
-		var ge *gotrue.Error
-		if errors.As(err, &ge) && ge.Status == http.StatusUnprocessableEntity {
-			volver(email + " already has an account. Grant the tools from their page instead.")
-			return
-		}
-		log.Printf("invitar %s: %v", email, err)
-		volver("The invitation could not be sent. It has been logged.")
-		return
-	}
-	// El efecto remoto ya terminó bajo el bloqueo del actor. Para conocer el
-	// nuevo id hay que abrir una segunda fase actor+destino; conserva la
-	// generación original, de modo que revocar y volver a conceder no la revive.
-	autoridad.Cerrar()
-	autoridadDestino, err := s.st.AutorizarAdminEnGeneracion(r.Context(), a.UserID, s.cfg.AdminGroup, generacion, u.ID)
-	if errors.Is(err, store.ErrAdministradorRevocado) {
-		volver("Invitation sent to " + email + ", but no memberships were granted because your administration changed.")
-		return
-	}
-	if err != nil {
-		log.Printf("invitar %s, reautorizar membresías: %v", email, err)
-		volver("Invitation sent to " + email + ", but its memberships could not be granted.")
-		return
-	}
-	defer autoridadDestino.Cerrar()
-	var titulos []string
-	for _, g := range grupos {
-		if err := autoridadDestino.Conceder(r.Context(), u.ID, g.Nombre, a.Email); err != nil {
-			log.Printf("invitar %s, conceder %s: %v", email, g.Nombre, err)
-			continue
-		}
-		titulos = append(titulos, g.Titulo)
-	}
-	msg := "Invitation sent to " + email + "."
-	if len(titulos) > 0 {
-		msg += " On arrival they can use " + strings.Join(titulos, ", ") + "."
-	}
-	msg += " If the link expires before they use it, invite them again from here: it re-sends to the same account."
-	s.ponerFlash(w, msg)
-	http.Redirect(w, r, "/admin?q="+url.QueryEscape(email), http.StatusSeeOther)
 }

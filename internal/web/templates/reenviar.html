@@ -3,6 +3,7 @@
 <p class="sub">{{.T.ResendInfo}}</p>
 {{template "notices" .}}
 <form method="post" action="/reenviar">
+  <input type="hidden" name="next" value="{{.Next}}">
   <input type="hidden" name="_csrf" value="{{.CSRF}}">
   {{if .Preview}}<fieldset disabled>{{end}}
   <div class="field">
@@ -15,5 +16,5 @@
     {{else}}<button class="btn btn-primary btn-block" type="submit">{{.T.Resend}} {{template "ic" "right"}}</button>{{end}}
   </div>
 </form>
-<p class="alt"><a href="/entrar">{{.T.Back}}</a></p>
+<p class="alt"><a href="/entrar{{if and .Next (ne .Next "/")}}?next={{.Next}}{{end}}">{{.T.Back}}</a></p>
 {{end}}

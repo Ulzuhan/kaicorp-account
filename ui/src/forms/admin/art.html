@@ -1,0 +1,52 @@
+{{define "inboxArt"}}
+<svg viewBox="0 0 176 134" fill="none" aria-hidden="true">
+<defs>
+ <linearGradient id="slab" x1="0" y1="0" x2=".72" y2="1"><stop stop-color="#87dfff" stop-opacity=".58"/><stop offset=".6" stop-color="#317df5" stop-opacity=".27"/><stop offset="1" stop-color="#2266eb" stop-opacity=".56"/></linearGradient>
+ <linearGradient id="edge" x1=".1" y1=".1" x2=".7" y2="1"><stop stop-color="#bbecff"/><stop offset=".54" stop-color="#72beff"/><stop offset="1" stop-color="#4386ff"/></linearGradient>
+ <linearGradient id="shadow" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#125cb9" stop-opacity=".68"/><stop offset=".48" stop-color="#397bfa" stop-opacity=".6"/><stop offset=".51" stop-color="#0d3980" stop-opacity=".53"/><stop offset="1" stop-color="#5eafff" stop-opacity=".29"/></linearGradient>
+ <g id="plate">
+  <path d="M30 57.5V52h123v5q0 3-4 5L99 86q-7 3-14 0L34 62q-4-2-4-4.5Z" fill="url(#shadow)" stroke="url(#edge)" stroke-width=".85"/>
+  <path d="M34 46.8 84 23q7-3.3 14 0l51 23.8q8 4 0 8L99 79q-7 3.6-14 0L34 55q-8-4 0-8.2Z" fill="url(#slab)" stroke="url(#edge)" stroke-width="1.3"/>
+ </g>
+</defs>
+<g opacity=".44" stroke="currentColor" stroke-dasharray="2 4">
+ <path d="M2 57l88 42 84-40M31 27v68m122-67v66M92 60v65M7 78l85 41 78-38"/>
+</g>
+<use href="#plate" y="27" opacity=".45"/><use href="#plate" y="10" opacity=".78"/>
+<g class="float-slab">
+ <use href="#plate" y="-8"/>
+ <path d="M59 38.8 89 53q3 1.6 6 0l30-14.2M82 50l-9 3.5m28-3.5 9 4" stroke="#bce9ff" stroke-width="1.7" stroke-linecap="round"/>
+</g>
+<circle cx="31" cy="83" r="2" fill="#8bd4ff"/><circle cx="153" cy="37" r="1.8" fill="#a6deff"/>
+</svg>
+{{end}}
+{{define "spark"}}
+<svg viewBox="0 0 174 110" fill="none" aria-hidden="true">
+ <defs><linearGradient id="signal" x1="0" y1="0" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".45"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
+ <path d="M6 24h157M6 50h157M6 76h157M20 10v85m34-85v85m34-85v85m34-85v85m33-85v85" stroke="currentColor" stroke-opacity=".24" stroke-width=".8" stroke-dasharray="2 4"/>
+ <path d="{{.Trend}} L157 105H2Z" fill="url(#signal)"/>
+ <path d="{{.Trend}}" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+ <circle cx="157" cy="{{.LastY}}" r="9" fill="currentColor" fill-opacity=".18"/>
+ <circle cx="157" cy="{{.LastY}}" r="4" fill="currentColor" stroke="var(--surface)" stroke-width="1.3"/>
+</svg>
+{{end}}
+{{define "network"}}
+<svg viewBox="0 0 176 134" fill="none" aria-hidden="true">
+ <defs>
+  <linearGradient id="violet" x1="0" y1=".3" x2=".75" y2="1"><stop stop-color="#c2b4ff" stop-opacity=".8"/><stop offset="1" stop-color="#6f42fc" stop-opacity=".22"/></linearGradient>
+  <g id="node"><circle r="7" fill="var(--surface)" stroke="currentColor" stroke-opacity=".85"/><circle r="3" fill="currentColor"/></g>
+ </defs>
+ <g stroke="currentColor" stroke-width="1">
+ <circle cx="96" cy="66" r="59" stroke-dasharray="1 4" opacity=".4"/>
+ <circle class="orbit" cx="96" cy="66" r="49" stroke-dasharray="4 5" opacity=".36"/>
+ <path d="M53 42 96 17l43 25v49l-43 24-43-24ZM53 42l86 49m-86-1 86-48M96 17v98" opacity=".52"/>
+ </g>
+ <g><use href="#node" x="53" y="42"/><use href="#node" x="96" y="17"/><use href="#node" x="139" y="42"/>
+ <use href="#node" x="139" y="91"/><use href="#node" x="96" y="115"/><use href="#node" x="53" y="91"/></g>
+ <path d="M96 38 120 52v28L96 94 72 80V52Z" stroke="currentColor" stroke-width="1.4" fill="var(--surface)"/>
+ <path d="M96 38 120 52 96 66 72 52Z" fill="url(#violet)" stroke="currentColor" stroke-width="1.4"/>
+ <path d="M72 52 96 66v28L72 80Z" fill="url(#violet)" stroke="currentColor" stroke-width="1.4"/>
+ <path d="M96 66 120 52v28L96 94Z" fill="#7252ec" fill-opacity=".38" stroke="currentColor" stroke-width="1.4"/>
+ <path d="m84 45 24 14v10" stroke="currentColor" stroke-width="1.2"/>
+</svg>
+{{end}}

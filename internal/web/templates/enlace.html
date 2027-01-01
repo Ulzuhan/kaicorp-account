@@ -1,10 +1,10 @@
 {{define "content"}}
-<h1>{{if .Recuperacion}}{{.T.LinkRecovery}}{{else if .CambioCorreo}}{{.T.LinkChange}}{{else}}{{.T.LinkLogin}}{{end}}</h1>
+<h1>{{if .Recuperacion}}{{.T.LinkRecovery}}{{else if .CambioCorreo}}{{.T.LinkChange}}{{else if eq .Tipo "signup"}}{{.T.ConfirmSignup}}{{else}}{{.T.LinkLogin}}{{end}}</h1>
 <p class="sub">{{if .Recuperacion}}{{.T.LinkRecoveryInfo}}{{else}}{{.T.LinkInfo}}{{end}}</p>
 {{if .User}}
 <div class="notice" role="status"><div>{{.T.LinkSigned}} <strong>{{.User.Email}}</strong>. {{.T.LinkSwitch}}</div></div>
 {{else}}
-<div class="notice" role="status"><div>{{.T.LinkContinue}}</div></div>
+<div class="notice" role="status"><div>{{.T.EmailProof}}</div></div>
 {{end}}
 <form method="post" action="/verificar" data-email-capability="token_hash">
   <input type="hidden" name="_csrf" value="{{.CSRF}}">
@@ -14,7 +14,7 @@
   {{if .RecoveryIntent}}<input type="hidden" name="recovery_intent" value="{{.RecoveryIntent}}">{{end}}
   {{if .SetupIntent}}<input type="hidden" name="setup_intent" value="{{.SetupIntent}}">{{end}}
   {{if .InviteIntent}}<input type="hidden" name="invite_intent" value="{{.InviteIntent}}">{{end}}
-  <div class="notice err" data-email-capability-error hidden role="alert"><div>{{.T.LinkExpired}}</div></div>
+  <div class="notice err" data-email-capability-error hidden role="alert"><div>{{.T.LinkExpired}} {{if .Recuperacion}}<a href="/recuperar">{{.T.FreshLink}}</a>{{else if eq .Tipo "signup"}}<a href="/reenviar">{{.T.Resend}}</a>{{end}}</div></div>
   <div class="field">
     <label for="email">{{.T.Email}}</label>
     <input class="input" id="email" name="email" type="email" autocomplete="email" required autofocus>

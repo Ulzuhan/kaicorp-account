@@ -40,7 +40,7 @@
   {{range .MFA.Passkeys}}
   <form method="post" action="/cuenta/mfa/confirmar" class="passkey content" data-passkey="request" data-options="{{.Options}}">
     <input type="hidden" name="_csrf" value="{{$.CSRF}}"><input type="hidden" name="factor_id" value="{{.FactorID}}"><input type="hidden" name="challenge_id" value="{{.ChallengeID}}"><input type="hidden" name="credential" value="">
-    <div class="form-actions inline"><button class="btn btn-primary btn-sm" type="button" data-passkey-go>{{$.T.Use}} {{if .Nombre}}“{{.Nombre}}”{{else}}{{$.T.Passkey}}{{end}}</button><span class="fine status" data-passkey-status hidden></span></div>
+    <div class="form-actions inline"><button class="btn btn-primary btn-sm" type="button" data-passkey-go>{{$.T.Use}} {{if .Nombre}}“{{.Nombre}}”{{else}}{{$.T.Passkey}}{{end}}</button><span class="fine status" data-passkey-status role="status" hidden data-cancel="{{$.T.KeyCancel}}" data-exists="{{$.T.KeyExists}}" data-failed="{{$.T.KeyError}}" data-unsupported="{{$.T.KeyUnavailable}}" data-wait="{{$.T.KeyWaiting}}" data-check="{{$.T.KeyReady}}" data-reload="{{$.T.KeyReload}}"></span></div>
   </form>
   {{end}}
   {{with .MFA.TOTP}}
@@ -89,7 +89,7 @@
     <p class="lede mt0">{{$.T.KeyHelp}}</p>
     <form method="post" action="/cuenta/passkey/verificar" class="passkey" data-passkey="create" data-options="{{.Passkey.Options}}">
       <input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="factor_id" value="{{.Passkey.FactorID}}"><input type="hidden" name="challenge_id" value="{{.Passkey.ChallengeID}}"><input type="hidden" name="credential" value="">
-      <div class="form-actions inline"><button class="btn btn-primary btn-sm" type="button" data-passkey-go>{{$.T.CreateKey}}</button><span class="fine status" data-passkey-status hidden></span></div>
+      <div class="form-actions inline"><button class="btn btn-primary btn-sm" type="button" data-passkey-go>{{$.T.CreateKey}}</button><span class="fine status" data-passkey-status role="status" hidden data-cancel="{{$.T.KeyCancel}}" data-exists="{{$.T.KeyExists}}" data-failed="{{$.T.KeyError}}" data-unsupported="{{$.T.KeyUnavailable}}" data-wait="{{$.T.KeyWaiting}}" data-check="{{$.T.KeyReady}}" data-reload="{{$.T.KeyReload}}"></span></div>
     </form>
     <form method="post" action="/cuenta/factor/borrar"><input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="factor_id" value="{{.Passkey.FactorID}}"><button class="btn btn-ghost btn-sm" type="submit">{{$.T.Cancel}}</button></form>
   </div>
@@ -111,37 +111,68 @@
 {{end}}{{if .Preview}}</fieldset>{{end}}</div></div></section>
 <section class="pref pref-connected"><header class="pref-head"><h1>{{$.T.Connected}}</h1>
 </header>
-<div class="card"><div class="body"><div class="stamp">{{template "ic" "app"}}</div>{{if .Preview}}<fieldset disabled>{{end}}<div class="head"><div><p class="k">{{$.T.Access}}</p><h2>{{$.T.Connected}}</h2><p>{{$.T.ConnectionsInfo}}</p></div></div>
-{{if .Grants}}
-  <div class="table-wrap"><table class="table">
-    <thead><tr><th>{{$.T.Tool}}</th><th>{{$.T.Since}}</th><th></th></tr></thead>
-    <tbody>
-    {{range .Grants}}<tr>
-      <td data-label="{{$.T.Tool}}"><strong>{{.Client.Name}}</strong></td>
-      <td data-label="{{$.T.Since}}" class="muted">{{.GrantedAt}}</td>
-      <td class="actions"><form method="post" action="/cuenta/grant/revocar"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><input type="hidden" name="client_id" value="{{.Client.ID}}"><button class="btn btn-ghost btn-sm" type="submit">{{$.T.Logout}}</button></form></td>
-    </tr>{{end}}
-    </tbody>
-  </table></div>
+<div class="card"><div class="body"><div class="stamp">{{template "ic" "app"}}</div>{{if .Preview}}<fieldset disabled>{{end}}<div class="head"><div><h2>{{.T.SharingTitle}}</h2><p>{{.T.ConnectionsInfo}}</p></div></div>
+{{if .FalloGrants}}
+  <div class="notice err" role="alert">{{.T.ConnectionsUnavailable}} <a href="/cuenta?tab=connected">{{.T.Retry}}</a></div>
+{{else if .Grants}}
+  <div class="connection-list">
+    {{range .Grants}}
+    <article class="connection">
+      <div class="service-id">
+        {{template "badge" ($.T.App .Client.Name)}}
+        <div><h3>{{.Client.Name}}</h3><small>{{$.T.Since}} {{$.T.Fecha .GrantedAt}}</small></div>
+      </div>
+      {{if .Scopes}}<ul class="shared-scopes">{{range .Scopes}}<li>{{$.T.Alcance .}}</li>{{end}}</ul>{{end}}
+      <details class="decision">
+        <summary>{{template "ic" "logout"}}{{$.T.Disconnect}}<span class="visually-hidden"> {{.Client.Name}}</span></summary>
+        <div class="decision-body">
+          <p>{{$.T.DisconnectInfo}}</p>
+          <form method="post" action="/cuenta/grant/revocar">
+            <input type="hidden" name="_csrf" value="{{$.CSRF}}">
+            <input type="hidden" name="client_id" value="{{.Client.ID}}">
+            <button class="btn btn-ghost btn-sm caution" type="submit">{{$.T.Disconnect}} {{.Client.Name}}</button>
+          </form>
+        </div>
+      </details>
+    </article>
+    {{end}}
+  </div>
 {{else}}
-  <div class="content"><div class="empty">{{$.T.NoSession}}</div></div>
-{{end}}{{if .Preview}}</fieldset>{{end}}</div></div></section>
+  <div class="content"><div class="empty">{{.T.NoSession}}</div></div>
+{{end}}
+<p class="fine connection-foot"><a href="/">{{.T.MyTools}} →</a></p>{{if .Preview}}</fieldset>{{end}}</div></div></section>
 <section class="pref pref-sessions"><header class="pref-head"><h1>{{$.T.Sessions}}</h1>
 </header>
 <div class="card"><div class="body"><div class="stamp">{{template "ic" "monitor"}}</div>{{if .Preview}}<fieldset disabled>{{end}}<div class="head">
-  <div><p class="k">{{$.T.Sessions}}</p><h2>{{$.T.Devices}}</h2><p>{{$.T.SessionsInfo}}</p></div>
-  <form method="post" action="/cuenta/sesiones/cerrar"><input type="hidden" name="_csrf" value="{{.CSRF}}"><button class="btn btn-ghost btn-sm" type="submit">{{$.T.CloseOthers}}</button></form>
+  <div><h2>{{.T.Devices}}</h2><p>{{.T.SessionsInfo}} <a href="/cuenta?tab=connected">{{.T.Connected}}</a>.</p></div>
 </div>
-<div class="table-wrap"><table class="table">
-  <thead><tr><th>{{$.T.Started}}</th><th>{{$.T.LastSeen}}</th><th>{{$.T.Browser}}</th></tr></thead>
-  <tbody>
-  {{range .Sesiones}}<tr>
-    <td data-label="{{$.T.Started}}" class="muted">{{.Creada.Format "2006-01-02 15:04"}}</td>
-    <td data-label="{{$.T.LastSeen}}" class="muted">{{.Ultima.Format "2006-01-02 15:04"}}</td>
-    <td data-label="{{$.T.Browser}}"><span class="mono">{{.Agente}}</span></td>
-  </tr>{{end}}
-  </tbody>
-</table></div>{{if .Preview}}</fieldset>{{end}}</div></div></section>
+{{if .FalloSesiones}}
+<div class="notice err" role="alert">{{.T.SessionsUnavailable}} <a href="/cuenta?tab=sessions">{{.T.Retry}}</a></div>
+{{else}}
+<div class="device-list">
+  {{range .Sesiones}}
+    <article class="device">
+      {{template "ic" "monitor"}}
+      <div>
+        <h3>{{or .Agente $.T.UnknownDevice}}</h3>
+        <small>{{$.T.Started}} · {{$.T.Fecha (.Creada.Format "2006-01-02")}} · {{.Creada.Format "15:04"}} UTC</small>
+        <small>{{$.T.LastSeen}} · {{$.T.Fecha (.Ultima.Format "2006-01-02")}} · {{.Ultima.Format "15:04"}} UTC</small>
+      </div>
+      {{if .Actual}}<span class="pending verified">{{template "ic" "check"}}{{$.T.ThisSession}}</span>{{end}}
+    </article>
+  {{end}}
+</div>
+{{end}}
+<details class="decision">
+  <summary>{{template "ic" "logout"}}{{.T.CloseOthers}}</summary>
+  <div class="decision-body">
+    <p>{{.T.CloseOthersInfo}}</p>
+    <form method="post" action="/cuenta/sesiones/cerrar">
+      <input type="hidden" name="_csrf" value="{{.CSRF}}">
+      <button class="btn btn-ghost btn-sm caution" type="submit">{{.T.CloseOthers}}</button>
+    </form>
+  </div>
+</details>{{if .Preview}}</fieldset>{{end}}</div></div></section>
 {{if .Preview}}<p class="preview-info">{{template "ic" "lock"}}{{$.T.ReadOnly}}</p>
 {{end}}</div></div>
 {{end}}

@@ -1,15 +1,51 @@
+{{- /* El servidor coloca el idioma al inicio del retorno. El resto del enlace es opaco. */ -}}
+{{- $lang := "en" -}}
+{{- $prefix := print .SiteURL "/verificar?lang=" -}}
+{{- if and .RedirectTo (ge (len .RedirectTo) (len $prefix)) (eq (slice .RedirectTo 0 (len $prefix)) $prefix) -}}
+  {{- $code := printf "%.2s" (slice .RedirectTo (len $prefix)) -}}
+  {{- if or (eq $code "es") (eq $code "fr") (eq $code "de") -}}{{- $lang = $code -}}{{- end -}}
+{{- end -}}
+{{ $title := "You have been invited" }}
+{{ $body := "Accept your invitation to KaiCorp Account and choose a password." }}
+{{ $action := "Accept invitation" }}
+{{ $fallback := "If the button doesn’t work, copy the full link into your browser." }}
+{{ $bad := "This invitation is incomplete. Ask an administrator to send it again." }}
+{{ $end := "This link expires and can be used once. If you weren’t expecting it, you can ignore this email." }}
+{{ if eq $lang "es" }}
+  {{ $title = "Te han invitado" }}
+  {{ $body = "Acepta la invitación a KaiCorp Account y elige una contraseña." }}
+  {{ $action = "Aceptar invitación" }}
+  {{ $fallback = "Si el botón no funciona, copia el enlace completo en el navegador." }}
+  {{ $bad = "La invitación está incompleta. Pide a un administrador que vuelva a enviarla." }}
+  {{ $end = "Este enlace caduca y solo se puede usar una vez. Si no esperabas la invitación, puedes ignorar este correo." }}
+{{ else if eq $lang "fr" }}
+  {{ $title = "Vous avez reçu une invitation" }}
+  {{ $body = "Acceptez votre invitation à KaiCorp Account et choisissez un mot de passe." }}
+  {{ $action = "Accepter l’invitation" }}
+  {{ $fallback = "Si le bouton ne fonctionne pas, copiez le lien complet dans votre navigateur." }}
+  {{ $bad = "Cette invitation est incomplète. Demandez à un administrateur de vous la renvoyer." }}
+  {{ $end = "Ce lien expire et ne fonctionne qu’une seule fois. Si vous n’attendiez pas cette invitation, vous pouvez ignorer ce message." }}
+{{ else if eq $lang "de" }}
+  {{ $title = "Du wurdest eingeladen" }}
+  {{ $body = "Nimm die Einladung zu KaiCorp Account an und wähle ein Passwort." }}
+  {{ $action = "Einladung annehmen" }}
+  {{ $fallback = "Falls die Schaltfläche nicht funktioniert, kopiere den vollständigen Link in deinen Browser." }}
+  {{ $bad = "Die Einladung ist unvollständig. Bitte einen Administrator, sie erneut zu senden." }}
+  {{ $end = "Dieser Link ist zeitlich begrenzt und kann nur einmal verwendet werden. Wenn du diese Einladung nicht erwartet hast, kannst du die E-Mail ignorieren." }}
+{{ end }}
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><title>You have been invited · KaiCorp Labs</title></head>
-<body style="margin:0;padding:32px 16px;background:#05070d;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#e6ecf5">
+<html lang="{{ $lang }}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ $title }} · KaiCorp Account</title></head>
+<body style="margin:0;padding:24px 12px;background:#090d14;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#f1f6ff">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center">
-<table role="presentation" width="520" cellspacing="0" cellpadding="0" style="max-width:520px;background:#0c1019;border:1px solid #1b2333;border-radius:14px">
-<tr><td style="padding:28px 32px 8px"><span style="font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#45e0f5">KaiCorp Labs</span></td></tr>
-<tr><td style="padding:0 32px"><h1 style="margin:8px 0 12px;font-size:22px;line-height:1.3">You have been invited</h1>
-<p style="margin:0 0 20px;font-size:15px;line-height:1.55;color:#9fb0c8">You have been invited to KaiCorp Labs. Accept to set your password.</p>
-{{ if .RedirectTo }}<p style="margin:0 0 24px"><a href="{{ .RedirectTo }}&type=invite#token_hash={{ .TokenHash }}" style="display:inline-block;padding:12px 20px;background:#45e0f5;color:#05070d;text-decoration:none;border-radius:10px;font-weight:600">Accept the invitation</a></p>
-<p style="margin:0 0 8px;font-size:12px;line-height:1.5;color:#6b7c94">If the button does not work, copy this address into your browser:<br><span style="word-break:break-all;color:#9fb0c8">{{ .RedirectTo }}&type=invite#token_hash={{ .TokenHash }}</span></p>{{ else }}
-<p style="margin:0 0 20px;font-size:15px;line-height:1.55;color:#9fb0c8">This message is missing the account service's invitation proof. Ask an administrator to resend the invitation.</p>{{ end }}
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;table-layout:fixed;background:#101823;border:1px solid #293548;border-radius:14px">
+<tr><td style="padding:28px 24px 8px;font-size:14px;font-weight:600;color:#89cbff">KaiCorp Account</td></tr>
+<tr><td style="padding:0 24px"><h1 style="margin:8px 0 12px;font-size:23px;line-height:1.3">{{ $title }}</h1>
+<p style="margin:0 0 20px;font-size:15px;line-height:1.55;color:#c0cee0">{{ $body }}</p>
+{{ if .RedirectTo }}<p style="margin:0 0 24px"><a href="{{ .RedirectTo }}&type=invite#token_hash={{ .TokenHash }}" style="display:inline-block;padding:13px 18px;background:#99d5ff;color:#091322;text-decoration:none;border-radius:10px;font-weight:600">{{ $action }}</a></p>
+<p style="margin:0 0 8px;font-size:13px;line-height:1.5;color:#b1c2d8">{{ $fallback }}<br><span style="word-break:break-all;overflow-wrap:anywhere;color:#b1c2d8">{{ .RedirectTo }}&type=invite#token_hash={{ .TokenHash }}</span></p>{{ else }}
+<p style="margin:0 0 20px;font-size:15px;line-height:1.55;color:#c0cee0">{{ $bad }}</p>
+{{ end }}
 </td></tr>
-<tr><td style="padding:16px 32px 28px;font-size:12px;color:#6b7c94">This email was sent to {{ .Email }} because of an action on {{ .SiteURL }}. It expires soon and can be used once.</td></tr>
+<tr><td style="padding:16px 24px 28px;font-size:13px;line-height:1.5;color:#a4b7d2">{{ $end }}<br>{{ .Email }} · KaiCorp Labs</td></tr>
 </table></td></tr></table>
 </body></html>

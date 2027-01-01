@@ -1,6 +1,7 @@
 {{define "content"}}
 <h1>{{.Title}}</h1>
-<p class="sub">{{if .Preview}}{{.T.DemoMail}}{{else}}{{.Mensaje}}{{end}}</p>
-{{if .Email}}<p class="fine">{{.T.Spam}} <a href="/reenviar?email={{.Email}}">{{.T.Resend}}</a></p>{{end}}
-<p class="alt"><a href="/entrar">{{.T.Back}}</a></p>
+<p class="sub">{{if .Preview}}{{.T.DemoMail}}{{else if .Recovery}}{{.T.InboxRecovery}}{{else}}{{.Mensaje}}{{end}}</p>
+{{if .Reenviar}}<p class="fine">{{.T.Spam}} <a href="/reenviar{{if and .Next (ne .Next "/")}}?next={{.Next}}{{end}}">{{.T.Resend}}</a></p>{{end}}
+{{if .Recovery}}<p class="fine">{{.T.Spam}} <a href="/recuperar{{if and .Next (ne .Next "/")}}?next={{.Next}}{{end}}">{{.T.FreshLink}}</a></p>{{end}}
+<p class="alt"><a href="/entrar{{if and .Next (ne .Next "/")}}?next={{.Next}}{{end}}">{{.T.Back}}</a></p>
 {{end}}

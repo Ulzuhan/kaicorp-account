@@ -14,9 +14,11 @@ import (
 	"errors"
 	"fmt"
 	"html/template"
+	"io"
 	"net"
 	"net/mail"
 	"net/smtp"
+	"net/textproto"
 	"strings"
 	"time"
 
@@ -25,6 +27,10 @@ import (
 
 // ErrSinRemitente: no hay SMTP configurado.
 var ErrSinRemitente = errors.New("correo: sin remitente configurado")
+
+// ErrSinConfirmacion indica que DATA pudo aceptarse sin respuesta legible.
+// No se debe interpretar como un rechazo ni reintentar automáticamente.
+var ErrSinConfirmacion = errors.New("correo: no consta la aceptación SMTP")
 
 // Remitente es una cuenta SMTP con STARTTLS (587) y la plantilla del aviso.
 type Remitente struct {
@@ -72,6 +78,7 @@ func Nuevo(host, port, usuario, clave, de string) (*Remitente, error) {
 
 // Acceso es lo que el aviso necesita saber.
 type Acceso struct {
+	Idioma      string
 	Nombre      string // cómo se llama la persona, o su correo si no dio nombre
 	Herramienta string // «SecretDrop»
 	URL         string // https://secret.kaicorplabs.com
@@ -91,11 +98,21 @@ func (r *Remitente) EnviarAcceso(ctx context.Context, para string, a Acceso) err
 		return fmt.Errorf("destinatario %q: %w", para, err)
 	}
 	var html bytes.Buffer
-	if err := r.acceso.Execute(&html, a); err != nil {
+	lang := a.Idioma
+	switch lang {
+	case "es", "fr", "de":
+	default:
+		lang = "en"
+	}
+	tema := web.CorreoAcceso(lang, a.Nombre, a.Herramienta)
+	if err := r.acceso.Execute(&html, struct {
+		Acceso
+		web.TextoAcceso
+	}{a, tema}); err != nil {
 		return err
 	}
-	texto := fmt.Sprintf("Hi %s,\n\nYour access to %s is ready. Open it here:\n%s\n\nEverything about your account (password, second factor, the tools you are signed in to) lives at %s\n\nKaiCorp Labs", a.Nombre, a.Herramienta, a.URL, a.Cuenta)
-	asunto := fmt.Sprintf("Your access to %s is ready", a.Herramienta)
+	texto := strings.Join([]string{tema.Titulo, tema.Saludo, tema.Abrir + " " + a.URL, tema.Gestion + " " + a.Cuenta, tema.Pie, "KaiCorp Labs"}, "\n\n")
+	asunto := tema.Titulo
 	msg := r.mensaje(para, asunto, texto, html.String())
 	return r.enviar(ctx, para, msg)
 }
@@ -208,8 +225,19 @@ func (r *Remitente) enviar(ctx context.Context, para string, msg []byte) error {
 	if _, err := w.Write(msg); err != nil {
 		return err
 	}
+	return finalizarDatos(w, c.Quit)
+}
+
+// El cierre de DATA espera la respuesta 250. Tras ella el servidor ya
+// aceptó el mensaje, aunque no llegue la despedida (RFC 5321, apartado 6.1).
+func finalizarDatos(w io.Closer, quit func() error) error {
 	if err := w.Close(); err != nil {
-		return fmt.Errorf("smtp: %w", err)
+		var rechazo *textproto.Error
+		if errors.As(err, &rechazo) && rechazo.Code >= 400 && rechazo.Code < 600 {
+			return fmt.Errorf("smtp: %w", err)
+		}
+		return fmt.Errorf("%w: %w", ErrSinConfirmacion, err)
 	}
-	return c.Quit()
+	_ = quit()
+	return nil
 }

@@ -216,10 +216,16 @@ func (a *AutoridadAdmin) Conceder(ctx context.Context, userID, grupo, por string
 // Revocar conserva el bloqueo del objetivo hasta haber invalidado también sus
 // sesiones cuando se retira la administración.
 func (a *AutoridadAdmin) Revocar(ctx context.Context, userID, grupo string) error {
+	return a.RevocarVigente(ctx, userID, grupo, nil, "")
+}
+
+// RevocarVigente impide retirar un permiso nuevo desde una ficha abierta
+// antes de la última revocación. La fecha se comprueba dentro de la baja.
+func (a *AutoridadAdmin) RevocarVigente(ctx context.Context, userID, grupo string, desde *time.Time, por string) error {
 	if err := a.verificarObjetivo(ctx, userID); err != nil {
 		return err
 	}
-	if err := a.store.revocarBajoAutoridad(ctx, userID, grupo, grupo == a.grupoAdmin); err != nil {
+	if err := a.store.revocarMembresia(ctx, userID, grupo, grupo == a.grupoAdmin, desde, por); err != nil {
 		return err
 	}
 	if grupo == a.grupoAdmin {
@@ -241,14 +247,6 @@ func (s *Store) RevocarAdministracion(ctx context.Context, userID, grupoAdmin st
 		return err
 	}
 	return s.revocarSesionesBajoAutoridad(ctx, userID)
-}
-
-// ResolverSolicitud conserva actor y persona afectada bajo la misma orden.
-func (a *AutoridadAdmin) ResolverSolicitud(ctx context.Context, userID, id, estado, por string) error {
-	if err := a.verificarObjetivo(ctx, userID); err != nil {
-		return err
-	}
-	return a.store.ResolverSolicitud(ctx, id, estado, por)
 }
 
 func (a *AutoridadAdmin) VincularCliente(ctx context.Context, grupo, clienteID string) error {

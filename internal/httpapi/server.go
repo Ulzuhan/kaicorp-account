@@ -67,7 +67,7 @@ type remitenteCorreo interface {
 // Una página que no esté aquí da «plantilla desconocida» al servirse (pasó con
 // salir.html en 0.3.3), así que la prueba TestPlantillasCompilan las recorre.
 var paginas = []string{"home.html", "entrar.html", "registro.html", "registro-password.html", "correo.html", "enlace.html", "confirmar-correo.html", "recuperar.html", "restablecer.html",
-	"factor.html", "consent.html", "sin-acceso.html", "cuenta.html", "admin.html", "admin-cuenta.html", "error.html", "salir.html", "reenviar.html"}
+	"factor.html", "consent.html", "sin-acceso.html", "cuenta.html", "admin.html", "error.html", "salir.html", "reenviar.html"}
 
 // New construye el servidor y compila las plantillas.
 func New(cfg *config.Config, st *store.Store, gt *gotrue.Client, ses *session.Manager, rem *correo.Remitente) (*Server, error) {
@@ -81,7 +81,9 @@ func New(cfg *config.Config, st *store.Store, gt *gotrue.Client, ses *session.Ma
 	}
 	if st != nil {
 		s.resolverEnlaceCorreo = func(ctx context.Context, tipo, hash string) (*store.EnlaceCorreoPendiente, error) {
-			return st.ResolverEnlaceCorreo(ctx, tipo, hash, cfg.EmailLinkTTL)
+			// El plazo global del proveedor es un máximo. También se aplica el
+			// límite del trámite a la fecha de emisión guardada en la base.
+			return st.ResolverEnlaceCorreo(ctx, tipo, hash, min(cfg.EmailLinkTTL, vidaEnlaceCorreo(tipo)))
 		}
 	}
 	for _, p := range paginas {
@@ -158,6 +160,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /admin", s.admin)
 	mux.HandleFunc("GET /admin/cuenta/{id}", s.adminCuenta)
 	mux.HandleFunc("POST /admin/solicitud", s.adminSolicitud)
+	mux.HandleFunc("POST /admin/reenviar-aviso", s.adminReenviarAviso)
 	mux.HandleFunc("POST /admin/vincular", s.adminVincular)
 	mux.HandleFunc("POST /admin/invitar", s.adminInvitar)
 	mux.HandleFunc("POST /admin/reenviar-invitacion", s.adminReenviarInvitacion)
@@ -416,28 +419,55 @@ func (s *Server) render(w http.ResponseWriter, r *http.Request, pagina, titulo s
 		}
 	}
 	if _, ok := datos["Flash"]; !ok {
-		datos["Flash"] = s.leerFlash(w, r)
+		flash := s.leerFlash(w, r)
+		// Las notificaciones de administración se abren únicamente en su
+		// destino. Una pestaña de cuenta no debe pintar la cookie sellada.
+		if !strings.HasPrefix(flash, "admin.") {
+			datos["Flash"] = flash
+		}
+	}
+	switch pagina {
+	case "entrar.html", "registro.html", "recuperar.html", "reenviar.html", "factor.html", "correo.html":
+		s.origenAcceso(r, datos)
 	}
 	web.Localizar(w, r, pagina, datos, s.ses.Secure())
 	nav := datos["Nav"].(web.Navegacion)
 	if grupos, ok := datos["HerramientasNav"].([]store.Grupo); ok {
+		var directos map[string]bool
+		if a != nil && status < 400 {
+			directos = s.accesosNav(r.Context(), a.UserID, datos)
+		}
 		for _, g := range grupos {
-			destino := g.URL
-			if a != nil {
-				destino = g.SSOURL()
-			}
-			if web.SlugPublico(g.Nombre) == "statusdrop" {
+			slug := web.SlugPublico(g.Nombre)
+			switch slug {
+			case "":
+				continue
+			case "statusdrop":
 				nav.StatusDrop(g.URL)
-				datos["Nav"] = nav
-			} else {
-				nav.Links[web.SlugPublico(g.Nombre)] = destino
+			case "oneleft", "games":
+				nav.Destino(slug, g.URL)
+			default:
+				destino := g.URL
+				if g.ClienteID != "" && directos[g.Nombre] {
+					destino = g.SSOURL()
+				}
+				nav.Destino(slug, destino)
 			}
 		}
+		datos["Nav"] = nav
 	}
 	t := s.paginas[pagina]
 	if t == nil {
 		http.Error(w, "plantilla desconocida", http.StatusInternalServerError)
 		return
+	}
+	// En un formulario HTML, no-referrer también convierte Origin en null.
+	// Sólo la vista válida necesita hacer POST. Con strict-origin el navegador
+	// puede probar el origen sin enviar la ruta, el intent ni el fragmento.
+	// Los rechazos y las redirecciones de limpieza conservan no-referrer.
+	switch pagina {
+	case "enlace.html", "confirmar-correo.html", "restablecer.html":
+		w.Header().Set("Referrer-Policy", "strict-origin")
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(status)
@@ -447,7 +477,20 @@ func (s *Server) render(w http.ResponseWriter, r *http.Request, pagina, titulo s
 }
 
 func (s *Server) errorPagina(w http.ResponseWriter, r *http.Request, status int, titulo, mensaje string) {
-	s.render(w, r, "error.html", titulo, map[string]any{"Mensaje": mensaje}, status)
+	datos := map[string]any{"Mensaje": mensaje}
+	switch r.URL.Path {
+	case "/restablecer", "/recuperar":
+		datos["NuevoEnlace"] = "recovery"
+	case "/verificar":
+		tipo := r.URL.Query().Get("type")
+		if r.Method == http.MethodPost {
+			tipo = r.PostFormValue("type")
+		}
+		if tipo == "recovery" || tipo == "signup" {
+			datos["NuevoEnlace"] = tipo
+		}
+	}
+	s.render(w, r, "error.html", titulo, datos, status)
 }
 
 func (s *Server) noEncontrado(w http.ResponseWriter, r *http.Request) {
@@ -481,6 +524,65 @@ func (s *Server) membresias(ctx context.Context, userID string) []string {
 
 // ── Catálogo dinámico de navegación ────────────────────────────────────────
 
+// Solo los destinos son comunes. Nunca guardar en la caché de la cabecera
+// los accesos de una persona ni deducirlos de una sesión o una solicitud.
+func (s *Server) accesosNav(ctx context.Context, usuario string, datos map[string]any) map[string]bool {
+	directos := make(map[string]bool)
+	if lista, ok := datos["Herramientas"].([]herramientaVista); ok {
+		for _, h := range lista {
+			if h.Miembro && !h.EsRol {
+				directos[h.Nombre] = true
+			}
+		}
+		return directos
+	}
+	st := s.almacenDeSesion()
+	if st == nil {
+		return nil
+	}
+	ms, err := st.MembresiasDe(ctx, usuario)
+	if err != nil {
+		return nil
+	}
+	for _, m := range ms {
+		directos[m.Grupo] = true
+	}
+	return directos
+}
+
+// Las instalaciones independientes pueden tener sus propios dominios. En el
+// servicio alojado, el identificador y el origen publicado deben coincidir.
+func (s *Server) alojado() bool {
+	return s.cfg.PublicURL != nil && strings.EqualFold(s.cfg.PublicURL.Hostname(), "account.kaicorplabs.com")
+}
+
+// Si coexisten el nombre completo y el identificador histórico, el completo
+// prevalece. No se combinan clientes OAuth, solicitudes ni membresías.
+func (s *Server) gruposPublicados(grupos []store.Grupo) map[string]bool {
+	porNombre := make(map[string]store.Grupo, len(grupos))
+	for _, g := range grupos {
+		porNombre[g.Nombre] = g
+	}
+	publicos := make(map[string]bool)
+	for _, item := range web.Catalogo() {
+		if !item.Switcher || item.Path == "" {
+			continue
+		}
+		g, ok := porNombre[item.Slug]
+		if !ok {
+			g, ok = porNombre[item.ID]
+		}
+		if !ok || g.Tipo != store.TipoGrupoHerramienta {
+			continue
+		}
+		if s.alojado() && !strings.EqualFold(strings.TrimSuffix(g.URL, "/"), item.URL) {
+			continue
+		}
+		publicos[g.Nombre] = true
+	}
+	return publicos
+}
+
 const ttlCatalogoNav = 60 * time.Second
 
 func (s *Server) herramientasStore(ctx context.Context) []store.Grupo {
@@ -496,16 +598,12 @@ func (s *Server) herramientasStore(ctx context.Context) []store.Grupo {
 		s.herramientasMu.Unlock()
 		return out
 	}
-	rancia := s.herramientasCache
 	s.herramientasMu.Unlock()
 
 	grupos, err := st.Grupos(ctx)
 	if err != nil {
-		if rancia != nil {
-			out := make([]store.Grupo, len(rancia))
-			copy(out, rancia)
-			return out
-		}
+		// Ante un fallo, el menú sigue disponible con las URL públicas.
+		// Una entrada caducada no acredita el origen ni el cliente OAuth.
 		return nil
 	}
 	herramientas := make([]store.Grupo, 0, len(grupos))
@@ -523,16 +621,21 @@ func (s *Server) herramientasStore(ctx context.Context) []store.Grupo {
 	return out
 }
 
-// Orden y visibilidad del catálogo publicado, también con caché obsoleta.
+// Orden y visibilidad del catálogo publicado, incluso sin datos del servidor.
 // Los grupos privados mantienen sus permisos y su administración.
 func catalogoVisible(grupos []store.Grupo) []store.Grupo {
 	out := make([]store.Grupo, 0, len(web.Catalogo()))
 	for _, item := range web.Catalogo() {
+		if !item.Switcher {
+			continue
+		}
 		g := store.Grupo{Nombre: item.ID, Titulo: item.Name, URL: item.URL, Tipo: store.TipoGrupoHerramienta}
 		for _, actual := range grupos {
-			if actual.Tipo == store.TipoGrupoHerramienta && actual.Nombre == item.ID && actual.URL != "" {
+			if actual.Tipo == store.TipoGrupoHerramienta && item.Corresponde(actual.Nombre) && actual.URL != "" {
+				g.Nombre = actual.Nombre
 				g.URL = actual.URL
 				g.Descripcion = actual.Descripcion
+				g.ClienteID = actual.ClienteID
 				break
 			}
 		}
@@ -541,8 +644,19 @@ func catalogoVisible(grupos []store.Grupo) []store.Grupo {
 	return out
 }
 
+func (s *Server) catalogoNav(grupos []store.Grupo) []store.Grupo {
+	publicas := make([]store.Grupo, 0, len(grupos))
+	visibles := s.gruposPublicados(grupos)
+	for _, g := range grupos {
+		if visibles[g.Nombre] {
+			publicas = append(publicas, g)
+		}
+	}
+	return catalogoVisible(publicas)
+}
+
 func (s *Server) herramientasNav(ctx context.Context) []store.Grupo {
-	return catalogoVisible(s.herramientasStore(ctx))
+	return s.catalogoNav(s.herramientasStore(ctx))
 }
 
 // ── Flash ──────────────────────────────────────────────────────────────────
@@ -658,7 +772,12 @@ func (s *Server) hostDeCasa(host string) bool {
 func (s *Server) requiereSesion(w http.ResponseWriter, r *http.Request) *session.Actual {
 	a := sesionDe(r)
 	if a == nil {
-		http.Redirect(w, r, "/entrar?next="+url.QueryEscape(r.URL.RequestURI()), http.StatusSeeOther)
+		ruta := s.nextSeguro(r.URL.RequestURI())
+		switch r.URL.Path {
+		case "/oauth/consent", "/cuenta":
+			ruta = s.rutaRegreso(ruta)
+		}
+		http.Redirect(w, r, s.conPreferencias(r, "/entrar?next="+url.QueryEscape(ruta)), http.StatusSeeOther)
 		return nil
 	}
 	return a

@@ -142,16 +142,31 @@
    Así el buzón actual tampoco distingue `email_exists`; ese detalle sólo queda
    en el diagnóstico interno después de demostrar acceso al buzón propuesto.
    Los hashes de GoTrue y la prueba preliminar nunca viajan en paths ni queries:
-   el correo los pone en un fragmento, el intersticial usa `no-referrer`, un
-   script propio los copia al cuerpo del POST y limpia el historial. El borde
+   el correo los pone en un fragmento y un script propio los copia al cuerpo
+   del POST y limpia el historial. Los formularios válidos de confirmación y
+   recuperación usan `strict-origin` para que el navegador incluya el origen
+   sin ruta ni parámetros. Con `no-referrer`, el navegador envía `Origin: null`
+   en el POST y se rechaza la confirmación. Se mantiene `no-referrer` en las
+   redirecciones de limpieza y en los errores de enlace. El borde
    HTTP descarta cualquier enlace antiguo que aún los traiga como query.
+   Durante el registro o recuperación, una cookie sellada de una hora
+   conserva una ruta local permitida y la huella del intento. La ruta vuelve a
+   validarse al terminar. Si el navegador no conserva ese contexto o ya venció
+   la autorización, se vuelve a Account. El correo no contiene el identificador
+   OAuth. Al cambiar una contraseña o factor, se espera fuera de la transacción
+   a que una emisión nueva supere el segundo del corte antes de anunciar éxito.
+   La validación de las credenciales anteriores mantiene el mismo límite.
    Antes de enviar un hash a `/verify`, la app valida el sobre específico del
    propósito y relee `auth.one_time_tokens`, la fuente de verdad que consume
    GoTrue: el conjunto exige que el hash siga ligado al propósito exacto, al
    usuario y al buzón normalizado que la persona escribió. La fecha `*_sent_at` debe seguir dentro de
    `ACCOUNT_EMAIL_LINK_TTL_SECONDS`, copia obligatoria y no mayor de un día de
    `GOTRUE_MAILER_OTP_EXP`; ambos valores deben estar en el entorno de la app y
-   el arranque exige que coincidan. Para el cambio seguro distingue
+   el arranque exige que coincidan. Se aplica el menor plazo entre esa
+   configuración y el del trámite. En la recuperación, tanto la solicitud
+   como la emisión guardada en la base caducan a la hora como máximo.
+   El segundo de vencimiento queda fuera del período válido.
+   Para el cambio seguro distingue
    el enlace del buzón antiguo del del nuevo y conserva también el correo final
    esperado. Un bloqueo asesor por usuario, conservado durante `/verify`,
    serializa ambas mitades entre réplicas; tras la primera sólo admite el registro
@@ -187,8 +202,22 @@
    vuelve a negar tanto cualquier rol como el grupo administrador configurado,
    sin confiar en el indicador guardado, y el arranque exige que ese grupo
    exista como rol no solicitable.
-10. **Aprobación humana la primera vez, automática después**, el modelo de la
-   casa desde agosto: se decide sobre la persona, una vez.
+10. **La aprobación depende del historial de cada herramienta.** Se revisa
+    la primera solicitud. Quien mantiene al menos una membresía de herramienta
+    puede añadir automáticamente una herramienta solicitable sin historial.
+    Una denegación, una retirada o una aprobación antigua que ya carece de
+    membresía exigen otra revisión. Las solicitudes pendientes conservan su
+    identidad hasta resolverse. Abrir el menú nunca concede acceso.
+    `ResolverSolicitud` comprueba identificador, destino y estado pendiente
+    y aplica la decisión y la membresía en la misma transacción. La migración
+    0014 registra la retirada sin reescribir el historial. Sin solicitud ni membresía,
+    si existe consentimiento revocado para el mismo cliente y la misma persona,
+    se exige revisión sin añadir una decisión al historial. Si ninguna fuente
+    conserva rastro, la herramienta se trata como nueva.
+    Desconectar revoca el consentimiento del cliente y su capacidad de
+    renovación. Se conserva la membresía para una autorización posterior.
+    El portal y la proyección de sesión consultan la última decisión de cada
+    grupo independientemente de la paginación del historial administrativo.
 11. **La primera cuenta administradora se da por CLI** (`account admin
     <correo>`), no por interfaz: no hay «primer usuario es admin».
 12. **La autoridad administrativa se decide al efectuar, no al entrar en el
@@ -202,9 +231,48 @@
     grupos. La interfaz tampoco permite autoconcederse administración, limita
     a 32 los grupos de una invitación y elimina duplicados antes de consultarlos.
 
+## Administración de cuentas
+
+El panel consulta cada vista en una transacción de solo lectura con aislamiento
+`REPEATABLE READ`. Comprueba el rol dentro de esa misma lectura. Los filtros,
+la posición en el directorio y la pestaña de retorno se validan al construir
+las rutas. Las decisiones se envían por formulario POST con CSRF. Al guardar,
+la redirección lleva al resultado y el mensaje se vincula a la sesión y a la
+ruta. Tanto la navegación como la confirmación funcionan sin JavaScript.
+`static/js/admin.js` añade el diálogo modal nativo, la gestión del foco,
+los atajos y la aplicación automática de filtros bajo la CSP existente.
+
+La ficha propia es de consulta. Una invitación admite herramientas vinculadas.
+Los roles se conceden desde la ficha de una cuenta confirmada. La retirada
+desde el panel compara la fecha de la membresía y el cambio de cliente compara
+la asociación previa para evitar sobrescribir cambios de otro administrador.
+Una solicitud pendiente se decide en su bandeja, también cuando se llega desde
+la ficha. Las decisiones conservan su política anterior.
+
+La migración `0015_actividad_admin.sql` añade la tabla de actividad y sus
+índices sin recalcular datos ni invalidar sesiones. El historial muestra las
+decisiones que ya constaban y las acciones nuevas registradas por el panel.
+No se reconstruyen autores de retiradas antiguas. Una acción externa y su
+anotación posterior pueden fallar por separado. La actividad reciente ayuda
+al operador a revisar cambios y no sustituye un registro de auditoría completo.
+
+Si falla un aviso de acceso, se ofrece otro envío para esa misma concesión.
+El servidor comprueba de nuevo persona, herramienta, estado y fecha del permiso.
+El reintento reserva el aviso antes de llamar al SMTP. Si un proceso desaparece
+durante la entrega, la reserva caduca a los diez minutos. Una entrega aceptada
+por SMTP justo antes de la interrupción puede repetirse al reintentar. La
+autorización se conserva independientemente del resultado del correo. Los
+avisos e invitaciones del panel usan el idioma del operador. Las invitaciones
+de la CLI conservan el formato anterior y el idioma por defecto.
+
+Las vistas del panel se generan a partir de `ui/src/forms/admin/` con
+`npm --prefix ui run build`. Los datos, las rutas y la validación corresponden
+a Go. Los catálogos de idioma comparten las claves `Adm_`.
+
 ## Lo que no está (todavía)
 
-- Los avisos de aprobación y la eliminación completa de una cuenta quedan a cargo del operador. La eliminación requiere coordinar los datos de las herramientas vinculadas.
+- La navegación reconoce el nombre de producto (`slug`) y el identificador de catálogo (`account_id`). Si ambos existen como grupos, el nombre de producto tiene prioridad. La cabecera y la proyección de sesión utilizan el cliente, las solicitudes y los permisos del grupo seleccionado. Los nombres alternativos nunca otorgan permisos entre grupos.
+- La eliminación completa de una cuenta queda a cargo del operador y requiere coordinar los datos de las herramientas vinculadas.
 
 ## Rutas
 
@@ -220,5 +288,5 @@
 | `/cuenta/*` | Nombre, contraseña, factores, herramientas autorizadas, sesiones |
 | `/admin/*` | Solicitudes, cuentas, membresías, clientes ↔ grupos, cerrar sesiones, bloquear |
 | `GET /plantillas/{nombre}` | Plantillas de correo para GoTrue |
-| `GET /api/session` | Proyección CORS mínima: estado, nombre visible o la etiqueta neutra `Account`, y administración; las herramientas autorizadas sólo reciben su propio estado de acceso y la portada del dominio de Account recibe listas de hosts. El DTO no admite correo, identificadores ni tokens. CORS con credenciales solo para `ACCOUNT_SESSION_ORIGINS` (por defecto, el dominio padre de `ACCOUNT_PUBLIC_URL`) y para el origen `https` de cada herramienta con `url` en `account.grupos`. Esa `url` no la puede cambiar el rol de la app y solo admite `https://<nombre>.kaicorplabs.com` (migración 0013) |
+| `GET /api/session` | Proyección CORS mínima: estado, nombre visible o la etiqueta neutra `Account`, y administración; las herramientas autorizadas sólo reciben su propio estado de acceso y la portada del dominio de Account recibe listas de hosts. El DTO no admite correo, identificadores ni tokens. Las listas excluyen los grupos internos y los enlaces públicos independientes. CORS con credenciales solo para `ACCOUNT_SESSION_ORIGINS` (por defecto, el dominio padre de `ACCOUNT_PUBLIC_URL`) y para los orígenes `https` de herramientas registradas. En la instancia de KaiCorp, los orígenes dinámicos deben coincidir con el identificador y el destino del catálogo publicado. En `account.grupos` se usa la columna `url`. Esa `url` no la puede cambiar el rol de la app y solo admite `https://<nombre>.kaicorplabs.com` (migración 0013) |
 | `GET /api/health` | 200 si la base y GoTrue responden |

@@ -31,9 +31,16 @@ func init() {
 	}
 }
 func Catalogo() []Servicio { return append([]Servicio(nil), catalogo.Services...) }
+
+// Corresponde admite el nombre del producto y el identificador de Account
+// del catálogo. Un permiso siempre se consulta por el grupo almacenado.
+func (s Servicio) Corresponde(grupo string) bool {
+	return grupo != "" && (grupo == s.Slug || grupo == s.ID)
+}
+
 func SlugPublico(id string) string {
 	for _, s := range catalogo.Services {
-		if s.ID == id {
+		if s.Corresponde(id) {
 			return s.Slug
 		}
 	}
@@ -45,10 +52,18 @@ func NuevaNavegacion(lang string, opciones []Opcion) Navegacion {
 		n.Locales[op.Codigo] = op.Ruta
 	}
 	for _, s := range catalogo.Services {
-		n.Links[s.Slug] = s.URL
+		n.Destino(s.Slug, s.URL)
 	}
 	n.StatusDrop(n.Links["statusdrop"])
 	return n
+}
+
+// Destino conserva el idioma de OneLeft, también si el grupo tiene URL propia.
+func (n *Navegacion) Destino(slug, destino string) {
+	if slug == "oneleft" || slug == "games" {
+		destino = strings.TrimRight(destino, "/") + "/?lang=" + strings.ToLower(n.Code)
+	}
+	n.Links[slug] = destino
 }
 
 // StatusDrop mantiene la disponibilidad pública separada del panel con sesión.

@@ -7,8 +7,9 @@ the administration of memberships. It is the user-facing half of a self-hosted
 as an OpenID Connect provider: GoTrue keeps the accounts, passwords, factors and
 sessions; this app keeps **who may enter what**, and paints every screen.
 
-It is a single Go binary with the pages embedded. One script (passkeys need the browser's WebAuthn API), strict CSP,
-server-rendered forms with CSRF.
+A single Go binary embeds the pages. The server renders forms with CSRF
+protection. Same-origin scripts handle navigation, display preferences,
+email link fragments and WebAuthn under a strict content security policy.
 
 ## Local design preview
 
@@ -22,7 +23,9 @@ the public catalog point to a separate local copy of KaiCorp Labs on port 4173.
 English is the default. Use the language menu or append `?lang=es`, `?lang=fr`,
 `?lang=de` or `?lang=en` to the sign-in URL. A first-party cookie remembers
 the language for 180 days. The UI catalogs live under `internal/web/i18n/`.
-Administrative pages and outgoing email templates remain in English.
+The sign-up confirmation and password recovery emails use the selected language.
+Invitations sent from the console and tool access notices use the administrator's
+current language. GoTrue controls the subject lines of its own messages.
 
 Run `go run ./cmd/preview -standalone` for an isolated
 [Account preview](http://127.0.0.1:4344/entrar). Use
@@ -42,8 +45,13 @@ tool ──▶ OIDC authorize ──▶ GoTrue ──▶ /oauth/consent here ─
 - Each OAuth client (a tool) is linked to exactly one **group**. The consent
   page only approves if the person belongs to it. Nothing else in the tools
   changes: they are plain OIDC clients.
-- The **first** tool a person asks for is approved by an administrator. Once a
-  person has been approved for any tool, the next ones open automatically.
+- An administrator reviews the **first** request. A person with an active tool
+  can add a new, requestable tool on demand. A pending request stays pending.
+  A declined request or withdrawn membership always requires a fresh review
+  for that tool. Neither an entry in the launcher nor a role grants access.
+- **Disconnect** ends a client's consent and refresh capability. The person
+  keeps the tool membership and can authorize it again. Removing that
+  membership is a separate administrative decision.
 - The access token GoTrue issues carries a `groups` claim with the person's
   memberships (a Postgres hook, `db/bootstrap.sql`), for tools that want it.
 - Revoking a membership also revokes the OAuth grant, so GoTrue stops approving
@@ -54,6 +62,30 @@ tool ──▶ OIDC authorize ──▶ GoTrue ──▶ /oauth/consent here ─
   assertion from a different factor. Removing the final factor also requires a
   same-session recovery email. Every completed MFA change rotates the current
   bearer and signs out all other app and provider sessions.
+
+## Administration
+
+A signed-in member of the configured Account admin group can open `/admin`
+in English, Spanish, French or German. This console requires a running Account
+service, GoTrue and PostgreSQL. The static preview above has no admin session.
+
+- **Overview** shows the approval queue, accounts, linked clients, recent
+  activity and failed access notices.
+- **Requests** distinguishes first access from repeat reviews. Open a request
+  to see the previous decision, existing tools and the effect of approving or
+  declining. A delivery failure can be retried without repeating approval.
+- **People** lets you search and filter by tool or account state. Each
+  profile separates tools and roles, decision history and session controls.
+  Your own admin profile is read-only. Invite someone with optional tools,
+  then assign roles separately after their email address is verified.
+- **Tools** shows OAuth associations and membership counts. Review the
+  affected tool before changing a client. Reload outdated confirmation pages
+  before proceeding.
+
+Run the regular migration step before starting the new binary. Migration
+`0015_actividad_admin.sql` adds activity and notice delivery records. It
+leaves the existing identities, sessions, grants, memberships and decisions in
+place. Historical decisions with no known reviewer remain unattributed.
 
 ## Run it
 
@@ -100,7 +132,23 @@ GOTRUE_MAILER_TEMPLATE_RELOADING_ENABLED=true
 Expose that same `GOTRUE_MAILER_OTP_EXP` value to the account service and set
 `ACCOUNT_EMAIL_LINK_TTL_SECONDS` to it. The account service compares both at
 startup, accepts at most 86400 seconds, and rejects expired pending hashes
-before asking GoTrue to redeem them.
+before asking GoTrue to redeem them. Registration, invitations and final
+email confirmations use that limit. For password recovery both the request
+and the recorded email timestamp must also be less than one hour old.
+After confirmation, password setup is available for five minutes.
+
+Migration 0014 adds the withdrawn state (`retirada`) and an index for the last
+decision per person and tool. It leaves the existing requests, memberships
+and sessions intact. A prior approval without a current membership requires
+review. For direct grants with no request record, a revoked OAuth consent
+for that user and the same client triggers review only when the membership
+is absent. No decision is inferred or written. If neither record exists,
+a historical removal cannot be distinguished from a new tool.
+
+A return to a tool after registration or password recovery only resumes
+from the initiating browser while both the return context and the tool's
+authorization are still valid. Otherwise, continue from Account and reopen
+the tool. The email itself carries no OAuth authorization identifier.
 
 Before normal startup, load your groups with `account_migrator` (one row per
 tool or role; see `db/grupos.example.sql`). Group kind is explicit: rows default
@@ -231,3 +279,22 @@ instance with `psql` installed and a role allowed to create databases:
 ```bash
 ACCOUNT_CONSENT_TEST_DATABASE_URL='postgres://test_admin@localhost/test?sslmode=disable' go test -race ./internal/httpapi -run TestConsentimiento
 ```
+
+## Optional session checks for local tools
+
+Set `ACCOUNT_SESSION_SOCKET_DIR` to a private absolute directory owned by
+the Account process (mode `0700`). Account creates one `check.sock` below
+each of `docdrop`, `secretdrop`, `pixelforge`, `tabup` and `trippanel`. Mount
+only the corresponding subdirectory read-only into each tool. Clients must
+already have authenticated the user with OpenID Connect.
+
+By default the socket is private to the owner. To grant a different container
+group access, pre-create that tool's subdirectory with the Account owner,
+the mapped group and mode `2710`, then set `ACCOUNT_SESSION_SOCKET_GROUPS` to
+a comma-separated list of `tool=gid` pairs as seen by the Account process.
+A group socket uses mode `0620`. Keep the socket directory out of data backups.
+
+The check reads the exact provider session, client, user, membership and
+credential cutoffs. It does not issue tokens or change membership. Private
+requests fail temporarily if the check is unavailable. Unset both variables
+to run Account without the local listeners.

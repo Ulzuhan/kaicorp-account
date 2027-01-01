@@ -8,7 +8,6 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/Ulzuhan/kaicorp-account/internal/policy"
 	"github.com/Ulzuhan/kaicorp-account/internal/store"
 )
 
@@ -37,7 +36,7 @@ func proyectarSesionAPI(nombre string, admin bool) respuestaSesionAPI {
 type almacenSesion interface {
 	Grupos(ctx context.Context) ([]store.Grupo, error)
 	MembresiasDe(ctx context.Context, userID string) ([]store.Membresia, error)
-	SolicitudesDe(ctx context.Context, userID string) ([]store.Solicitud, error)
+	AccesosDe(ctx context.Context, userID string) (store.Accesos, error)
 	EsMiembro(ctx context.Context, userID, grupo string) (bool, error)
 }
 
@@ -73,7 +72,7 @@ func (s *Server) apiSesion(w http.ResponseWriter, r *http.Request) {
 		h.Set("Access-Control-Allow-Credentials", "true")
 	}
 	a := sesionDe(r)
-	if a == nil {
+	if a == nil || (origen != "" && !origenAutorizado) {
 		_ = json.NewEncoder(w).Encode(respuestaSesionAPI{SignedIn: false})
 		return
 	}
@@ -93,30 +92,25 @@ func (s *Server) rellenarPermisosSesion(ctx context.Context, userID, origen stri
 	if err != nil {
 		return
 	}
-	var listaMembresias []string
-	if ms, err := st.MembresiasDe(ctx, userID); err == nil {
-		listaMembresias = make([]string, 0, len(ms))
-		for _, m := range ms {
-			listaMembresias = append(listaMembresias, m.Grupo)
-		}
-	}
-	pendienteMap := map[string]bool{}
-	if sols, err := st.SolicitudesDe(ctx, userID); err == nil {
-		for _, x := range sols {
-			if x.Estado == "pendiente" {
-				pendienteMap[x.Grupo] = true
-			}
-		}
+	// Es el mismo estado que presentan el portal y el consentimiento. La
+	// lista administrativa paginada puede omitir peticiones aún pendientes.
+	accesos, err := st.AccesosDe(ctx, userID)
+	if err != nil {
+		return
 	}
 
+	visibles := s.gruposPublicados(grupos)
 	if originHost := hostDeOrigin(origen); originHost != "" {
 		for _, g := range grupos {
+			if s.alojado() && !visibles[g.Nombre] {
+				continue
+			}
 			if gHost := strings.ToLower(g.Host()); g.Tipo == store.TipoGrupoHerramienta && gHost != "" && gHost == originHost {
 				var estado string
 				switch {
-				case policy.PuedeEntrar(g.Nombre, listaMembresias):
+				case accesos.PorGrupo[g.Nombre].Miembro:
 					estado = "granted"
-				case pendienteMap[g.Nombre]:
+				case accesos.PorGrupo[g.Nombre].Estado == "pendiente":
 					estado = "pending"
 				case g.Solicitable && g.Nombre != s.cfg.AdminGroup:
 					estado = "requestable"
@@ -147,17 +141,17 @@ func (s *Server) rellenarPermisosSesion(ctx context.Context, userID, origen stri
 	vistosPendientes := map[string]bool{}
 	for _, g := range grupos {
 		host := strings.ToLower(g.Host())
-		if g.Tipo != store.TipoGrupoHerramienta || host == "" {
+		if !visibles[g.Nombre] || host == "" {
 			continue
 		}
-		if policy.PuedeEntrar(g.Nombre, listaMembresias) {
+		if accesos.PorGrupo[g.Nombre].Miembro {
 			if !vistosConcedidas[host] {
 				vistosConcedidas[host] = true
 				concedidas = append(concedidas, host)
 			}
 			continue
 		}
-		if pendienteMap[g.Nombre] && !vistosPendientes[host] {
+		if accesos.PorGrupo[g.Nombre].Estado == "pendiente" && !vistosPendientes[host] {
 			vistosPendientes[host] = true
 			pendientes = append(pendientes, host)
 		}
@@ -186,7 +180,12 @@ func (s *Server) origenDeCasa(ctx context.Context, origen string) bool {
 			return true
 		}
 	}
-	for _, g := range s.herramientasStore(ctx) {
+	grupos := s.herramientasStore(ctx)
+	visibles := s.gruposPublicados(grupos)
+	for _, g := range grupos {
+		if s.alojado() && !visibles[g.Nombre] {
+			continue
+		}
 		u, err := url.Parse(strings.TrimSpace(g.URL))
 		if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil {
 			continue
