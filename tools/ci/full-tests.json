@@ -1380,14 +1380,14 @@
       "package": "./internal/store",
       "name": "TestGruposRolAppSoloCambiaClienteID",
       "file": "internal/store/grupos_permisos_test.go",
-      "sha256": "694749a6c2dd8b25e74b2768130975ee8e6ea9ffbe9cd0c5d41fc29fff578e29",
+      "sha256": "b76cf02413acc942fa60c600f3276c5131ad50e8278b6d3b4718718d86bbf2b6",
       "review_group": "fase-3-account-0.10.0"
     },
     {
       "package": "./internal/store",
       "name": "TestGruposURLSoloHTTPSDeKaicorplabs",
       "file": "internal/store/grupos_permisos_test.go",
-      "sha256": "694749a6c2dd8b25e74b2768130975ee8e6ea9ffbe9cd0c5d41fc29fff578e29",
+      "sha256": "b76cf02413acc942fa60c600f3276c5131ad50e8278b6d3b4718718d86bbf2b6",
       "review_group": "fase-3-account-0.10.0"
     },
     {

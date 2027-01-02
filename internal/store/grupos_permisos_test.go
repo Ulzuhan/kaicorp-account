@@ -2,6 +2,7 @@ package store
 
 import (
 	"errors"
+	"os"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgconn"
@@ -38,7 +39,7 @@ func TestGruposRolAppSoloCambiaClienteID(t *testing.T) {
 
 // Ni siquiera el dueño puede guardar una url que no sea https://<nombre>.kaicorplabs.com.
 func TestGruposURLSoloHTTPSDeKaicorplabs(t *testing.T) {
-	_, db := storeVinculos(t)
+	s, db := storeVinculos(t)
 	ctx := t.Context()
 	for _, u := range []string{
 		"https://evil.example", "https://kaicorplabs.com.evil.example", "https://evilkaicorplabs.com",
@@ -54,4 +55,47 @@ func TestGruposURLSoloHTTPSDeKaicorplabs(t *testing.T) {
 			t.Fatalf("%q debe valer: %v", u, err)
 		}
 	}
+
+	t.Run("plantilla de instalación", func(t *testing.T) {
+		plantilla, err := os.ReadFile("../../db/grupos.example.sql")
+		if err != nil {
+			t.Fatal(err)
+		}
+		cargar := func() {
+			t.Helper()
+			tx, err := db.Begin(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer tx.Rollback(ctx)
+			if _, err := tx.Exec(ctx, `set local role account_migrator`); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := tx.Exec(ctx, string(plantilla)); err != nil {
+				t.Fatal(err)
+			}
+			if err := tx.Commit(ctx); err != nil {
+				t.Fatal(err)
+			}
+		}
+		cargar()
+		if err := s.ValidarGrupoAdministrador(ctx, "account-admin"); err != nil {
+			t.Fatal(err)
+		}
+		for _, nombre := range []string{"files", "notes"} {
+			g, err := s.Grupo(ctx, nombre)
+			if err != nil || g.Tipo != TipoGrupoHerramienta || !g.Solicitable || g.Host() == "" || g.ClienteID != "" {
+				t.Fatalf("herramienta %s incorrecta: %+v, %v", nombre, g, err)
+			}
+		}
+
+		// Repetir la plantilla no debe volver a abrir las solicitudes.
+		if _, err := db.Exec(ctx, `update account.grupos set solicitable=false where nombre='files'`); err != nil {
+			t.Fatal(err)
+		}
+		cargar()
+		if g, err := s.Grupo(ctx, "files"); err != nil || g.Solicitable {
+			t.Fatalf("se perdió la configuración previa de files: %+v, %v", g, err)
+		}
+	})
 }

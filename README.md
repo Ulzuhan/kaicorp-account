@@ -150,16 +150,33 @@ from the initiating browser while both the return context and the tool's
 authorization are still valid. Otherwise, continue from Account and reopen
 the tool. The email itself carries no OAuth authorization identifier.
 
-Before normal startup, load your groups with `account_migrator` (one row per
-tool or role; see `db/grupos.example.sql`). Group kind is explicit: rows default
-to a non-requestable `rol`, while an ordinary tool must opt into
-`tipo='herramienta'` and `solicitable=true`. Startup refuses to run unless the
-configured `ACCOUNT_ADMIN_GROUP` exists as a non-requestable role. Then link
-each OAuth client to its tool group from `/admin` or with `account vincular`.
-On the upgrade that introduces group kinds, the migration conservatively marks
-every previously untyped row as a non-requestable role because historical roles
-could also have URLs. Reapply your installation's group SQL with explicit
-`tipo` values before normal startup to restore ordinary tools deliberately.
+### Install the groups
+
+After `account migrar`, load the groups as `account_migrator` before starting
+the server. For a fresh test database, run this from the repository root
+with the target host and database connection already configured.
+
+```sh
+psql -X -v ON_ERROR_STOP=1 -U account_migrator -d postgres -f db/grupos.example.sql
+```
+
+Copy [the example](db/grupos.example.sql) and replace both sample tools
+before using it for a real installation. Tool URLs can become credentialed
+session origins. Use only trusted HTTPS subdomains of `kaicorplabs.com`,
+without a port, path, trailing slash, query or fragment. Migration 0013
+enforces that rule even when Account itself uses a different hostname.
+
+A tool that accepts requests needs `tipo='herramienta'` and `solicitable=true`.
+The group named by `ACCOUNT_ADMIN_GROUP` (default `account-admin`) must exist
+as a non-requestable `rol`. Leave its URL empty. Loading groups grants no
+memberships. Link each OAuth client to its tool group through `/admin` or
+`account vincular` once the client exists.
+
+The example only inserts missing groups. On an upgrade from untyped groups,
+the migration marks every legacy group as a non-requestable role, including
+groups with URLs. Review existing rows and explicitly update the tools
+using your installation’s SQL before restarting. Repeating the sample keeps
+existing settings and client bindings intact.
 
 The binding regression tests use `psql` and a disposable PostgreSQL instance:
 set `ACCOUNT_BINDING_TEST_DATABASE_URL` to its superuser PostgreSQL URL and run
